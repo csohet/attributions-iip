@@ -1,2 +1,2 @@
-// Qui entre dans l'axe Communiquer : celles et ceux qui écrivent au nom de l'école.
-export const ROLES_COMMUNIQUER = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'coordination', 'conseiller_qualite'];
+// Qui entre dans l'axe Communiquer : le personnel administratif, qui écrit au nom de l'école. Pas les coordinations, pour l'instant.
+export const ROLES_COMMUNIQUER = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'conseiller_qualite'];

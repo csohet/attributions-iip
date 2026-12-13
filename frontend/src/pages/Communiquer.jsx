@@ -17,8 +17,8 @@ const Communication = lazy(() => import('./Communication.jsx'));
 const MessagesEtudiants = lazy(() => import('../components/MessagesEtudiants.jsx'));
 const ConfigCourriels = lazy(() => import('../components/ConfigCourriels.jsx'));
 
-const PERSONNEL = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'coordination'];
-const ETUDIANTS = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'coordination'];
+const PERSONNEL = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'];
+const ETUDIANTS = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'];
 const DIRECTION = ['admin', 'directeur', 'directeur_adjoint'];
 
 const aller = cle => window.dispatchEvent(new CustomEvent('lucie-onglet', { detail: cle }));
@@ -123,8 +123,8 @@ export default function Communiquer() {
           { key: 'personnel', label: 'Au personnel (et ménage)', icone: IconUsers, roles: PERSONNEL,
             rendu: <Suspense fallback={attente}><Communication /></Suspense> },
           { key: 'carnet', label: 'Carnet et publics', icone: IconAddressBook,
-            rendu: <div className="space-y-3 max-w-3xl"><h2 className="titre-ecran m-0 flex items-center gap-2"><IconAddressBook size={20} /> Mon carnet d’adresses</h2>
-              <p className="text-second text-slate-500 m-0">Vos contacts, ajoutés à la main ou importés d’Outlook ; ils se proposent dans « Pour qui » de Mes écrits.</p>
+            rendu: <div className="space-y-3 max-w-3xl"><h2 className="titre-ecran m-0 flex items-center gap-2"><IconAddressBook size={20} /> Le carnet d’adresses commun</h2>
+              <p className="text-second text-slate-500 m-0">Partagé par toute l’équipe administrative et les coordinations. Chaque contact est complet : prénom, nom, institution et adresse électronique. Ils se proposent dans « Pour qui » de Mes écrits.</p>
               <ChoixDestinataire gestion /></div> },
           { key: 'courriels', label: 'Courriels et rappels', icone: IconMailCog, roles: DIRECTION,
             rendu: <Suspense fallback={attente}><ConfigCourriels /></Suspense> },

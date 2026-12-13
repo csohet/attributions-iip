@@ -11,12 +11,16 @@ import { calculerBloc, remplirBlocs } from '../lib/blocsLucie.js';
 import { identiteEtablissement } from './config.js';
 import { piedBalisage } from '../lib/document.js';
 import { logoCourant } from '../lib/identite.js';
-import { MODELES, migrerEcrits, peutEcrire, estDirection, champsInitiaux, contenuInitial, composerEcrit, noterSortie, ecritEnWord } from '../lib/ecrits.js';
+import { MODELES, migrerEcrits, peutEcrire, estDirection, champsInitiaux, contenuInitial, composerEcrit, noterSortie, ecritEnWord,
+  estLeDirecteur, estSignataire, signataireDe, imageSignature, signatureEffective, empreinteEcrit, lienReponse } from '../lib/ecrits.js';
 
 migrerEcrits(db);
 const r = Router();
 
-const garde = (req, res, next) => (peutEcrire(req.user) ? next()
+/* LE CARNET D'ADRESSES EST COMMUN : toute l'équipe administrative et les coordinations le lisent et l'enrichissent. Les
+   écrits eux-mêmes restent au personnel administratif. */
+const ROLES_CARNET = ['coordination'];
+const garde = (req, res, next) => (peutEcrire(req.user) || (ROLES_CARNET.includes(req.user?.role) && req.path.startsWith('/carnet')) ? next()
   : res.status(403).json({ error: 'Mes écrits sont réservés au personnel administratif.' }));
 r.use(authRequired, garde);
 
@@ -44,7 +48,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS ecrit_contact (
     email TEXT,
     source TEXT NOT NULL DEFAULT 'main',
     cree_le TEXT DEFAULT (datetime('now')))`);
-for (const c of ['civilite TEXT', 'nom_famille TEXT']) { try { db.exec(`ALTER TABLE ecrit_contact ADD COLUMN ${c}`); } catch { /* déjà là */ } }
+for (const c of ['civilite TEXT', 'nom_famille TEXT', 'prenom TEXT', 'cree_par_nom TEXT', 'modifie_le TEXT']) { try { db.exec(`ALTER TABLE ecrit_contact ADD COLUMN ${c}`); } catch { /* déjà là */ } }
 /* La civilité et le nom de famille servent la formule d'appel (« Chère Madame Dupont, ») et la salutation. */
 const civiliteDe = sexe => ({ F: 'Madame', M: 'Monsieur' })[String(sexe || '').trim().toUpperCase()] || '';
 const capitale = n => String(n || '').trim().toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
@@ -80,9 +84,9 @@ r.get('/destinataires', (req, res) => {
       WHERE COALESCE(actif, 1) = 1 AND (nom LIKE ? OR COALESCE(contact_nom, '') LIKE ?) ORDER BY nom LIMIT 8`).all(like, like))
     .forEach(l => out.push({ source: 'Lieu de stage', nom: lignesAdresse(l.contact_nom, l.nom, l.service),
       adresse: lignesAdresse(l.adresse, [l.cp, l.localite].filter(Boolean).join(' ')), email: l.contact_email || '' }));
-  essayer(() => db.prepare(`SELECT * FROM ecrit_contact WHERE proprietaire_id = ? AND (nom LIKE ? OR COALESCE(organisation, '') LIKE ? OR COALESCE(email, '') LIKE ?)
-      ORDER BY nom LIMIT 12`).all(req.user.id, like, like, like))
-    .forEach(c => out.push({ source: 'Mon carnet', id: c.id, nom: lignesAdresse(c.civilite ? `${c.civilite} ${c.nom}` : c.nom, c.organisation), adresse: c.adresse || '', email: c.email || '',
+  essayer(() => db.prepare(`SELECT * FROM ecrit_contact WHERE (nom LIKE ? OR COALESCE(organisation, '') LIKE ? OR COALESCE(email, '') LIKE ?)
+      ORDER BY nom LIMIT 12`).all(like, like, like))
+    .forEach(c => out.push({ source: 'Carnet', id: c.id, nom: lignesAdresse(c.civilite ? `${c.civilite} ${c.nom}` : c.nom, c.organisation), adresse: c.adresse || '', email: c.email || '',
       civilite: c.civilite || '', nom_famille: c.nom_famille || '' }));
   res.json(out);
 });
@@ -123,19 +127,49 @@ r.get('/publics', (req, res) => {
   res.json(l);
 });
 
-r.get('/carnet', (req, res) => res.json(db.prepare('SELECT id, nom, organisation, adresse, email, source, civilite, nom_famille FROM ecrit_contact WHERE proprietaire_id = ? ORDER BY nom').all(req.user.id)));
+/* LE CARNET COMMUN. Un contact est complet ou n'entre pas : prénom, nom, institution et adresse électronique. L'adresse
+   postale et la civilité sont facultatives. Les contacts d'avant (incomplets) restent visibles et se complètent. */
+const COURRIEL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+function contactValide(b) {
+  const t = (k, n = 200) => String(b?.[k] || '').trim().slice(0, n);
+  const c = { prenom: t('prenom'), nom_famille: t('nom_famille'), organisation: t('organisation'), email: t('email').toLowerCase(),
+    adresse: t('adresse', 1000) || null, civilite: ['Madame', 'Monsieur'].includes(b?.civilite) ? b.civilite : null };
+  const manque = [!c.prenom && 'le prénom', !c.nom_famille && 'le nom', !c.organisation && 'l’institution', !c.email && 'l’adresse électronique'].filter(Boolean);
+  if (manque.length) return { erreur: `Contact incomplet : il manque ${manque.join(', ')}.` };
+  if (!COURRIEL.test(c.email)) return { erreur: 'L’adresse électronique n’est pas valide.' };
+  return { c: { ...c, nom: `${c.prenom} ${c.nom_famille}` } };
+}
+const peutRetirer = (req, contact) => contact && (contact.proprietaire_id === req.user.id || estDirection(req.user));
+r.get('/carnet', (req, res) => res.json(db.prepare(`SELECT id, nom, prenom, nom_famille, organisation, adresse, email, source, civilite, cree_par_nom, proprietaire_id,
+    (prenom IS NOT NULL AND prenom <> '' AND nom_famille IS NOT NULL AND nom_famille <> '' AND organisation IS NOT NULL AND organisation <> ''
+     AND email IS NOT NULL AND email <> '') AS complet
+  FROM ecrit_contact ORDER BY COALESCE(nom_famille, nom), prenom`).all()
+  .map(x => ({ ...x, complet: !!x.complet, retirable: x.proprietaire_id === req.user.id || estDirection(req.user) }))));
 r.post('/carnet', (req, res) => {
-  const nom = String(req.body?.nom || '').trim().slice(0, 200);
-  if (!nom) return res.status(400).json({ error: 'Le nom est obligatoire.' });
-  const t = k => String(req.body?.[k] || '').trim().slice(0, 1000) || null;
-  const civ = ['Madame', 'Monsieur'].includes(req.body?.civilite) ? req.body.civilite : null;
-  const famille = t('nom_famille') || nom.split(/\s+/).slice(-1)[0];
-  const info = db.prepare('INSERT INTO ecrit_contact (proprietaire_id, nom, organisation, adresse, email, source, civilite, nom_famille) VALUES (?,?,?,?,?,?,?,?)')
-    .run(req.user.id, nom, t('organisation'), t('adresse'), t('email'), 'main', civ, famille);
+  const v = contactValide(req.body);
+  if (v.erreur) return res.status(400).json({ error: v.erreur });
+  const deja = db.prepare('SELECT id, nom FROM ecrit_contact WHERE lower(email) = ?').get(v.c.email);
+  if (deja) return res.status(409).json({ error: `Cette adresse est déjà au carnet (${deja.nom}).`, id: deja.id });
+  const info = db.prepare(`INSERT INTO ecrit_contact (proprietaire_id, nom, prenom, nom_famille, organisation, adresse, email, source, civilite, cree_par_nom)
+    VALUES (?,?,?,?,?,?,?,?,?,?)`).run(req.user.id, v.c.nom, v.c.prenom, v.c.nom_famille, v.c.organisation, v.c.adresse, v.c.email, 'main', v.c.civilite, nomDe(req.user));
   res.status(201).json({ id: info.lastInsertRowid });
 });
+/* Compléter ou corriger un contact : toute l'équipe le peut, le carnet est commun. */
+r.put('/carnet/:cid', (req, res) => {
+  const v = contactValide(req.body);
+  if (v.erreur) return res.status(400).json({ error: v.erreur });
+  if (!db.prepare('SELECT 1 FROM ecrit_contact WHERE id = ?').get(req.params.cid)) return res.status(404).json({ error: 'Contact introuvable.' });
+  const deja = db.prepare('SELECT id, nom FROM ecrit_contact WHERE lower(email) = ? AND id <> ?').get(v.c.email, req.params.cid);
+  if (deja) return res.status(409).json({ error: `Cette adresse est déjà au carnet (${deja.nom}).` });
+  db.prepare(`UPDATE ecrit_contact SET nom = ?, prenom = ?, nom_famille = ?, organisation = ?, adresse = ?, email = ?, civilite = ?, modifie_le = datetime('now') WHERE id = ?`)
+    .run(v.c.nom, v.c.prenom, v.c.nom_famille, v.c.organisation, v.c.adresse, v.c.email, v.c.civilite, req.params.cid);
+  res.json({ ok: true });
+});
+/* Retirer : celui qui a ajouté le contact, ou la direction. */
 r.delete('/carnet/:cid', (req, res) => {
-  db.prepare('DELETE FROM ecrit_contact WHERE id = ? AND proprietaire_id = ?').run(req.params.cid, req.user.id);
+  const c = db.prepare('SELECT id, proprietaire_id FROM ecrit_contact WHERE id = ?').get(req.params.cid);
+  if (!peutRetirer(req, c)) return res.status(403).json({ error: 'Seule la personne qui a ajouté ce contact, ou la direction, peut le retirer.' });
+  db.prepare('DELETE FROM ecrit_contact WHERE id = ?').run(c.id);
   res.json({ ok: true });
 });
 
@@ -172,25 +206,29 @@ r.post('/carnet/outlook', express_json_large, (req, res) => {
   const col = {}; for (const [k, re] of Object.entries(COLONNES)) { const i = tete.findIndex(h => re.test(h)); if (i >= 0) col[k] = i; }
   if (col.nom == null && col.complet == null && col.email == null) return res.status(400).json({ error: 'Colonnes introuvables : ni nom, ni adresse électronique. Exportez les contacts d’Outlook au format CSV.' });
   const v = (l, k) => (col[k] != null ? String(l[col[k]] || '').trim() : '');
-  const existants = new Set(db.prepare('SELECT lower(nom) || \'|\' || lower(COALESCE(email, \'\')) k FROM ecrit_contact WHERE proprietaire_id = ?').all(req.user.id).map(x => x.k));
-  const nouveaux = []; let doublons = 0;
+  /* Le carnet est commun : un doublon est une adresse électronique déjà connue, quel que soit qui l'a ajoutée. */
+  const existants = new Set(db.prepare('SELECT lower(email) k FROM ecrit_contact WHERE email IS NOT NULL').all().map(x => x.k));
+  const nouveaux = []; let doublons = 0, incomplets = 0;
   for (const l of lignes.slice(1)) {
     const nom = [v(l, 'prenom'), v(l, 'nom')].filter(Boolean).join(' ') || v(l, 'complet') || v(l, 'email');
     if (!nom) continue;
-    const email = v(l, 'email');
-    const k = `${nom.toLowerCase()}|${email.toLowerCase()}`;
+    const email = v(l, 'email').toLowerCase();
+    /* Complet ou rien : prénom, nom, institution, adresse électronique valide. */
+    if (!v(l, 'prenom') || !v(l, 'nom') || !v(l, 'societe') || !COURRIEL.test(email)) { incomplets++; continue; }
+    const k = email;
     if (existants.has(k)) { doublons++; continue; }
     existants.add(k);
     const rue = v(l, 'rue') || v(l, 'rueP'), cp = v(l, 'cp') || v(l, 'cpP'), ville = v(l, 'ville') || v(l, 'villeP');
-    nouveaux.push({ nom: nom.slice(0, 200), organisation: v(l, 'societe') || null, email: email || null,
+    nouveaux.push({ nom: nom.slice(0, 200), prenom: v(l, 'prenom').slice(0, 200), organisation: v(l, 'societe') || null, email: email || null,
       civilite: civiliteLue(v(l, 'titre')) || civiliteLue(v(l, 'sexe')) || null, nom_famille: v(l, 'nom') || nom.split(/\s+/).slice(-1)[0],
       adresse: lignesAdresse(rue, [cp, ville].filter(Boolean).join(' '), v(l, 'pays') && !/belgi/i.test(v(l, 'pays')) ? v(l, 'pays') : '') || null });
   }
   if (req.body?.ecrire) {
-    const ins = db.prepare('INSERT INTO ecrit_contact (proprietaire_id, nom, organisation, adresse, email, source, civilite, nom_famille) VALUES (?,?,?,?,?,?,?,?)');
-    db.transaction(() => { for (const c of nouveaux) ins.run(req.user.id, c.nom, c.organisation, c.adresse, c.email, 'outlook', c.civilite, c.nom_famille); })();
+    const ins = db.prepare('INSERT INTO ecrit_contact (proprietaire_id, nom, prenom, organisation, adresse, email, source, civilite, nom_famille, cree_par_nom) VALUES (?,?,?,?,?,?,?,?,?,?)');
+    const qui = nomDe(req.user);
+    db.transaction(() => { for (const c of nouveaux) ins.run(req.user.id, c.nom, c.prenom, c.organisation, c.adresse, c.email, 'outlook', c.civilite, c.nom_famille, qui); })();
   }
-  res.json({ nouveaux: nouveaux.length, doublons, apercu: nouveaux.slice(0, 5), ecrit: !!req.body?.ecrire });
+  res.json({ nouveaux: nouveaux.length, doublons, incomplets, apercu: nouveaux.slice(0, 5), ecrit: !!req.body?.ecrire });
 });
 
 /* TOUT ÉCRIT RESTE DANS LUCIE ET SE RETROUVE : par sa référence, son objet, son destinataire, son auteur ou un mot du texte. */
@@ -228,12 +266,41 @@ r.post('/', (req, res) => {
   res.status(201).json({ id: info.lastInsertRowid });
 });
 
+/* ── MA SIGNATURE (Mon compte) : importée (PNG, JPG) ou tracée à la main. Pour le directeur et la direction adjointe. ── */
+r.get('/ma-signature', (req, res) => {
+  const sig = signataireDe(req.user);
+  if (!sig) return res.json({ peut: false });
+  const row = db.prepare('SELECT image, source, qualite, modifie_le FROM utilisateur_signature WHERE utilisateur_id = ?').get(req.user.id) || {};
+  res.json({ peut: true, nom: sig.nom, qualite: sig.qualite, image: row.image || null, source: row.source || null, modifie_le: row.modifie_le || null,
+    defaut_etablissement: sig.directeur && !row.image });
+});
+r.put('/ma-signature', express_json_large, (req, res) => {
+  if (!signataireDe(req.user)) return res.status(403).json({ error: 'Seuls le directeur et la direction adjointe déposent une signature.' });
+  const image = String(req.body?.image || '');
+  const ex = db.prepare('SELECT image FROM utilisateur_signature WHERE utilisateur_id = ?').get(req.user.id);
+  const qualite = String(req.body?.qualite ?? '').trim().slice(0, 80) || null;
+  if (!image && !ex) return res.status(400).json({ error: 'Aucune signature : importez une image ou tracez-la.' });
+  if (image && !/^data:image\/(png|jpe?g);base64,[A-Za-z0-9+/=]+$/.test(image)) return res.status(400).json({ error: 'Image PNG ou JPG attendue.' });
+  if (image.length > 1_500_000) return res.status(400).json({ error: 'Image trop lourde (1 Mo au plus).' });
+  const source = ['import', 'manuscrit'].includes(req.body?.source) ? req.body.source : 'import';
+  if (ex) db.prepare(`UPDATE utilisateur_signature SET image = COALESCE(?, image), source = CASE WHEN ? IS NULL THEN source ELSE ? END, qualite = ?, modifie_le = datetime('now') WHERE utilisateur_id = ?`)
+    .run(image || null, image || null, source, qualite, req.user.id);
+  else db.prepare('INSERT INTO utilisateur_signature (utilisateur_id, image, source, qualite) VALUES (?,?,?,?)').run(req.user.id, image, source, qualite);
+  res.json({ ok: true });
+});
+r.delete('/ma-signature', (req, res) => {
+  db.prepare('DELETE FROM utilisateur_signature WHERE utilisateur_id = ?').run(req.user.id);
+  res.json({ ok: true });
+});
+
 r.get('/:id', (req, res) => {
   const e = ecritDe(req);
   if (!e) return res.status(404).json({ error: 'Écrit introuvable.' });
   const sorties = db.prepare('SELECT id, sortie, reference, par_nom, le FROM ecrit_sortie WHERE ecrit_id = ? ORDER BY id DESC').all(e.id);
   const id = identiteEtablissement();
+  const eff = signatureEffective(e);
   res.json({ ...e, champs: JSON.parse(e.champs || '{}'), sorties, direction: estDirection(req.user),
+    signature: { ...eff, image: eff.direction ? imageSignature({ id: eff.signataire_id, directeur: eff.directeur }) : null }, peut_valider: estSignataire(req.user), lien_reponse: e.modele === 'courrier' ? lienReponse(e, eff) : null,
     pied: [id.nom || 'Institut Ilya Prigogine', String(id.adresse || '').replace(/\n/g, ', ')].filter(Boolean).join(' · '),
     pied_html: piedBalisage(logoCourant()) });
 });
@@ -246,19 +313,46 @@ r.put('/:id', (req, res) => {
   let champs = JSON.parse(e.champs || '{}');
   if (req.body?.champs && typeof req.body.champs === 'object') {
     for (const [k, v] of Object.entries(req.body.champs)) {
-      if (!/^[a-z_]{1,30}$/.test(k) || k === 'reference' || k === 'numero') continue;   // la référence se donne, elle ne se change pas
+      if (!/^[a-z_]{1,30}$/.test(k) || ['reference', 'numero', 'signataire', 'qualite'].includes(k)) continue;   // la référence et le signataire se donnent
       champs[k] = typeof v === 'boolean' ? v : String(v ?? '').slice(0, 4000);
     }
   }
-  /* Signature et cachet de la direction : seule la direction les pose. */
-  if (!estDirection(req.user)) { champs.signature = false; champs.cachet = false; }
+  /* Signature et cachet : seul le directeur les pose ou les retire. Pour les autres, ils restent ce qu'ils étaient. */
+  if (!estSignataire(req.user)) { const avant = JSON.parse(e.champs || '{}'); champs.signature = !!avant.signature; champs.cachet = !!avant.cachet; }
+  else if (!estLeDirecteur(req.user)) { champs.cachet = !!JSON.parse(e.champs || '{}').cachet; }   // le cachet reste au directeur
   const contenu = req.body?.contenu !== undefined ? assainir(String(req.body.contenu)) : e.contenu;
   db.prepare(`UPDATE ecrit SET titre = ?, champs = ?, contenu = ?, modifie_le = datetime('now') WHERE id = ?`)
     .run(titre, JSON.stringify(champs), contenu, e.id);
-  res.json({ ok: true, modifie_le: db.prepare('SELECT modifie_le FROM ecrit WHERE id = ?').get(e.id).modifie_le });
+  const apres = db.prepare('SELECT * FROM ecrit WHERE id = ?').get(e.id);
+  const eff = signatureEffective(apres);
+  res.json({ ok: true, modifie_le: apres.modifie_le, signature: { ...eff, image: eff.direction ? imageSignature({ id: eff.signataire_id, directeur: eff.directeur }) : null }, lien_reponse: apres.modele === 'courrier' ? lienReponse(apres, eff) : null });
 });
 
 /* UN BLOC DE DONNÉES DE LUCIE, calculé pour l'écran (la feuille montre ce que la sortie portera). */
+/* LE DIRECTEUR VALIDE : son nom et sa signature passent sur l'écrit tel qu'il est maintenant. Un mot changé après, et
+   l'écrit revient au service administratif jusqu'à une nouvelle validation. */
+r.post('/:id/valider', (req, res) => {
+  if (!estSignataire(req.user)) return res.status(403).json({ error: 'Seuls le directeur et la direction adjointe valident un écrit à leur nom.' });
+  const e = ecritDe(req);
+  if (!e) return res.status(404).json({ error: 'Écrit introuvable.' });
+  const champs = JSON.parse(e.champs || '{}');
+  if (e.modele === 'courrier' && req.body?.signature !== false) champs.signature = true;
+  const ch = JSON.stringify(champs);
+  const emp = empreinteEcrit({ contenu: e.contenu, champs: ch });
+  db.prepare(`UPDATE ecrit SET champs = ?, valide_par_id = ?, valide_par_nom = ?, valide_le = datetime('now'), valide_empreinte = ? WHERE id = ?`)
+    .run(ch, req.user.id, nomDe(req.user), emp, e.id);
+  res.json({ ok: true, signature: signatureEffective(db.prepare('SELECT * FROM ecrit WHERE id = ?').get(e.id)) });
+});
+r.post('/:id/devalider', (req, res) => {
+  if (!estSignataire(req.user)) return res.status(403).json({ error: 'Seuls le directeur et la direction adjointe retirent une validation.' });
+  const e = ecritDe(req);
+  if (!e) return res.status(404).json({ error: 'Écrit introuvable.' });
+  /* On retire sa propre validation ; le directeur peut retirer celle de la direction adjointe. */
+  if (e.valide_par_id && e.valide_par_id !== req.user.id && !estLeDirecteur(req.user)) return res.status(403).json({ error: 'Cette validation n’est pas la vôtre.' });
+  db.prepare('UPDATE ecrit SET valide_par_id = NULL, valide_par_nom = NULL, valide_le = NULL, valide_empreinte = NULL WHERE id = ?').run(e.id);
+  res.json({ ok: true, signature: signatureEffective({ ...e, valide_le: null }) });
+});
+
 r.post('/bloc', async (req, res) => {
   const b = req.body?.bloc;
   if (!b || typeof b !== 'object') return res.status(400).json({ error: 'Bloc manquant.' });
@@ -266,7 +360,8 @@ r.post('/bloc', async (req, res) => {
 });
 
 /* À CHAQUE SORTIE, les blocs de Lucie se recalculent : l'écrit porte les données du jour. */
-const avecDonnees = async (e, user) => ({ ...e, contenu: await remplirBlocs(e.contenu, user) });
+/* Qui signe se décide AVANT le calcul des blocs, sur le texte enregistré (celui que l'empreinte couvre). */
+const avecDonnees = async (e, user) => ({ ...e, _eff: signatureEffective(e), contenu: await remplirBlocs(e.contenu, user) });
 
 /* Le document composé. `sortie` (pdf, imprime, envoi, publie) garde la trace de ce qui part ; l'aperçu n'en laisse pas. */
 
@@ -302,7 +397,7 @@ r.post('/:id/publie', (req, res) => {
   const cle = String(req.body?.cle || '').trim();
   if (!db.prepare('SELECT 1 FROM corpus_document WHERE cle = ?').get(cle)) return res.status(400).json({ error: 'Texte de la Documentation introuvable.' });
   db.prepare(`UPDATE ecrit SET statut = 'publie', corpus_cle = ? WHERE id = ?`).run(cle, e.id);
-  noterSortie({ ...e, statut: 'publie' }, 'publie', composerEcrit(e, req.user).html, req.user);
+  noterSortie({ ...e, statut: 'publie' }, 'publie', composerEcrit({ ...e, _eff: signatureEffective(e) }, req.user).html, req.user);
   res.json({ ok: true });
 });
 
