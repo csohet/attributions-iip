@@ -102,6 +102,38 @@ export const ajouts = {
   ],
   organisation: [
     {
+      titre: "Les locaux du campus : les plans, ce qui est libre, maintenant",
+      pour: 'sec dir',
+      ou: "Barre du haut → Locaux du campus → étape 1 « Les locaux » → [[À plat : ce qui est libre]] · [[Les plans]].",
+      texte: "Les plans des bâtiments P (niveaux 1 à 7), R (1 à 5) et de l'auditoire J. Nile sont dessinés dans Lucie. « À plat » montre tous les locaux du campus d'un regard, rangés comme sur le terrain (P à gauche, le Nile au milieu, N à droite) : une salle de cours est verte si rien n'y est réservé au créneau choisi, rouge si un cours l'occupe. « Les plans » ouvre un étage : chaque local à sa place, sa fiche à droite (places, occupation de la semaine, cours qui l'occupent). Le bouton « Maintenant » se place sur le créneau en cours.",
+      savoir: [
+        "La fiche d'une salle mène à son agenda dans l'horaire (« L'agenda de cette salle — retoucher »).",
+        "« Remplissage » colore chaque salle selon étudiants ÷ places : vert à 100 % et plus, jaune, orange, rouge ; bleu pâle quand on ne connaît pas le nombre d'étudiants.",
+        "« Renommer, corriger » (fiche d'un local) change son nom, son type ou ses places ; « Revenir au plan » rend le relevé.",
+      ],
+    },
+    {
+      titre: "Les locaux du campus : en élévation et en 3D",
+      pour: 'sec dir',
+      ou: "Locaux du campus → étape 1 → [[En élévation]] · [[En 3D]].",
+      texte: "« En élévation » empile les étages d'un bâtiment ; chaque salle de cours s'y remplit comme une cuve. « En 3D » propose le plan du campus vu du ciel, le campus en volume (le P avec son socle aux niveaux 1-2 et sa barre au-dessus, le Nile au milieu de l'esplanade) et chaque bâtiment ouvert en couches. On tourne autour du modèle en glissant sur le dessin, ou avec les boutons de rotation et de hauteur de vue.",
+      savoir: ["Le bouton ▶ fait défiler les créneaux de la semaine : on voit le campus se remplir et se vider."],
+    },
+    {
+      titre: "Rapprocher les salles d'Hyperplanning de leurs locaux",
+      pour: 'sec dir',
+      ou: "Locaux du campus → étape 1 → [[Rapprocher les salles]].",
+      texte: "Chaque salle que cite l'horaire d'Hyperplanning doit être reliée à son local sur les plans : c'est ce lien qui la fait passer en vert ou en rouge. Lucie propose d'après le nom (« P2 210 » → P.2.210 ; quelques auditoires qu'Hyperplanning numérote autrement) ; on valide d'un clic, on choisit un autre local, ou l'on marque « hors du campus ». Les places du plan et celles de Lucie sont comparées.",
+      savoir: ["Le lien vaut pour toutes les périodes et porte le nom de qui l'a posé.", "En bas, les salles de cours des plans que l'horaire ne cite jamais : elles paraissent libres."],
+    },
+    {
+      titre: "Donner accès à l'outil des locaux, sans compte",
+      pour: 'dir sec',
+      ou: "Locaux du campus → [[Donner un accès]] → la période → [[Plus]].",
+      texte: "Un lien secret ouvre l'outil sans compte : « Créer un lien pour la HELB » pour lire (les plans, ce qui est libre, l'horaire), « Créer le lien de l'ASBL » pour modifier (code obligatoire, chaque changement porte le nom donné à l'entrée). Le lien ne s'affiche qu'une fois : on le copie, ou on le partage depuis le téléphone.",
+      savoir: ["Un seul lien de chaque sorte par période : « Nouveau lien » coupe l'ancien ; « Couper le lien » retire l'accès."],
+    },
+    {
       titre: "Les voyages d'études",
       pour: 'ens sec coo dir',
       ou: "Organisation → Les étudiants → Voyages d'études ; dans l'espace enseignant : L'école → Voyages d'études.",
