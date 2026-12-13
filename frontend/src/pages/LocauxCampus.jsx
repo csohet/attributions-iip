@@ -15,13 +15,13 @@ const CLE = 'locaux.periode';
 export default function LocauxCampus() {
   const [sim, setSim] = useState(() => { try { return Number(localStorage.getItem(CLE)) || null; } catch { return null; } });
   const [ouverte, setOuverte] = useState(null);   // { id, nom, donnees }
-  const [etape, setEtape] = useState(sim ? 'locaux' : 'periode');
+  const [etape, setEtape] = useState('locaux');
   const [erreur, setErreur] = useState(null);
 
   // Sans période gardée (ou retirée), la plus récente.
   useEffect(() => {
     fetch('/api/simulateur-salles', { headers: authHeaders() }).then(r => r.json()).then(l => {
-      if (!Array.isArray(l) || !l.length) { setSim(null); setEtape('periode'); return; }
+      if (!Array.isArray(l) || !l.length) { setSim(null); return; }   // sans horaire déposé, l'outil s'ouvre quand même sur les locaux
       if (!sim || !l.some(x => x.id === sim)) { setSim(l[0].id); setEtape('locaux'); }
     }).catch(() => {});
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
