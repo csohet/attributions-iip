@@ -88,7 +88,7 @@ const BlocLucie = Node.create({
   },
 });
 
-export default function EditeurTexte({ valeur, onChange, importer = true, onEditeur = null, barre = true }) {
+export default function EditeurTexte({ valeur, onChange, importer = true, onEditeur = null, barre = true, extensions: ajouts = [] }) {
   const [analyse, setAnalyse] = useState(null);   // { avertissements, origine, nom }
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState(null);
@@ -104,6 +104,7 @@ export default function EditeurTexte({ valeur, onChange, importer = true, onEdit
       Subscript, Superscript,
       TextAlign.configure({ types: ['heading', 'paragraph', 'tableCell', 'tableHeader'] }),
       TableauCampus.configure({ resizable: false, View: VueTableauCampus }), TableRow, CustomTableHeader, CustomTableCell,
+      ...ajouts,
     ],
     content: valeur || '',
     editorProps: { attributes: { class: 'texte-corpus px-4 py-3' } },

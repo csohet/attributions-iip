@@ -17,6 +17,7 @@ import { useEnregistrementAuto, heureCourte } from '../lib/enregistrementAuto.js
 import { demander, informer } from '../lib/dialogue.jsx';
 import { nomDuCompte } from '../lib/nom.js';
 import { useIdentite } from '../lib/identite.js';
+import { PaginationEcrit, paginer } from '../lib/paginationEcrit.js';
 
 export const ROLES_ECRITS = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'coordination', 'conseiller_qualite'];
 const PEUT_PUBLIER = ['admin', 'directeur', 'directeur_adjoint'];
@@ -41,6 +42,7 @@ const ELEMENTS = [
   { cle: 'saut', libelle: 'Saut de page', quoi: 'La suite commence sur une nouvelle page', html: '<hr class="ec-saut"><p></p>' },
 ];
 
+const EXTENSIONS_FEUILLE = [PaginationEcrit];
 const NATURE_DOC = { note: 'note', circulaire: 'circulaire', procedure: 'procedure' };
 const LIB = Object.fromEntries(MODELES.map(m => [m.cle, m.libelle]));
 const date = s => (s ? new Date(String(s).replace(' ', 'T') + 'Z').toLocaleDateString('fr-BE') : '');
@@ -411,19 +413,24 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
     } catch (err) { sale.current = true; setEtat(''); setErreur(err.message); }
   }, [id, champs, contenu]);
   useEnregistrementAuto(trace, { pret: !!e, enregistrer, delai: 1200 });
-  /* Combien de pages : la hauteur du contenu de la feuille, comptée en A4 (297 mm, bande du pied comprise). */
+  /* LES PAGES : la feuille se coupe comme le PDF (lib/paginationEcrit.js) ; « Ajuster » suit la largeur de l'écran. */
   useEffect(() => {
     const f = feuille.current; if (!f) return undefined;
-    const compter = () => {
-      const page = repere.current?.offsetHeight || 1123, mm = page / 297;   // 297 mm, mesurés dans la feuille elle-même
-      const bas = [...f.children].filter(c => !c.hasAttribute('aria-hidden')).reduce((m, c) => Math.max(m, c.offsetTop + c.offsetHeight), 0);
-      setPages(Math.max(1, Math.ceil((bas + 30 * mm) / page)));
-      const et = etage.current;
-      if (et) setAjuste(Math.max(0.5, (et.clientWidth - 2 * 5 * (96 / 25.4)) / (210 * (96 / 25.4))));
+    let attente = 0;
+    const calculer = () => {
+      cancelAnimationFrame(attente);
+      attente = requestAnimationFrame(() => {
+        setPages(paginer(f, repere.current, editeur.current));
+        const et = etage.current;
+        if (et) setAjuste(Math.max(0.5, (et.clientWidth - 2 * 5 * (96 / 25.4)) / (210 * (96 / 25.4))));
+      });
     };
-    const ro = new ResizeObserver(compter); [...f.children].forEach(c => ro.observe(c)); if (etage.current) ro.observe(etage.current); compter();
-    return () => ro.disconnect();
-  }, [e, pages]);
+    const ro = new ResizeObserver(calculer);
+    const observer = () => { ro.disconnect(); [...f.children].forEach(c => ro.observe(c)); f.querySelectorAll('.ProseMirror').forEach(c => ro.observe(c)); if (etage.current) ro.observe(etage.current); };
+    observer(); calculer();
+    const ed = editeur.current; ed?.on('update', calculer);
+    return () => { ro.disconnect(); cancelAnimationFrame(attente); ed?.off('update', calculer); };
+  }, [e, ed, echelle]);
   useEffect(() => {
     const touche = ev => {
       if (!(ev.metaKey || ev.ctrlKey)) return;
@@ -586,7 +593,7 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
                 </div>
                 {m === 'note' ? fiche([['Destinataire', champs.destinataire], ['De', champs.de]]) : fiche([['Public', champs.public]])}
               </>}
-              <div className="feuille-texte -mx-4"><EditeurTexte valeur={contenu} importer={false} barre={false} onEditeur={x => { editeur.current = x; setEd(x); }}
+              <div className="feuille-texte -mx-4"><EditeurTexte valeur={contenu} importer={false} barre={false} extensions={EXTENSIONS_FEUILLE} onEditeur={x => { editeur.current = x; setEd(x); }}
                 onChange={h => { setContenu(h); sale.current = true; setEtat('à enregistrer'); setTrace(t => t + 1); }} /></div>
               {m === 'courrier' && <>
                 <textarea rows={2} className="w-full text-[13px] mt-2 bg-transparent outline-none border-0 p-0 resize-none" value={champs.salutation || ''} onChange={ev => modifier({ salutation: ev.target.value })}
