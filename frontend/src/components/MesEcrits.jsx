@@ -698,9 +698,9 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
               {/* LES ÉLÉMENTS CAMPUS DANS UN MENU : la barre tient sur une ligne même sur un écran ordinaire. Chaque élément se glisse
                   dans le texte ou se pose au curseur d'un clic. */}
               <div className="relative flex-none">
-                <button type="button" onClick={() => setCampus(v => !v)} className="bouton !h-8 inline-flex items-center gap-1" title="Encadré, chiffres clés, tableau, étapes, saut de page">
+                <button type="button" data-menu-bouton onClick={() => setCampus(v => !v)} className="bouton !h-8 inline-flex items-center gap-1" title="Encadré, chiffres clés, tableau, étapes, saut de page">
                   <IconLayoutGrid size={15} /> Campus <IconChevronDown size={13} /></button>
-                {campus && <div className="absolute right-0 top-full mt-1 z-30 w-72 bg-white rounded-champ border border-slate-200 shadow-flottant p-1.5">
+                {campus && <div data-menu className="absolute right-0 top-full mt-1 z-30 w-72 bg-white rounded-champ border border-slate-200 shadow-flottant p-1.5">
                   {ELEMENTS.map(el => (
                     <button key={el.cle} type="button" draggable
                       onDragStart={ev => { ev.dataTransfer.setData('text/html', el.html); ev.dataTransfer.setData('text/plain', el.libelle); ev.dataTransfer.effectAllowed = 'copy'; }}
