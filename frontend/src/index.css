@@ -2067,3 +2067,15 @@ tr.repere-employeur > td:first-child::after { content: ""; position: absolute; l
 .texte-corpus hr.ec-saut { border: 0; border-top: 2px dashed #9AA6B5; margin: 1.2em 0; overflow: visible; position: relative; }
 .texte-corpus hr.ec-saut::after { content: 'saut de page'; position: absolute; left: 50%; top: -.75em; transform: translateX(-50%);
   background: #fff; padding: 0 .5em; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: #6B7A8C; }
+/* Mes écrits : les marqueurs de mise en page (¶). */
+.avec-marqueurs .ProseMirror p::after, .avec-marqueurs .ProseMirror h1::after, .avec-marqueurs .ProseMirror h2::after,
+.avec-marqueurs .ProseMirror h3::after, .avec-marqueurs .ProseMirror h4::after { content: '¶'; color: #9AB0C8; font-weight: 400; margin-left: 2px; }
+.avec-marqueurs .ProseMirror br::after { content: '↵'; color: #9AB0C8; }
+.avec-marqueurs .ProseMirror table, .avec-marqueurs .ProseMirror blockquote, .avec-marqueurs .ProseMirror ul,
+.avec-marqueurs .ProseMirror ol, .avec-marqueurs .ProseMirror .bloc-lucie { outline: 1px dashed #9AB0C8; outline-offset: 3px; }
+.avec-marqueurs .ProseMirror blockquote, .avec-marqueurs .ProseMirror ul, .avec-marqueurs .ProseMirror ol { position: relative; }
+.avec-marqueurs .ProseMirror blockquote::before, .avec-marqueurs .ProseMirror ul::before, .avec-marqueurs .ProseMirror ol::before {
+  position: absolute; top: -9px; left: 6px; background: #fff; padding: 0 3px; font-size: 8px; letter-spacing: .1em; text-transform: uppercase; color: #6E8AA8; }
+.avec-marqueurs .ProseMirror blockquote::before { content: 'encadré'; }
+.avec-marqueurs .ProseMirror ul::before { content: 'liste'; }
+.avec-marqueurs .ProseMirror ol::before { content: 'liste numérotée'; }
