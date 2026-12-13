@@ -1,0 +1,184 @@
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+/**
+ * LES LOCAUX DU CAMPUS ET LES BESOINS DES COURS — ce que l'outil « Locaux du campus » sait avant de placer.
+ *
+ *  - `campus_local` : tous les locaux du campus (IIP, HELB, ASBL), un par nom tel qu'Hyperplanning l'écrit : bâtiment, étage,
+ *    places, type, équipements, accès PMR. Pré-rempli des salles vues dans l'horaire et des places de la table des locaux de l'IIP ;
+ *    importé d'un classeur (colonnes reconnues à leur intitulé) ; corrigé à l'écran. Ses places l'emportent sur toute autre source.
+ *  - `campus_besoin` : par cours (intitulé + formation, d'une période à l'autre), les places posées à la main (elles remplacent
+ *    l'effectif calculé) et les besoins pédagogiques : type de local, équipements, même salle tout le quadrimestre, bâtiment, PMR.
+ */
+import ExcelJS from 'exceljs';
+import db from '../db/index.js';
+
+export const TYPES = [
+  ['auditoire', 'Auditoire'], ['classe', 'Classe'], ['labo', 'Laboratoire'], ['informatique', 'Salle informatique'],
+  ['pratique', 'Salle de pratique'], ['reunion', 'Salle de réunion'], ['autre', 'Autre'],
+];
+const TYPES_OK = new Set(TYPES.map(t => t[0]));
+
+export function migrerLocauxCampus() {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS campus_local (
+      nom TEXT PRIMARY KEY,
+      batiment TEXT, etage TEXT, places INTEGER, type TEXT, equipements TEXT, pmr INTEGER NOT NULL DEFAULT 0, note TEXT,
+      actif INTEGER NOT NULL DEFAULT 1, maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS campus_besoin (
+      cle TEXT PRIMARY KEY,
+      mat TEXT, dip TEXT, places INTEGER, type TEXT, equipements TEXT, meme_salle INTEGER NOT NULL DEFAULT 0,
+      batiment TEXT, pmr INTEGER NOT NULL DEFAULT 0, note TEXT, maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')));
+  `);
+}
+
+/** La clé d'un cours : son intitulé et sa formation, sans casse ni espaces en trop (la même règle à l'écran). */
+export const cleCours = (mat, dip) => `${String(mat || '').trim().toLowerCase().replace(/\s+/g, ' ')}|${String(dip || '').trim().toLowerCase().replace(/\s+/g, ' ')}`;
+/** Le bâtiment d'un local : la lettre qui ouvre son nom (« P2.4 Auditoire » → P), à défaut d'en avoir un posé. */
+export const batimentDe = nom => (/^([A-Za-z]{1,2})[\d.]/.exec(String(nom || '').trim())?.[1] || '').toUpperCase();
+const typeDevine = nom => (/audit/i.test(nom) ? 'auditoire' : /labo/i.test(nom) ? 'labo' : /info|PC\b/i.test(nom) ? 'informatique' : /classe|^R\d/i.test(nom) ? 'classe' : null);
+const essai = (f, d) => { try { return f(); } catch { return d; } };
+const nettoyerListe = v => [...new Set(String(v || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean))].join(', ');
+
+/** Les places connues : celles de l'outil d'abord, puis celles de la table des locaux de l'IIP (par le début du nom). */
+export function placesConnues() {
+  const camp = Object.fromEntries(essai(() => db.prepare('SELECT nom, places FROM campus_local WHERE places > 0').all(), []).map(l => [l.nom, l.places]));
+  const loc = {};
+  essai(() => db.prepare('SELECT nom, places FROM local WHERE places > 0').all(), []).forEach(l => { loc[l.nom] = l.places; });
+  const noms = Object.keys(loc).sort((a, b) => b.length - a.length);
+  return s => {
+    if (camp[s] != null) return camp[s];
+    const k = noms.find(n => s === n || s.startsWith(n + ' ')); return k ? loc[k] : null;
+  };
+}
+
+/** La liste des locaux : ceux de l'outil, plus ceux que l'horaire cite sans fiche (pré-remplis, marqués « à compléter »). */
+export function listeLocaux(nomsHoraire = []) {
+  const fiches = new Map(essai(() => db.prepare('SELECT * FROM campus_local').all(), []).map(l => [l.nom, l]));
+  const places = placesConnues();
+  const vus = new Set(nomsHoraire);
+  const tous = new Set([...fiches.keys(), ...vus]);
+  return [...tous].map(nom => {
+    const f = fiches.get(nom);
+    return {
+      nom, fiche: !!f, dans_horaire: vus.has(nom),
+      batiment: f?.batiment || batimentDe(nom), etage: f?.etage || '', places: f?.places ?? places(nom),
+      type: f?.type || typeDevine(nom) || '', equipements: f?.equipements || '', pmr: f?.pmr ? 1 : 0, note: f?.note || '',
+      actif: f ? !!f.actif : true, maj_par: f?.maj_par || null, maj_le: f?.maj_le || null,
+    };
+  }).sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true }));
+}
+
+const refus = m => { const e = new Error(m); e.status = 400; return e; };
+function champsLocal(c) {
+  const places = c.places === '' || c.places == null ? null : Math.round(Number(c.places));
+  if (places != null && (!Number.isFinite(places) || places < 0 || places > 2000)) throw refus('Nombre de places illisible.');
+  const type = String(c.type || '').trim();
+  if (type && !TYPES_OK.has(type)) throw refus('Type de local inconnu.');
+  return { batiment: String(c.batiment || '').trim().slice(0, 20) || null, etage: String(c.etage || '').trim().slice(0, 20) || null, places, type: type || null,
+    equipements: nettoyerListe(c.equipements).slice(0, 300) || null, pmr: c.pmr ? 1 : 0, note: String(c.note || '').trim().slice(0, 300) || null, actif: c.actif === false || c.actif === 0 ? 0 : 1 };
+}
+export function poserLocal(nom, c, par) {
+  nom = String(nom || '').trim();
+  if (!nom) throw refus('Un local a un nom.');
+  const f = champsLocal(c || {});
+  db.prepare(`INSERT INTO campus_local (nom, batiment, etage, places, type, equipements, pmr, note, actif, maj_par, maj_le) VALUES (?,?,?,?,?,?,?,?,?,?,datetime('now'))
+    ON CONFLICT(nom) DO UPDATE SET batiment = excluded.batiment, etage = excluded.etage, places = excluded.places, type = excluded.type, equipements = excluded.equipements,
+    pmr = excluded.pmr, note = excluded.note, actif = excluded.actif, maj_par = excluded.maj_par, maj_le = excluded.maj_le`)
+    .run(nom, f.batiment, f.etage, f.places, f.type, f.equipements, f.pmr, f.note, f.actif, par);
+  rafraichir();
+}
+
+/** Les besoins posés, par clé de cours. */
+export function besoinsPoses() {
+  return new Map(essai(() => db.prepare('SELECT * FROM campus_besoin').all(), []).map(b => [b.cle, b]));
+}
+export function poserBesoin(c, par) {
+  const mat = String(c?.mat || '').trim(), dip = String(c?.dip || '').trim();
+  if (!mat) throw refus('Un besoin porte sur un cours.');
+  const places = c.places === '' || c.places == null ? null : Math.round(Number(c.places));
+  if (places != null && (!Number.isFinite(places) || places < 0 || places > 2000)) throw refus('Nombre de places illisible.');
+  const type = String(c.type || '').trim();
+  if (type && !TYPES_OK.has(type)) throw refus('Type de local inconnu.');
+  db.prepare(`INSERT INTO campus_besoin (cle, mat, dip, places, type, equipements, meme_salle, batiment, pmr, note, maj_par, maj_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,datetime('now'))
+    ON CONFLICT(cle) DO UPDATE SET places = excluded.places, type = excluded.type, equipements = excluded.equipements, meme_salle = excluded.meme_salle,
+    batiment = excluded.batiment, pmr = excluded.pmr, note = excluded.note, maj_par = excluded.maj_par, maj_le = excluded.maj_le`)
+    .run(cleCours(mat, dip), mat, dip, places, type || null, nettoyerListe(c.equipements).slice(0, 300) || null, c.meme_salle ? 1 : 0,
+      String(c.batiment || '').trim().toUpperCase().slice(0, 20) || null, c.pmr ? 1 : 0, String(c.note || '').trim().slice(0, 300) || null, par);
+  if ('places' in (c || {})) rafraichir();
+}
+/** Les places posées à la main, par clé de cours : la composition des simulations les lit à la place de l'effectif calculé. */
+export function effectifsPoses() {
+  return new Map(essai(() => db.prepare('SELECT cle, places FROM campus_besoin WHERE places IS NOT NULL').all(), []).map(b => [b.cle, b.places]));
+}
+// Les places changent : les simulations se recomposent à leur prochaine ouverture.
+const rafraichir = () => essai(() => db.prepare('UPDATE salles_simulation SET compose_le = NULL').run(), null);
+
+/* ─── Les imports : un classeur (.xlsx) ou un CSV, colonnes reconnues à leur intitulé ─── */
+const sansAccent = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+async function lireTableau(buf) {
+  if (buf[0] === 0x50 && buf[1] === 0x4b) {
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
+    const ws = wb.worksheets[0]; if (!ws) return [];
+    const val = v => (v == null ? '' : typeof v === 'object' ? (v.richText ? v.richText.map(t => t.text).join('') : 'result' in v ? String(v.result ?? '') : v.text || String(v)) : String(v));
+    const rows = []; ws.eachRow(r => { const a = []; r.eachCell({ includeEmpty: true }, (c, i) => { a[i - 1] = val(c.value).trim(); }); rows.push(a); });
+    return rows;
+  }
+  const t = buf.toString('utf8').replace(/^﻿/, '');
+  const sep = (t.split('\n')[0].match(/;/g) || []).length >= (t.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+  return t.split(/\r?\n/).filter(l => l.trim()).map(l => l.split(sep).map(x => x.replace(/^"|"$/g, '').trim()));
+}
+function colonnes(entete, motifs) {
+  const e = entete.map(sansAccent), o = {};
+  for (const [k, re] of Object.entries(motifs)) { const i = e.findIndex(x => re.test(x)); if (i >= 0) o[k] = i; }
+  return o;
+}
+const oui = v => /^(1|x|oui|yes|vrai|true|o)$/i.test(String(v || '').trim());
+const typeLu = v => {
+  const s = sansAccent(v); if (!s) return '';
+  return /audit/.test(s) ? 'auditoire' : /labo/.test(s) ? 'labo' : /info|ordi|pc/.test(s) ? 'informatique' : /prati|atelier|gym|motric/.test(s) ? 'pratique'
+    : /reunion/.test(s) ? 'reunion' : /classe|cours|seminaire/.test(s) ? 'classe' : 'autre';
+};
+
+/** Importe des locaux. Rend { lus, poses, refuses }. Avec `ecrire: false`, ne fait que lire. */
+export async function importerLocaux(buf, { ecrire = true, par } = {}) {
+  const rows = await lireTableau(buf); if (rows.length < 2) throw refus('Le fichier est vide.');
+  const c = colonnes(rows[0], { nom: /^(nom|local|salle|nom_sal|libelle)/, batiment: /^bat/, etage: /^(etage|niveau)/, places: /(places|capacite|nb)/, type: /^type/, equipements: /equip/, pmr: /(pmr|accessib)/, note: /^(note|remarque)/ });
+  if (c.nom == null) throw refus('Colonne du nom du local introuvable (Nom, Local ou Salle).');
+  const lus = [], refuses = [];
+  for (const r of rows.slice(1)) {
+    const nom = r[c.nom]; if (!nom) continue;
+    try {
+      const champ = { batiment: c.batiment != null ? r[c.batiment] : undefined, etage: c.etage != null ? r[c.etage] : undefined, places: c.places != null ? r[c.places] : undefined,
+        type: c.type != null ? typeLu(r[c.type]) : undefined, equipements: c.equipements != null ? r[c.equipements] : undefined, pmr: c.pmr != null ? oui(r[c.pmr]) : undefined, note: c.note != null ? r[c.note] : undefined };
+      champsLocal({ ...champ, places: champ.places === undefined ? null : champ.places });
+      lus.push({ nom, champ });
+    } catch (e) { refuses.push(`${nom} : ${e.message}`); }
+  }
+  if (ecrire) db.transaction(() => {
+    for (const { nom, champ } of lus) {
+      const avant = listeLocaux([nom]).find(x => x.nom === nom) || {};
+      // Une colonne absente du fichier garde ce qui était là.
+      poserLocal(nom, Object.fromEntries(Object.entries({ ...avant, ...Object.fromEntries(Object.entries(champ).filter(([, v]) => v !== undefined)) })), par);
+    }
+  })();
+  return { lus: lus.length, poses: ecrire ? lus.length : 0, refuses, colonnes: Object.keys(c) };
+}
+
+/** Importe des besoins de cours (cours, formation, places, type, équipements, même salle, bâtiment, PMR). */
+export async function importerBesoins(buf, { ecrire = true, par } = {}) {
+  const rows = await lireTableau(buf); if (rows.length < 2) throw refus('Le fichier est vide.');
+  const c = colonnes(rows[0], { mat: /^(cours|libelle|matiere|intitule)/, dip: /^(formation|nom_dip|section|classe)/, places: /(places|effectif|inscrits|nb)/, type: /type/, equipements: /equip/, meme_salle: /meme/, batiment: /^bat/, pmr: /(pmr|accessib)/, note: /^(note|remarque)/ });
+  if (c.mat == null) throw refus('Colonne du cours introuvable (Cours, Libellé ou Intitulé).');
+  const lus = [], refuses = [];
+  for (const r of rows.slice(1)) {
+    const mat = r[c.mat]; if (!mat) continue;
+    const prec = besoinsPoses().get(cleCours(mat, c.dip != null ? r[c.dip] : '')) || {};
+    const b = { mat, dip: c.dip != null ? r[c.dip] : '', places: c.places != null ? r[c.places] : prec.places, type: c.type != null ? typeLu(r[c.type]) : prec.type,
+      equipements: c.equipements != null ? r[c.equipements] : prec.equipements, meme_salle: c.meme_salle != null ? oui(r[c.meme_salle]) : prec.meme_salle,
+      batiment: c.batiment != null ? r[c.batiment] : prec.batiment, pmr: c.pmr != null ? oui(r[c.pmr]) : prec.pmr, note: c.note != null ? r[c.note] : prec.note };
+    if (b.places !== '' && b.places != null && !Number.isFinite(Number(b.places))) { refuses.push(`${mat} : places illisibles`); continue; }
+    lus.push(b);
+  }
+  if (ecrire) db.transaction(() => { for (const b of lus) poserBesoin(b, par); })();
+  if (ecrire) rafraichir();
+  return { lus: lus.length, poses: ecrire ? lus.length : 0, refuses, colonnes: Object.keys(c) };
+}

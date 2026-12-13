@@ -14,12 +14,14 @@ import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
 import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
+import { migrerLocauxCampus, listeLocaux, poserLocal, besoinsPoses, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
 import { migrerHoraireCampus, changementsActifs, appliquerChangements, horaireServi, poserChangement, retirerChangement, validerHoraire, rouvrirHoraire, classeurChangements } from '../lib/horaireCampus.js';
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
 try { migrerRetouchesJanvier(); } catch (e) { console.error('[migration] session de janvier :', e.message); }
 try { migrerAttributionSalles(); } catch (e) { console.error('[migration] attribution des salles :', e.message); }
 try { migrerHoraireCampus(); } catch (e) { console.error('[migration] horaire du campus :', e.message); }
+try { migrerLocauxCampus(); } catch (e) { console.error('[migration] locaux du campus :', e.message); }
 
 const r = Router();
 const base = () => (process.env.LUCIE_URL || 'https://www.lucie-iip.be').replace(/\/+$/, '');
@@ -54,8 +56,9 @@ async function horaireDe(id) {
   const s = db.prepare('SELECT id, fichier_export FROM salles_simulation WHERE id = ?').get(id);
   if (!s) { const e = new Error('Simulation introuvable.'); e.status = 404; throw e; }
   if (!s.fichier_export) { const e = new Error('Cette simulation a été composée avant que Lucie garde l’export : composez-en une nouvelle.'); e.status = 409; throw e; }
-  const pieces = appliquerChangements(await lireExport(s.fichier_export), changementsActifs(id));
-  return { pieces, servi: horaireServi(id, pieces, { salles: capacites(), physiques }) };
+  const rows = await lireExport(s.fichier_export);
+  const pieces = appliquerChangements(rows, changementsActifs(id));
+  return { rows, pieces, servi: horaireServi(id, pieces, { salles: capacites(), physiques }) };
 }
 /** Après un changement : la simulation se recompose sur l'horaire modifié ; l'écran reçoit l'horaire et les données à jour. */
 async function recomposer(id) {
@@ -66,11 +69,17 @@ async function recomposer(id) {
 }
 /** Un geste sur l'horaire : `f(id, pieces, req)` écrit, puis la simulation se recompose. */
 const gesteHoraire = (f, auteur) => async (req, res, id) => {
-  try { const { pieces } = await horaireDe(id); f(id, pieces, req, auteur(req)); res.json(await recomposer(id)); }
+  try { const { pieces, rows } = await horaireDe(id); f(id, pieces, req, auteur(req), rows); res.json(await recomposer(id)); }
   catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 };
 const GESTES = {
   poser: (id, pieces, req, a) => poserChangement(id, req.body || {}, pieces, a),
+  // Un lot (la proposition de l'étape « Placer ») : tout ou rien, chaque changement posé sur l'horaire laissé par le précédent.
+  lot: (id, pieces, req, a, rows) => {
+    const l = Array.isArray(req.body?.changements) ? req.body.changements.slice(0, 500) : [];
+    if (!l.length) { const e = new Error('Aucun changement à poser.'); e.status = 400; throw e; }
+    db.transaction(() => { let p = pieces; for (const c of l) { poserChangement(id, c, p, a); p = appliquerChangements(rows, changementsActifs(id)); } })();
+  },
   retirer: (id, _p, req, a) => retirerChangement(id, Number(req.params.cid), { ...a, motif: req.body?.motif }),
   valider: (id, _p, _req, a) => validerHoraire(id, a),
   rouvrir: (id, _p, req, a) => rouvrirHoraire(id, { ...a, motif: req.body?.motif }),
@@ -99,7 +108,7 @@ r.get('/public/:jeton/horaire', async (req, res) => {
   catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 });
 const auteurSur = req => { try { return auteurLien(req); } catch (e) { req.erreurAuteur = e; return null; } };
-for (const [chemin, geste, verbe] of [['/horaire/changement', 'poser', 'post'], ['/horaire/changement/:cid', 'retirer', 'delete'], ['/horaire/valider', 'valider', 'post'], ['/horaire/rouvrir', 'rouvrir', 'post']]) {
+for (const [chemin, geste, verbe] of [['/horaire/changement', 'poser', 'post'], ['/horaire/changements', 'lot', 'post'], ['/horaire/changement/:cid', 'retirer', 'delete'], ['/horaire/valider', 'valider', 'post'], ['/horaire/rouvrir', 'rouvrir', 'post']]) {
   r[verbe](`/public/:jeton${chemin}`, (req, res) => {
     const id = ecritureParLien(req, res); if (id == null) return;
     const a = auteurSur(req); if (!a) return res.status(400).json({ error: req.erreurAuteur.message });
@@ -246,11 +255,41 @@ r.get('/:id/attribution/hyperplanning.xlsx', ...gerer, async (req, res) => {
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
+/* ─── Les locaux du campus et les besoins des cours (`lib/locauxCampus.js`) ─── */
+const enBuffer = b64 => { const s = String(b64 || '').replace(/^data:[^,]*,/, ''); const b = Buffer.from(s, 'base64'); if (b.length < 10) { const e = new Error('Choisissez un fichier.'); e.status = 400; throw e; } return b; };
+const nomsDeLHoraire = async id => { if (!id) return []; try { return (await horaireDe(id)).servi.salles.map(x => x.nom); } catch { return []; } };
+const LOCAUX = {
+  lire: async id => ({ types: TYPES, locaux: listeLocaux(await nomsDeLHoraire(id)) }),
+  poser: (req, a) => { poserLocal(req.body?.nom, req.body || {}, a.par); return { ok: true }; },
+  importer: (req, a) => importerLocaux(enBuffer(req.body?.fichier), { ecrire: req.body?.ecrire !== false, par: a.par }),
+  besoins: () => ({ types: TYPES, besoins: [...besoinsPoses().values()] }),
+  poserBesoin: (req, a) => { poserBesoin(req.body || {}, a.par); return { ok: true }; },
+  importerBesoins: (req, a) => importerBesoins(enBuffer(req.body?.fichier), { ecrire: req.body?.ecrire !== false, par: a.par }),
+};
+const repondreF = f => async (req, res) => { try { res.json(await f()); } catch (e) { res.status(e.status || 400).json({ error: e.message }); } };
+r.get('/public/:jeton/locaux', (req, res) => { const id = parLeLien(req, res); if (id == null) return; return repondreF(() => LOCAUX.lire(id))(req, res); });
+r.get('/public/:jeton/besoins', (req, res) => { const id = parLeLien(req, res); if (id == null) return; return repondreF(() => LOCAUX.besoins())(req, res); });
+for (const [chemin, f, verbe] of [['/locaux', 'poser', 'put'], ['/locaux/import', 'importer', 'post'], ['/besoins', 'poserBesoin', 'put'], ['/besoins/import', 'importerBesoins', 'post']]) {
+  r[verbe](`/public/:jeton${chemin}`, (req, res) => {
+    const id = ecritureParLien(req, res); if (id == null) return;
+    const a = auteurSur(req); if (!a) return res.status(400).json({ error: req.erreurAuteur.message });
+    return repondreF(() => LOCAUX[f](req, a))(req, res);
+  });
+}
+r.get('/campus/locaux', ...gerer, repondre2(req => LOCAUX.lire(Number(req.query.sim) || null)));
+r.get('/campus/besoins', ...gerer, repondre2(() => LOCAUX.besoins()));
+r.put('/campus/locaux', ...gerer, repondre2(req => LOCAUX.poser(req, { par: qui(req) })));
+r.post('/campus/locaux/import', ...gerer, repondre2(req => LOCAUX.importer(req, { par: qui(req) })));
+r.put('/campus/besoins', ...gerer, repondre2(req => LOCAUX.poserBesoin(req, { par: qui(req) })));
+r.post('/campus/besoins/import', ...gerer, repondre2(req => LOCAUX.importerBesoins(req, { par: qui(req) })));
+function repondre2(f) { return async (req, res) => { try { res.json(await f(req)); } catch (e) { res.status(e.status || 400).json({ error: e.message }); } }; }
+
 /* ─── L'horaire du campus, dans Lucie : direction et secrétariat ─── */
 const auteurLucie = req => ({ par: qui(req), lien: false });
 r.get('/:id/horaire', ...gerer, async (req, res) => {
   try { res.json({ ...(await horaireDe(Number(req.params.id))).servi, ecriture: true }); } catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 });
+r.post('/:id/horaire/changements', ...gerer, (req, res) => gesteHoraire(GESTES.lot, auteurLucie)(req, res, Number(req.params.id)));
 r.post('/:id/horaire/changement', ...gerer, (req, res) => gesteHoraire(GESTES.poser, auteurLucie)(req, res, Number(req.params.id)));
 r.delete('/:id/horaire/changement/:cid', ...gerer, (req, res) => gesteHoraire(GESTES.retirer, auteurLucie)(req, res, Number(req.params.id)));
 r.post('/:id/horaire/valider', ...gerer, (req, res) => gesteHoraire(GESTES.valider, auteurLucie)(req, res, Number(req.params.id)));

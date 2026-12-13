@@ -17,6 +17,7 @@
  */
 import { retouchesJanvier } from './retouchesJanvier.js';
 import { changementsActifs, appliquerChangements } from './horaireCampus.js';
+import { placesConnues, effectifsPoses, cleCours } from './locauxCampus.js';
 import ExcelJS from 'exceljs';
 import crypto from 'crypto';
 import db from '../db/index.js';
@@ -207,12 +208,8 @@ export function occurrences(rows) {
 }
 
 /* ─── Les capacités et les effectifs de l'IIP (Lucie) ─── */
-export function capacites() {
-  const loc = {};
-  essai(() => db.prepare('SELECT nom, places FROM local WHERE places > 0').all(), []).forEach(l => { loc[l.nom] = l.places; });
-  const noms = Object.keys(loc).sort((a, b) => b.length - a.length);
-  return s => { const k = noms.find(n => s === n || s.startsWith(n + ' ')); return k ? loc[k] : null; };
-}
+// Les places : celles de l'outil « Locaux du campus », puis la table des locaux de l'IIP (`lib/locauxCampus.js`).
+export function capacites() { return placesConnues(); }
 const IIP = /TIM|PSYCHOMOT|OPTO|ORTHO|ATNUP/;
 
 export function effectifsIIP(annee) {
@@ -430,6 +427,7 @@ export async function composerSimulation({ exportBuf, helbBuf, annee, changement
   if (!occ.length) throw new Error('aucune réservation lisible dans l’export');
   const H = helbBuf ? await quoi('Le fichier des inscrits de la HELB', () => lireHelb(helbBuf)) : null;
   const cap = capacites();
+  const poses = effectifsPoses();   // les places posées à la main par cours remplacent l'effectif calculé
   const E = effectifsIIP(annee);
   const helb = effectifsHelb(occ, H, E);
   // TOUS LES LOCAUX POUR LE PLAN : les salles de cours servent au
@@ -451,7 +449,8 @@ export async function composerSimulation({ exportBuf, helbBuf, annee, changement
     const sans = sansCours(o.mat) || !!o.ponctuelle;
     const hb = helb.get(o);
     const effI = !hb && IIP.test(o.dip) ? effectifIIP(o, E) : null;
-    const eff = hb ? hb.eff : effI;
+    const effP = poses.get(cleCours(o.mat, o.dip));
+    const eff = effP != null ? effP : hb ? hb.eff : effI;
     if (enCours) { if (hb) hHelb += h; else if (effI != null) hIIP += h; else if (sans) hSans += h; }
     const nom = hb ? hb.nom : o.mat.split(',')[0].trim();
     const form = sans ? 'Sans cours précis' : formation(o.dip, hb);

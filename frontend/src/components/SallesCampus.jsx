@@ -29,7 +29,8 @@ function Resume({ r }) {
     </span>);
 }
 
-export default function SallesCampus() {
+/** `choisir` : dans l'outil « Locaux du campus » (étape 1, les périodes), la liste seule ; ouvrir une période la choisit. */
+export default function SallesCampus({ choisir = null, choisie = null }) {
   const [liste, setListe] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [avis, setAvis] = useState(null);
@@ -42,7 +43,7 @@ export default function SallesCampus() {
 
   const charger = () => api('').then(l => { setListe(l); return l; }).catch(e => setErreur(e.message));
   // ON NE DÉPOSE QU'UNE FOIS : la dernière simulation s'ouvre d'office ; Lucie la recompose seule quand il le faut.
-  useEffect(() => { charger().then(l => { if (l?.length) ouvrir(l[0].id); }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { charger().then(l => { if (l?.length && !choisir) ouvrir(l[0].id); }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const importer = async e => {
     e.preventDefault(); setErreur(null); setAvis(null); setEnvoi(true);
@@ -79,7 +80,7 @@ export default function SallesCampus() {
       await charger(); ouvrir(s.id);
     } catch (x) { setErreur(x.message); } finally { setEnvoi(false); }
   };
-  const ouvrir = id => api(`/${id}`).then(d => setOuverte({ id, ...d })).catch(e => setErreur(e.message));
+  const ouvrir = id => (choisir ? Promise.resolve(choisir(id)) : api(`/${id}`).then(d => setOuverte({ id, ...d })).catch(e => setErreur(e.message)));
   // Deux liens : en lecture (la HELB, code facultatif) ; en écriture (l'ASBL, qui modifie l'horaire du campus : code obligatoire).
   const creerLien = async (s, droit = 'lecture') => {
     const ecr = droit === 'ecriture', actif = ecr ? s.lien_ecriture : s.lien;
@@ -105,7 +106,8 @@ export default function SallesCampus() {
      cachés restent ici. Hors axe, les boutons restent sur la ligne. */
   const [formOuvert, setFormOuvert] = useState(false);
   const refHelb = useRef(null), refStages = useRef(null), refExamens = useRef(null);
-  const sOuverte = ouverte ? (liste || []).find(x => x.id === ouverte.id) : null;
+  const idOuvert = choisir ? choisie : ouverte?.id;
+  const sOuverte = idOuvert ? (liste || []).find(x => x.id === idOuvert) : null;
   const enRailImp = useImportsEcran([
     { cle: 'salles-nouvelle', titre: 'Nouvelle simulation des salles', quoi: 'Lucie compose la simulation (et la recompose chaque jour).', attend: 'Export Hyperplanning des locaux (.xlsx) et, facultatif, inscrits par UE de la HELB', onClick: () => setFormOuvert(true) },
     sOuverte?.garde && { cle: 'salles-helb', titre: `Inscrits de la HELB — ${sOuverte.nom}`, quoi: sOuverte.resume?.helb ? 'Remplace le fichier de la HELB.' : 'Donne leur effectif aux cours de la HELB.', attend: 'Inscrits par UE de la HELB (.xlsx)', onClick: () => refHelb.current?.click() },
@@ -115,10 +117,10 @@ export default function SallesCampus() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
+      {!choisir && <div className="flex items-center gap-2">
         <h1 className="titre-ecran">Les salles du campus</h1>
         <BulleAide titre="Les salles du campus">À partir de l’export Hyperplanning des locaux, Lucie montre, créneau par créneau, quel cours occupe chaque salle et comment elle est remplie, et propose une meilleure répartition. Les collègues de la HELB l’ouvrent par un lien secret, sans compte. Rien n’est écrit dans Hyperplanning.{'\n\n'}Les fichiers se déposent par « Importer » ; les tableaux et PDF sortent d’Éditions. Les effectifs de l’IIP viennent de Lucie (année active), dispensés retirés ; sans le fichier de la HELB, ses cours n’ont pas d’effectif. Lucie garde les fichiers : on ne les dépose qu’une fois.</BulleAide>
-      </div>
+      </div>}
       {sOuverte && <span className="hidden">
         <input ref={refHelb} type="file" accept=".xlsx" disabled={envoi} onChange={e => { deposerHelb(sOuverte, e.target.files?.[0]); e.target.value = ''; }} />
         <input ref={refStages} type="file" accept=".xlsx" disabled={envoi} onChange={e => { deposerStages(sOuverte, e.target.files?.[0]); e.target.value = ''; }} />
@@ -146,7 +148,7 @@ export default function SallesCampus() {
       </details>}
 
       <div className="carte">
-        <EnteteCarte titre="Les simulations" />
+        <EnteteCarte titre={choisir ? 'Les périodes' : 'Les simulations'} sous={choisir ? 'Une période = un export Hyperplanning déposé (Q1, Q2…). La session de janvier se dépose sur la période du Q1.' : null} />
         {!liste ? <p className="px-4 py-3 text-sm text-slate-500">Chargement…</p>
           : !liste.length ? <p className="px-4 py-3 text-sm text-slate-500">Aucune simulation encore. Déposez l’export Hyperplanning pour en composer une.</p>
           : liste.map(s => (
@@ -158,7 +160,8 @@ export default function SallesCampus() {
               <Resume r={s.resume} />
               <div className="flex flex-wrap items-center gap-2">
                 {/* « Ouvrir » est l'action forte ; le lien, les fichiers (hors axe) et « Retirer » vont dans « Plus ». */}
-                <button type="button" className="bouton bouton-fort" onClick={() => ouvrir(s.id)}>Ouvrir</button>
+                {choisir && choisie === s.id ? <span className="pastille-etat" data-etat="reussi">Période en cours</span>
+                  : <button type="button" className="bouton bouton-fort" onClick={() => ouvrir(s.id)}>{choisir ? 'Travailler sur cette période' : 'Ouvrir'}</button>}
                 <MenuPoints libelle="Plus" items={[
                   { label: s.lien ? 'Nouveau lien pour la HELB' : 'Créer un lien pour la HELB', onClick: () => creerLien(s) },
                   { label: 'Couper le lien de la HELB', cache: !s.lien, onClick: () => couperLien(s) },
@@ -187,7 +190,7 @@ export default function SallesCampus() {
             </div>))}
       </div>
 
-      {ouverte && (
+      {ouverte && !choisir && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
             <h2 className="titre-carte">{ouverte.nom}</h2>

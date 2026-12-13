@@ -80,6 +80,7 @@ const Pilotage = lazy(() => import('./pages/Pilotage.jsx'));
 const Planification = lazy(() => import('./pages/Planification.jsx'));
 const Documentation = lazy(() => import('./pages/Documentation.jsx'));
 const Microcertifications = lazy(() => import('./pages/Microcertifications.jsx'));
+const LocauxCampus = lazy(() => import('./pages/LocauxCampus.jsx'));
 const SignerUnPdf = lazy(() => import('./pages/SignerUnPdf.jsx'));
 const MesCours = lazy(() => import('./pages/MesCours.jsx'));
 const Evaluations = lazy(() => import('./pages/Evaluations.jsx'));
@@ -607,6 +608,8 @@ function ProtectedLayout({ children }) {
   /* LE POINT D'INTERROGATION NE DISAIT PAS CE QU'IL OUVRE. Une bibliothèque, et son nom. */
   // LES MICROCERTIFICATIONS (kit de la FeLSI) : un module à part, pour la direction.
   if (estDirection(u)) nav.push(['/microcertifications', 'Microcertifications', ICONE_AXE.microcertifications]);
+  // LES LOCAUX DU CAMPUS : un outil à part, comme les microcertifications ; direction et secrétariat.
+  if (['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'].includes(u?.role)) nav.push(['/locaux-campus', 'Locaux du campus', ICONE_AXE.locauxCampus]);
   if (['admin', 'directeur'].includes(u?.role)) nav.push(['/signer', 'Signer', ICONE_AXE.signer]);
   nav.push(['/documentation', 'Documentation', ICONE_AXE.documentation]);
   if (estDirection(u) || droitEffectif(u, 'configuration') !== 'rien') nav.push(['/configuration', 'Config.', ICONE_AXE.configuration]);
@@ -973,6 +976,7 @@ export default function App() {
       <Route path="/planification"  element={<ProtectedLayout><Organisation ongletInitial="planification" /></ProtectedLayout>} />
       {/* L'ÉVALUATION DU PERSONNEL : une adresse à elle, ouverte à tout compte — le serveur ne rend que ses évaluations. */}
       <Route path="/evaluations" element={<ProtectedLayout><Suspense fallback={<div className="p-6 text-sm text-slate-400">Chargement…</div>}><div className="gouttiere-rail p-4 md:p-6"><Evaluations /></div></Suspense></ProtectedLayout>} />
+      <Route path="/locaux-campus" element={<ProtectedLayout><Suspense fallback={<div className="p-6 text-sm text-slate-400">Chargement…</div>}><LocauxCampus /></Suspense></ProtectedLayout>} />
       <Route path="/microcertifications" element={<ProtectedLayout><Suspense fallback={<div className="p-6 text-sm text-slate-400">Chargement…</div>}><Microcertifications /></Suspense></ProtectedLayout>} />
       <Route path="/signer" element={<ProtectedLayout><Suspense fallback={<div className="p-6 text-sm text-slate-400">Chargement…</div>}><SignerUnPdf /></Suspense></ProtectedLayout>} />
       <Route path="/documentation"  element={<ProtectedLayout><Suspense fallback={<div className="p-6 text-sm text-slate-400">Chargement…</div>}><Documentation /></Suspense></ProtectedLayout>} />

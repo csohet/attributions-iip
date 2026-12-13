@@ -3,7 +3,7 @@ import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { BulleAide } from '../components/ui.jsx';
 import GardeAnnee from '../components/GardeAnnee.jsx';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Navigate } from 'react-router-dom';
 import Axe from '../components/Axe.jsx';
 import {
   IconLayoutGrid, IconBook2, IconCalendar, IconChalkboard, IconUsers, IconSchool, IconSitemap, IconFileDescription, IconTimeline, IconUserCheck, IconCalendarCog,
@@ -36,7 +36,6 @@ const Effectifs = lazy(() => import('./Configuration.jsx').then(m => ({ default:
 const ReglesCalendrier = lazy(() => import('./Configuration.jsx').then(m => ({ default: m.ReglesCalendrier })));
 const ExamensPreparer = lazy(() => import('../components/ExamensPreparer.jsx'));
 const Locaux = lazy(() => import('../components/Locaux.jsx'));
-const SallesCampus = lazy(() => import('../components/SallesCampus.jsx'));
 const TempsTravail = lazy(() => import('./TempsTravail.jsx'));
 
 /**
@@ -221,7 +220,8 @@ export default function Organisation({ ongletInitial }) {
         /* LES SALLES DU CAMPUS : l'export
            Hyperplanning des locaux, le remplissage salle par salle, une répartition proposée, et un lien secret pour la HELB. */
         { key: 'salles-campus', label: 'Les salles du campus', icone: IconBuildingCommunity, roles: ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'],
-          rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><SallesCampus /></Suspense> },
+          // L'outil est sorti d'Organisation : il a son axe, « Locaux du campus ».
+          rendu: <Navigate to="/locaux-campus" replace /> },
         /* LES RÈGLES DU CALENDRIER quittent Configuration : les semaines et les délais des sessions se règlent à côté
            de l'agenda qu'ils servent. */
         { key: 'regles-calendrier', module: 'planification', label: 'Règles du calendrier', icone: IconAdjustments,
