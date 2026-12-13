@@ -5,7 +5,7 @@
 // escaliers) ; chaque local se colore par type ou par occupation au créneau choisi, lue dans la simulation (l'horaire réel) ;
 // la fiche du local dit ses places, sa semaine et ses cours. Les étages pas encore redessinés le disent.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PLANS, TYPES_LOCAL, COULEUR_TYPE, TYPE_FONCE, codeLocal } from '../lib/plansCampus';
+import { PLANS, TYPES_LOCAL, COULEUR_TYPE, TYPE_FONCE, codeLocal, codeDeLaSalle } from '../lib/plansCampus';
 import './campus.css';
 
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
@@ -40,9 +40,9 @@ function maintenant(D, quand = new Date()) {
   return { w: sem?.w ?? null, j, b: b < 0 ? 4 : b, dansPeriode: !!sem && j < 5, apres: b < 0 };
 }
 /** Le bâtiment et le niveau d'un nom de salle : « P2.210 … » → P, 2 ; le Nile au P2 ; Wybran au Tc1. */
-function placeDe(nom) {
-  const c = codeLocal(nom);
-  if (c) { const m = /^(P|R|Tc)(\d)/.exec(c); return { bat: m[1], niv: Number(m[2]), code: c }; }
+function placeDe(nom, code = codeLocal(nom)) {
+  const c = code;
+  if (c) { const m = /^(P|R|Tc|N)(\d)/.exec(c); return { bat: m[1], niv: Number(m[2]), code: c }; }
   if (/nile/i.test(nom)) return { bat: 'P', niv: 2, code: null };
   if (/wybran/i.test(nom)) return { bat: 'Tc', niv: 1, code: null };
   if (/^hub/i.test(nom)) return { bat: 'HUB', niv: 0, code: null };
@@ -74,7 +74,9 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
   }, [jeu]);
 
   // Le local de l'horaire qui porte le code d'un local du plan.
-  const parCode = useMemo(() => { const m = new Map(); (D?.salles || []).forEach((s, i) => { const c = codeLocal(s[0]); if (c && !m.has(c)) m.set(c, i); }); return m; }, [D]);
+  const fiches = useMemo(() => new Map((locauxLucie || []).map(x => [x.nom, x])), [locauxLucie]);
+  const codeDe = useMemo(() => nom => codeDeLaSalle(nom, fiches.get(nom)), [fiches]);
+  const parCode = useMemo(() => { const m = new Map(); (D?.salles || []).forEach((s, i) => { const c = codeDeLaSalle(s[0], fiches.get(s[0])); if (c && !m.has(c)) m.set(c, i); }); return m; }, [D, fiches]);
   const indexDe = code => parCode.get(codeLocal(code));
   const occupant = (i, ww, jj, bb) => (i == null ? null : (D?.slots?.[`${ww}-${jj}-${bb}`] || []).find(x => x[0] === i) || null);
 
@@ -145,8 +147,8 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
               {vue === 'plans' && etage && <span className="text-second ml-auto" style={{ color: 'var(--cp-gris)' }}><b className="text-base" style={{ color: 'var(--cp-encre)' }}>{presents}</b> étudiants à l’étage · {libres}/{salles.length} salles libres</span>}
             </div>
 
-      {vue === 'plat' && <APlat D={D} locaux={locauxLucie} w={w} j={j} b={b} occupant={occupant} choisi={platChoisi} onChoisir={k => {
-        const pl = placeDe(k); const e = PLANS[pl.bat]?.etages?.[pl.niv];
+      {vue === 'plat' && <APlat D={D} locaux={locauxLucie} codeDe={codeDe} w={w} j={j} b={b} occupant={occupant} choisi={platChoisi} onChoisir={k => {
+        const pl = placeDe(k, codeDe(k)); const e = PLANS[pl.bat]?.etages?.[pl.niv];
         const ici = e && pl.code ? e.locaux.find(l => codeLocal(l[0]) === pl.code) : null;
         if (ici) { setBat(pl.bat); setNiv(pl.niv); setChoisi(ici[0]); setVue('plans'); } else setPlatChoisi(k);
       }} onAgenda={onAgenda} />}
@@ -250,22 +252,22 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda }) {
 
 /* À PLAT : tout le campus d'un regard, bâtiment par bâtiment et niveau par niveau ; chaque salle est une case libre (vert) ou occupée
    (rouge) au créneau choisi — « Maintenant » d'un clic. Une salle dessinée ouvre son plan ; les autres, leur fiche. */
-function APlat({ D, locaux, w, j, b, occupant, choisi, onChoisir, onAgenda }) {
+function APlat({ D, locaux, codeDe, w, j, b, occupant, choisi, onChoisir, onAgenda }) {
   const salles = useMemo(() => {
     const l = D?.salles?.length ? D.salles.map((s, i) => ({ nom: s[0], places: s[1], cours: !!s[2], hors: !!s[3], i }))
       : locaux.filter(x => x.actif !== 0).map(x => ({ nom: x.nom, places: x.places, cours: true, hors: true, i: null }));
     // TOUS LES LOCAUX : ceux des plans qui reçoivent des cours (classes, auditoires, labos) et que l'horaire n'emploie pas s'ajoutent, pâles.
-    const vus = new Set(l.map(s => codeLocal(s.nom)).filter(Boolean));
+    const vus = new Set(l.map(s => codeDe(s.nom)).filter(Boolean));
     Object.values(PLANS).forEach(pl => Object.values(pl.etages || {}).forEach(e => (e?.locaux || []).forEach(x => {
       if (!['salle', 'aud', 'labo'].includes(x[3]) || vus.has(codeLocal(x[0]))) return;
       vus.add(codeLocal(x[0])); l.push({ nom: x[0], places: x[8] || null, cours: true, hors: true, i: null, usage: x[1] });
     })));
     const g = new Map();
-    l.forEach(s => { const p = placeDe(s.nom); const k = `${p.bat}|${p.niv}`; (g.get(k) || g.set(k, { bat: p.bat, niv: p.niv, l: [] }).get(k)).l.push(s); });
-    const ordre = ['P', 'R', 'Tc', 'HUB', 'Autres'];
+    l.forEach(s => { const p = placeDe(s.nom, codeDe(s.nom)); const k = `${p.bat}|${p.niv}`; (g.get(k) || g.set(k, { bat: p.bat, niv: p.niv, l: [] }).get(k)).l.push(s); });
+    const ordre = ['P', 'R', 'Tc', 'N', 'HUB', 'Autres'];
     return [...g.values()].sort((a, c) => ordre.indexOf(a.bat) - ordre.indexOf(c.bat) || c.niv - a.niv)
       .map(x => ({ ...x, l: x.l.sort((a, c) => a.nom.localeCompare(c.nom, 'fr', { numeric: true })) }));
-  }, [D, locaux]);
+  }, [D, locaux, codeDe]);
   const tous = salles.flatMap(x => x.l).filter(s => s.cours);
   const libres = tous.filter(s => s.i == null || !occupant(s.i, w, j, b));
   const sel = choisi != null ? salles.flatMap(x => x.l).find(s => s.nom === choisi) : null;

@@ -14,7 +14,7 @@ import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
 import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
-import { migrerLocauxCampus, listeLocaux, poserLocal, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
+import { migrerLocauxCampus, listeLocaux, poserLocal, poserRapprochement, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
 import { migrerHoraireCampus, changementsActifs, appliquerChangements, horaireServi, poserChangement, retirerChangement, validerHoraire, rouvrirHoraire, classeurChangements } from '../lib/horaireCampus.js';
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
@@ -261,6 +261,7 @@ const nomsDeLHoraire = async id => { if (!id) return []; try { return (await hor
 const LOCAUX = {
   lire: async id => ({ types: TYPES, locaux: listeLocaux(await nomsDeLHoraire(id)) }),
   poser: (req, a) => { poserLocal(req.body?.nom, req.body || {}, a.par); return { ok: true }; },
+  rapprocher: (req, a) => { for (const x of [].concat(req.body?.salles || req.body || [])) poserRapprochement(x.nom, x, a.par); return { ok: true }; },
   importer: (req, a) => importerLocaux(enBuffer(req.body?.fichier), { ecrire: req.body?.ecrire !== false, par: a.par }),
   besoins: () => ({ types: TYPES, besoins: [...besoinsPoses().values()], ues: uesDeLucie(), ...etatRattachements() }),
   rattacher: (req, a) => ({ ok: true, ...gesteRattachement(req.body || {}, a.par) }),
@@ -270,7 +271,7 @@ const LOCAUX = {
 const repondreF = f => async (req, res) => { try { res.json(await f()); } catch (e) { res.status(e.status || 400).json({ error: e.message }); } };
 r.get('/public/:jeton/locaux', (req, res) => { const id = parLeLien(req, res); if (id == null) return; return repondreF(() => LOCAUX.lire(id))(req, res); });
 r.get('/public/:jeton/besoins', (req, res) => { const id = parLeLien(req, res); if (id == null) return; return repondreF(() => LOCAUX.besoins())(req, res); });
-for (const [chemin, f, verbe] of [['/locaux', 'poser', 'put'], ['/locaux/import', 'importer', 'post'], ['/besoins', 'poserBesoin', 'put'], ['/besoins/import', 'importerBesoins', 'post'], ['/formations', 'rattacher', 'put']]) {
+for (const [chemin, f, verbe] of [['/locaux/rapprocher', 'rapprocher', 'put'], ['/locaux', 'poser', 'put'], ['/locaux/import', 'importer', 'post'], ['/besoins', 'poserBesoin', 'put'], ['/besoins/import', 'importerBesoins', 'post'], ['/formations', 'rattacher', 'put']]) {
   r[verbe](`/public/:jeton${chemin}`, (req, res) => {
     const id = ecritureParLien(req, res); if (id == null) return;
     const a = auteurSur(req); if (!a) return res.status(400).json({ error: req.erreurAuteur.message });
@@ -279,6 +280,7 @@ for (const [chemin, f, verbe] of [['/locaux', 'poser', 'put'], ['/locaux/import'
 }
 r.get('/campus/locaux', ...gerer, repondre2(req => LOCAUX.lire(Number(req.query.sim) || null)));
 r.get('/campus/besoins', ...gerer, repondre2(() => LOCAUX.besoins()));
+r.put('/campus/locaux/rapprocher', ...gerer, repondre2(req => LOCAUX.rapprocher(req, { par: qui(req) })));
 r.put('/campus/locaux', ...gerer, repondre2(req => LOCAUX.poser(req, { par: qui(req) })));
 r.post('/campus/locaux/import', ...gerer, repondre2(req => LOCAUX.importer(req, { par: qui(req) })));
 r.put('/campus/besoins', ...gerer, repondre2(req => LOCAUX.poserBesoin(req, { par: qui(req) })));
