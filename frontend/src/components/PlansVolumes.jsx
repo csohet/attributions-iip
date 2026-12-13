@@ -7,6 +7,7 @@
 //    d'eau, les autres locaux restent des dalles pâles. Les étages s'écartent pour voir à l'intérieur.
 // Le remplissage (étudiants ÷ places) vient de lib/remplissage.js ; l'eau monte et descend en douceur quand le créneau change.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { IconRotate, IconRotateClockwise, IconChevronUp, IconChevronDown } from '@tabler/icons-react';
 import { couleurRemplissage, niveauRemplissage, pctRemplissage, surcharge } from '../lib/remplissage';
 
 const COURS = ['salle', 'aud', 'labo'];
@@ -60,7 +61,8 @@ export function Elevation({ plan, indexDe, remplir, choisi, onChoisir }) {
   const HT = lignes.length * (H + ESP) + 60;
   return (
     <svg viewBox={`0 0 ${L} ${HT}`} className="w-full h-auto block" role="img" aria-label={`${plan.nom} en élévation : le remplissage des salles, étage par étage`}>
-      <path d={`M${G - 14} 34 L${L / 2} 6 L${L - 116} 34 Z`} style={{ fill: '#E6EBF2', stroke: TRAIT, strokeWidth: 1.5 }} />
+      {/* le toit, plat (Charles : « il n'y a pas de toit pyramidal ») */}
+      <rect x={G - 18} y={26} width={larg + 36} height={8} style={{ fill: '#C9D2DE', stroke: TRAIT, strokeWidth: 1.2 }} />
       {lignes.map((li, r) => {
         const y = 34 + r * (H + ESP) + ESP / 2;
         return (
@@ -89,8 +91,8 @@ export function Elevation({ plan, indexDe, remplir, choisi, onChoisir }) {
                   </g>);
               })}
             {li.e && li.cuves.length > 0 && <g>
-              <text x={L - 108} y={y + H / 2 - 4} style={{ fill: 'var(--cp-encre)', fontSize: 18, fontWeight: 900 }}>{li.resume.occupe ? pctRemplissage(li.resume) : '—'}</text>
-              <text x={L - 108} y={y + H / 2 + 16} style={{ fill: 'var(--cp-gris)', fontSize: 12, fontWeight: 700 }}>{li.resume.etu} étudiants</text>
+              <text x={L - 108} y={y + H / 2 - 4} style={{ fill: 'var(--cp-encre)', fontSize: 18, fontWeight: 900 }}>{li.resume.occupe ? pctRemplissage(li.resume) : 'libre'}</text>
+              {li.resume.occupe && <text x={L - 108} y={y + H / 2 + 16} style={{ fill: 'var(--cp-gris)', fontSize: 12, fontWeight: 700 }}>{li.resume.etu} étudiants</text>}
             </g>}
           </g>);
       })}
@@ -130,10 +132,10 @@ export function useOrbite() {
   };
   const boutons = (
     <div className="inline-flex items-center gap-1" role="group" aria-label="Tourner le modèle">
-      <button type="button" className="bouton controle h-8 px-2" title="Tourner vers la gauche" onClick={() => setCam(c => ({ ...c, t: c.t + Math.PI / 6 }))}>⟲</button>
-      <button type="button" className="bouton controle h-8 px-2" title="Tourner vers la droite" onClick={() => setCam(c => ({ ...c, t: c.t - Math.PI / 6 }))}>⟳</button>
-      <button type="button" className="bouton controle h-8 px-2" title="Voir de plus haut" onClick={() => setCam(c => ({ ...c, p: borne(c.p + 0.17) }))}>▲</button>
-      <button type="button" className="bouton controle h-8 px-2" title="Voir de plus bas" onClick={() => setCam(c => ({ ...c, p: borne(c.p - 0.17) }))}>▼</button>
+      <button type="button" className="bouton controle h-8 px-2" title="Tourner vers la gauche" aria-label="Tourner vers la gauche" onClick={() => setCam(c => ({ ...c, t: c.t + Math.PI / 6 }))}><IconRotate size={16} /></button>
+      <button type="button" className="bouton controle h-8 px-2" title="Tourner vers la droite" aria-label="Tourner vers la droite" onClick={() => setCam(c => ({ ...c, t: c.t - Math.PI / 6 }))}><IconRotateClockwise size={16} /></button>
+      <button type="button" className="bouton controle h-8 px-2" title="Voir de plus haut" aria-label="Voir de plus haut" onClick={() => setCam(c => ({ ...c, p: borne(c.p + 0.17) }))}><IconChevronUp size={16} /></button>
+      <button type="button" className="bouton controle h-8 px-2" title="Voir de plus bas" aria-label="Voir de plus bas" onClick={() => setCam(c => ({ ...c, p: borne(c.p - 0.17) }))}><IconChevronDown size={16} /></button>
       <button type="button" className="bouton controle h-8" onClick={() => setCam(VUE_DEPART)}>Vue de départ</button>
       <span className="text-mention ml-1" style={{ color: 'var(--cp-gris)' }}>ou glissez sur le dessin</span>
     </div>);
