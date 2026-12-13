@@ -32,7 +32,7 @@ const estGroupeSeul = l => /^(gr\.?\s*)?[a-z]{0,2}\d*$/i.test(l.trim()) && !/[a-
 /** Les formations brutes d'une ligne de l'export (« SI 1, SF 1 » → SI 1, SF 1), sans les simples numéros de groupe. */
 const formationsBrutes = dip => String(dip || '').split(',').map(x => x.trim()).filter(x => x && !estGroupeSeul(x));
 const blocDuLibelle = l => /(?:\bbloc\s*|\bb|\bba|\bm|\s)(\d)\s*$/i.exec(l)?.[1] || /^\D*(\d)\b/.exec(l)?.[1] || null;
-function rangement(c, ues, ratt = {}) {
+function rangement(c, ues, ratt = {}, meta = {}) {
   const num = /^\s*(\d{2,4})(?:[.\s,_-]|$)/.exec(c.mat)?.[1];
   const u = num && ues[num];
   // Les rattachements posés à la main dans l'éditeur l'emportent ; ce qui n'en a pas se lit comme avant.
@@ -46,7 +46,7 @@ function rangement(c, ues, ratt = {}) {
     lues.length = 0; lues.push(...posees, ...reste);
   }
   const secs = [...new Set(lues.map(x => x.sec))];
-  const etab = s => /^(TIM|Psychomotricit|Optom|Orthopt|Tronc commun|ATNUP|Opticien)/i.test(s) ? 'IIP' : 'HELB';
+  const etab = s => meta[s]?.etab || (/^(TIM|Psychomotricit|Optom|Orthopt|Tronc commun|ATNUP|Opticien)/i.test(s) ? 'IIP' : 'HELB');
   // Chaque section a SON cours : un cours que l'export partage entre plusieurs sections paraît dans chacune, marqué comme le même.
   if (secs.length) return secs.map(s0 => {
     const blocs = [...new Set(lues.filter(x => x.sec === s0).map(x => x.bloc).filter(Boolean))].sort();
@@ -84,7 +84,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const [loc, setLoc] = useState(null);         // { types, locaux }
   const [bes, setBes] = useState(new Map());
   const [ues, setUes] = useState({});
-  const [ratt, setRatt] = useState({});
+  const [rs, setRs] = useState({ rattachements: {}, sections: {}, types: [], lucie: [], annulables: 0 });
   const [erreur, setErreur] = useState(null);
   const [presents, setPresents] = useState(0.8);
   const [faceH, setFaceH] = useState('grille');
@@ -92,7 +92,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   useEffect(() => {
     setH(null); setErreur(null);
     if (!simulationId && !jeton) return;   // aucune période encore : l'étape 1 seule
-    Promise.all([appel('horaire').then(setH), chargerLocaux(), appel('besoins').then(r => { setBes(new Map(r.besoins.map(b => [b.cle, b]))); setUes(r.ues || {}); setRatt(r.rattachements || {}); })])
+    Promise.all([appel('horaire').then(setH), chargerLocaux(), appel('besoins').then(r => { setBes(new Map(r.besoins.map(b => [b.cle, b]))); setUes(r.ues || {}); setRs(r); })])
       .catch(e => setErreur(e.message));
   }, [simulationId, jeton]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -124,7 +124,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {etape === 'periode' && etapePeriode}
       {etape !== 'periode' && !h && !erreur && <p className="text-sm text-slate-500">Chargement de l’horaire…</p>}
       {h && loc && etape === 'locaux' && <EtapeLocaux loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
-      {h && loc && etape === 'cours' && <EtapeCours h={h} ues={ues} ratt={ratt} setRatt={setRatt} formations={formations} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
+      {h && loc && etape === 'cours' && <EtapeCours h={h} ues={ues} rs={rs} setRs={setRs} formations={formations} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
       {h && loc && etape === 'controler' && <EtapeControler defauts={defauts} presents={presents} setPresents={setPresents} donnees={donnees} simulationId={simulationId} allerA={setEtape} />}
       {h && loc && etape === 'placer' && <EtapePlacer h={h} loc={loc} bes={bes} effectifs={effectifs} presents={presents} defauts={defauts} ecriture={ecriture && !valide} valide={valide}
         poser={async l => { setErreur(null); try { majHoraire(await appel('horaire/changements', { method: 'POST', body: { changements: l } })); setEtape('valider'); } catch (e) { setErreur(e.message); } }} />}
@@ -311,10 +311,16 @@ function LigneLocal({ x, types, ecriture, poser, arbre = false, dernier = false 
 /** L'ÉDITEUR VISUEL DES RATTACHEMENTS (Charles, 13 décembre 2026 : « ERGO BA, ERGO B2, je dois les glisser dans Ergothérapie »). À
  *  gauche, chaque formation telle que l'export l'écrit ; à droite, les sections. On glisse une formation sur sa section (ou on la touche,
  *  puis on touche la section : au doigt, le glisser n'existe pas). Un rattachement l'emporte sur la lecture des sigles ; × le retire. */
-function EditeurRattachements({ cours, ues, ratt, setRatt, appel, setErreur, onFermer }) {
+function EditeurRattachements({ cours, ues, rs, setRs, appel, setErreur, onFermer }) {
+  const ratt = rs.rattachements || {}, meta = rs.sections || {};
   const [choisies, setChoisies] = useState(() => new Set());
+  const [tuiles, setTuiles] = useState(() => new Set());   // sections cochées pour une fusion à plusieurs
   const [voir, setVoir] = useState('a_ranger');
-  const sans = s => s.replace(/ · (IIP|HELB)$/, '');
+  const [menu, setMenu] = useState(null);                    // la section dont le menu ⋯ est ouvert
+  const [posMenu, setPosMenu] = useState({ x: 0, y: 0 });
+  const [edition, setEdition] = useState(null);              // la section dont le nom se modifie (double-clic)
+  const [ecartes, setEcartes] = useState(() => new Set());   // doublons proposés que l'on a écartés
+  const sans = s => s.replace(/ · (IIP|HELB|ASBL)$/, '');
   const formations = useMemo(() => {
     const m = new Map();
     for (const c of cours) {
@@ -329,46 +335,82 @@ function EditeurRattachements({ cours, ues, ratt, setRatt, appel, setErreur, onF
     for (const f of m.values()) {
       f.posee = ratt[f.k] || null;
       if (!f.auto) f.auto = sans(rangement({ mat: '', dip: f.libelle, form: '' }, {}, {})[0].sec);
+      f.sec = f.posee || f.auto;
     }
     return [...m.values()].sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr', { numeric: true }));
   }, [cours, ratt, ues]);
+  const officielles = rs.lucie || [];
+  const deLucie = n => officielles.some(o => [o.code, o.libelle].some(x => x && x.toLowerCase() === n.toLowerCase()));
   const sections = useMemo(() => {
     const s0 = new Set();
-    formations.forEach(f => { if (f.posee) s0.add(f.posee); else if (!/^À rapprocher/.test(f.auto)) s0.add(f.auto); });
+    formations.forEach(f => { if (!/^À rapprocher/.test(f.sec)) s0.add(f.sec); });
+    Object.keys(meta).forEach(n => s0.add(n));
     Object.values(ues).forEach(u => { if (u.s) s0.add(u.s); });
     return [...s0].sort((a, b) => a.localeCompare(b, 'fr'));
-  }, [formations, ues]);
+  }, [formations, ues, meta]);
+  const deLaSection = sec => formations.filter(f => f.sec === sec);
   const aRanger = f => !f.posee && (/^À rapprocher/.test(f.auto) || f.auto.toLowerCase() === f.libelle.toLowerCase());
   const visibles = formations.filter(f => voir === 'toutes' || (voir === 'posees' ? !!f.posee : aRanger(f)));
-  const rattacher = async (libelles, section) => {
-    if (!libelles.length) return;
-    try { const r = await appel('formations', { method: 'PUT', body: { libelles, section } }); setRatt(r.rattachements || {}); setChoisies(new Set()); }
-    catch (e) { setErreur(e.message); }
+
+  // UN GESTE, une requête ; la réponse est l'état complet (rattachements, sections, types, annulables).
+  const geste = async corps => {
+    try { const r = await appel('formations', { method: 'PUT', body: corps }); setRs(x => ({ ...x, ...r })); setChoisies(new Set()); setTuiles(new Set()); setMenu(null); setEdition(null); return true; }
+    catch (e) { setErreur(e.message); return false; }
   };
-  const deposer = async (section, e) => {
-    const l = [...choisies];
+  const rattacher = (libelles, section) => libelles.length && geste({ quoi: 'rattacher', libelles, section });
+  const fusionner = (sources, dest) => {
+    const src = sources.filter(x => x !== dest);
+    if (!src.length || !dest) return;
+    return geste({ quoi: 'fusionner', sources: src, dest, libelles: formations.filter(f => src.includes(f.sec)).map(f => f.libelle) });
+  };
+  const renommer = (ancien, nouveau) => {
+    const n = String(nouveau || '').trim();
+    if (!n || n === ancien) { setEdition(null); return; }
+    if (sections.includes(n) && n !== ancien) return fusionner([ancien], n);
+    return geste({ quoi: 'renommer', ancien, nouveau: n, libelles: deLaSection(ancien).map(f => f.libelle) });
+  };
+  const regler = (nom, v) => geste({ quoi: 'section', nom, ...v });
+  const deposer = async section => {
     let sec = section;
     if (sec === '+') { sec = await saisir('Le nom de la section (ex. Ergothérapie)'); if (!sec?.trim()) return; }
-    rattacher(l.map(k => formations.find(f => f.k === k)?.libelle).filter(Boolean), sec.trim());
+    rattacher([...choisies].map(k => formations.find(f => f.k === k)?.libelle).filter(Boolean), sec.trim());
   };
   const basculer = k => setChoisies(x => { const n = new Set(x); if (n.has(k)) n.delete(k); else n.add(k); return n; });
-  // TIRER UN TRAIT À LA SOURIS (Charles : « de gauche à droite, de droite à gauche, ou même entre deux tuiles à droite ») : on appuie sur
-  // une formation ou une section, on tire, on lâche sur l'autre. Formation ↔ section : rattacher. Section → section : la première rejoint la
-  // seconde (toutes ses formations y passent). Un simple clic garde son effet (choisir, puis toucher la section).
+  const cocher = sec => setTuiles(x => { const n = new Set(x); if (n.has(sec)) n.delete(sec); else n.add(sec); return n; });
+
+  // LES DOUBLONS PROBABLES (« Soin de plaie » / « Soins de plaies », « Atnup » / « ATNUP ») : même nom sans casse, accents, pluriels ni
+  // petits mots, ou à une ou deux lettres près. Proposés ; c'est la personne qui fusionne, en choisissant le nom qui reste.
+  const doublons = useMemo(() => {
+    const cle = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ')
+      .filter(m => m && !['de', 'des', 'du', 'la', 'le', 'les', 'en', 'et', 'l', 'd'].includes(m)).map(m => m.replace(/(s|x)$/, '')).join(' ');
+    const dist = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+      for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      return d[a.length][b.length]; };
+    const r = [];
+    for (let i = 0; i < sections.length; i++) for (let j = i + 1; j < sections.length; j++) {
+      const a = sections[i], b = sections[j], ka = cle(a), kb = cle(b);
+      if (!ka || !kb) continue;
+      if (ka === kb || (Math.min(ka.length, kb.length) >= 6 && dist(ka, kb) <= 2)) if (!ecartes.has(`${a}|${b}`)) r.push([a, b]);
+    }
+    return r;
+  }, [sections, ecartes]);
+
+  // TIRER UN TRAIT À LA SOURIS : formation ↔ section = rattacher ; section → section = fusionner ; section → type = classer.
   const [trait, setTrait] = useState(null);
-  const sectionDeF = f => f.posee || f.auto;
-  const cible = (x, y) => { const el = document.elementFromPoint(x, y)?.closest('[data-lien-f],[data-lien-s]'); return el ? (el.dataset.lienF ? { t: 'f', id: el.dataset.lienF } : { t: 's', id: el.dataset.lienS }) : null; };
+  const cible = (x, y) => { const el = document.elementFromPoint(x, y)?.closest('[data-lien-f],[data-lien-s],[data-lien-t]');
+    return el ? (el.dataset.lienF ? { t: 'f', id: el.dataset.lienF } : el.dataset.lienS ? { t: 's', id: el.dataset.lienS } : { t: 't', id: el.dataset.lienT }) : null; };
   const lier = async (a, b) => {
     if (!a || !b || (a.t === b.t && a.id === b.id)) return;
+    if (a.t === 's' && b.t === 't') return a.id === '+' ? null : regler(a.id, { type: b.id === '—' ? '' : b.id });
     if (a.t === 'f' && b.t === 'f') { setErreur('Un trait relie une formation à une section, ou deux sections.'); return; }
+    if (a.t === 't' || b.t === 't') { setErreur('Un type reçoit une section, pas une formation.'); return; }
     if (a.t === 's' && b.t === 's') {
       if (a.id === '+') return;
       let dest = b.id;
-      if (dest === '+') { dest = await saisir(`Le nouveau nom de « ${a.id} »`); if (!dest?.trim()) return; }
-      const l = formations.filter(f => sectionDeF(f) === a.id).map(f => f.libelle);
-      if (!l.length) { setErreur(`« ${a.id} » n’a aucune formation de l’export à déplacer.`); return; }
-      if (!(await demander(`Mettre les ${l.length} formation(s) de « ${a.id} » (${l.join(', ')}) dans « ${dest.trim()} » ?`))) return;
-      return rattacher(l, dest.trim());
+      if (dest === '+') { dest = await saisir(`Le nouveau nom de « ${a.id} »`); if (!dest?.trim()) return; return renommer(a.id, dest.trim()); }
+      const l = deLaSection(a.id);
+      if (!(await demander(`Fusionner « ${a.id} »${l.length ? ` (${l.map(f => f.libelle).join(', ')})` : ''} dans « ${dest} » ?`))) return;
+      return fusionner([a.id], dest);
     }
     const f = a.t === 'f' ? a.id : b.id, sec = a.t === 's' ? a.id : b.id;
     const l = choisies.has(f) ? [...choisies] : [f];
@@ -377,7 +419,7 @@ function EditeurRattachements({ cours, ues, ratt, setRatt, appel, setErreur, onF
     rattacher(l.map(k => formations.find(x => x.k === k)?.libelle).filter(Boolean), s2.trim());
   };
   const appui = (src, e) => {
-    if (e.button !== 0 || e.target.closest('[data-retirer]')) return;
+    if (e.button !== 0 || e.target.closest('[data-sans-trait]')) return;
     const x0 = e.clientX, y0 = e.clientY; let tire = false;
     const bouge = ev => {
       if (!tire && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
@@ -396,43 +438,120 @@ function EditeurRattachements({ cours, ues, ratt, setRatt, appel, setErreur, onF
     window.addEventListener('pointermove', bouge); window.addEventListener('pointerup', fin);
   };
   const vise = (t, id) => trait?.sur && trait.sur.t === t && trait.sur.id === id;
-  const zone = (sec, contenu) => (
-    <div key={sec} data-lien-s={sec} onPointerDown={e => appui({ t: 's', id: sec }, e)}
-      onClick={() => choisies.size && deposer(sec)} role="button" tabIndex={0}
-      className="rounded-carte border px-3 py-2 min-h-[3rem] transition-colors cursor-pointer select-none touch-none"
-      style={{ borderColor: vise('s', sec) ? 'var(--c-principal)' : 'rgb(var(--gris-200))', background: vise('s', sec) ? 'color-mix(in srgb, var(--c-principal) 8%, white)' : 'white' }}>
-      {contenu}
-    </div>);
+  const bord = actif => ({ borderColor: actif ? 'var(--c-principal)' : 'rgb(var(--gris-200))', background: actif ? 'color-mix(in srgb, var(--c-principal) 8%, white)' : 'white' });
+
+  const listeNoms = <datalist id="noms-sections">{[...new Set([...officielles.map(o => o.libelle || o.code), ...sections])].filter(Boolean).map(n => <option key={n} value={n} />)}</datalist>;
+  const tuile = sec => {
+    const fs = formations.filter(f => f.posee === sec), m = meta[sec] || {}, nb = deLaSection(sec).length;
+    return (
+      <div key={sec} data-lien-s={sec} onPointerDown={e => appui({ t: 's', id: sec }, e)} onClick={() => choisies.size && deposer(sec)}
+        className="relative rounded-carte border px-3 py-2 min-h-[3rem] cursor-pointer select-none touch-none" style={bord(vise('s', sec) || tuiles.has(sec))}>
+        <div className="flex items-start gap-2">
+          <input type="checkbox" data-sans-trait className="mt-1" checked={tuiles.has(sec)} onChange={() => cocher(sec)} onClick={e => e.stopPropagation()} aria-label={`Choisir ${sec} pour une fusion`} />
+          {edition === sec
+            ? <input data-sans-trait autoFocus list="noms-sections" className="controle h-8 flex-1" defaultValue={sec} onClick={e => e.stopPropagation()}
+                onKeyDown={e => { if (e.key === 'Enter') renommer(sec, e.currentTarget.value); if (e.key === 'Escape') setEdition(null); }} onBlur={e => renommer(sec, e.currentTarget.value)} />
+            : <span className="flex-1 font-semibold text-[rgb(var(--gris-900))]" onDoubleClick={e => { e.stopPropagation(); setEdition(sec); }} title="Double-clic pour renommer">{sec}</span>}
+          {m.etab && <PastilleEtat etat="neutre">{m.etab}</PastilleEtat>}
+          {deLucie(sec) && <span className="text-mention text-slate-400" title="Nom d’une section de Lucie">Lucie</span>}
+          <button type="button" data-sans-trait aria-label={`Menu de ${sec}`} className="px-1 text-slate-500 hover:text-slate-800" onClick={e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setPosMenu({ x: Math.max(8, Math.min(r.right - 288, window.innerWidth - 296)), y: Math.min(r.bottom + 4, window.innerHeight - 380) }); setMenu(menu === sec ? null : sec); }}>⋯</button>
+        </div>
+        <div className="text-mention text-slate-500 mt-0.5">{nb} formation{nb > 1 ? 's' : ''}{fs.length ? ` · ${fs.length} rattachée${fs.length > 1 ? 's' : ''} à la main` : ''}</div>
+        {fs.length > 0 && <div className="flex flex-wrap gap-1 mt-1">
+          {fs.map(f => (
+            <span key={f.k} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-champ text-mention" style={{ background: 'color-mix(in srgb, var(--c-principal) 10%, white)' }}>
+              {f.libelle}<button type="button" data-sans-trait aria-label={`Retirer ${f.libelle}`} onClick={e => { e.stopPropagation(); rattacher([f.libelle], ''); }}>×</button></span>))}
+        </div>}
+        {menu === sec && (
+          <div data-sans-trait onClick={e => e.stopPropagation()} className="fixed z-[70] w-72 bg-white border rounded-carte shadow-flottant p-3 space-y-2.5 text-second cursor-default" style={{ borderColor: 'rgb(var(--gris-200))', left: posMenu.x, top: posMenu.y }}>
+            <label className="block">Renommer
+              <input className="controle h-8 w-full" list="noms-sections" defaultValue={sec} onKeyDown={e => { if (e.key === 'Enter') renommer(sec, e.currentTarget.value); }} onBlur={e => e.currentTarget.value !== sec && renommer(sec, e.currentTarget.value)} /></label>
+            <label className="block">Fusionner avec…
+              <select className="controle h-8 w-full" value="" onChange={async e => { const d = e.target.value; if (d && (await demander(`Fusionner « ${sec} » dans « ${d} » ?`))) fusionner([sec], d); }}>
+                <option value="">— choisir la section qui reste —</option>{sections.filter(x => x !== sec).map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+            <div>Établissement
+              <div className="segments mt-1" role="group">{['IIP', 'HELB', 'ASBL', ''].map(v => <button key={v || 'aucun'} type="button" aria-pressed={(m.etab || '') === v} onClick={() => regler(sec, { etab: v })}>{v || 'Auto'}</button>)}</div></div>
+            <label className="block">Type
+              <select className="controle h-8 w-full" value={m.type || ''} onChange={async e => { let t = e.target.value; if (t === '+') { t = await saisir('Le nom du type (ex. Bacheliers)'); if (!t?.trim()) return; } regler(sec, { type: t }); }}>
+                <option value="">— sans type —</option>{(rs.types || []).map(t => <option key={t} value={t}>{t}</option>)}<option value="+">+ Nouveau type…</option></select></label>
+            <div className="flex gap-2 pt-1">
+              <button type="button" className="bouton" disabled={!fs.length} onClick={() => rattacher(fs.map(f => f.libelle), '')}>Vider les rattachements</button>
+              <button type="button" className="bouton ml-auto" onClick={() => setMenu(null)}>Fermer</button></div>
+          </div>)}
+      </div>);
+  };
+  // Les tuiles rangées par type (Bacheliers, BES…) ; un type reçoit une section par un trait tiré sur son titre.
+  const parType = useMemo(() => {
+    const g = new Map((rs.types || []).map(t => [t, []])); g.set('—', []);
+    sections.forEach(sec => { const t = meta[sec]?.type; (g.get(t && g.has(t) ? t : '—')).push(sec); });
+    return [...g.entries()];
+  }, [sections, meta, rs.types]);
+  const [nomFusion, setNomFusion] = useState('');
+  const cochees = [...tuiles].filter(x => sections.includes(x));
+
   return (
     <div className="carte">
-      <EnteteCarte titre={<>Rattacher les formations de l’export à leur section <BulleAide titre="Comment faire">Tirez un trait à la souris : d’une formation vers sa section, ou d’une section vers une formation ; d’une section vers une autre pour les réunir (toutes ses formations passent dans la seconde). Ou touchez une ou plusieurs formations, puis la section. Ce rattachement remplace la lecture automatique des sigles, pour toutes les périodes ; × le retire.</BulleAide></>}
-      ><button type="button" className="bouton" onClick={onFermer}>Fermer</button></EnteteCarte>
+      {listeNoms}
+      <EnteteCarte titre={<>Rattacher les formations de l’export à leur section <BulleAide titre="Comment faire">Tirez un trait à la souris : d’une formation vers sa section (ou l’inverse) ; d’une section vers une autre pour les fusionner ; d’une section vers le titre d’un type pour la classer. Double-clic sur un nom pour le renommer ; ⋯ pour renommer, fusionner, choisir l’établissement et le type. Cochez plusieurs sections pour les fusionner d’un coup. « Annuler » défait le dernier geste.</BulleAide></>}>
+        <button type="button" className="bouton" disabled={!rs.annulables} title={rs.dernier ? `Annuler : ${rs.dernier}` : 'Rien à annuler'} onClick={() => geste({ quoi: 'annuler' })}>↶ Annuler{rs.annulables ? ` (${rs.annulables})` : ''}</button>
+        <button type="button" className="bouton" onClick={onFermer}>Fermer</button>
+      </EnteteCarte>
+      {doublons.length > 0 && (
+        <div className="mx-4 mt-3 rounded-carte border px-3 py-2" style={{ borderColor: 'var(--c-attente)' }}>
+          <div className="font-semibold mb-1">{doublons.length} doublon{doublons.length > 1 ? 's' : ''} probable{doublons.length > 1 ? 's' : ''} : lequel garder ?</div>
+          <div className="space-y-1">
+            {doublons.slice(0, 12).map(([a, b]) => (
+              <div key={`${a}|${b}`} className="flex flex-wrap items-center gap-2 text-second">
+                <span>« {a} » et « {b} »</span>
+                <button type="button" className="bouton" onClick={() => fusionner([b], a)}>Garder « {a} »</button>
+                <button type="button" className="bouton" onClick={() => fusionner([a], b)}>Garder « {b} »</button>
+                <button type="button" className="text-slate-500 underline" onClick={() => setEcartes(x => new Set(x).add(`${a}|${b}`))}>Ce n’est pas un doublon</button>
+              </div>))}
+          </div>
+        </div>)}
+      {cochees.length >= 2 && (
+        <div className="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-carte border px-3 py-2" style={{ borderColor: 'var(--c-principal)' }}>
+          <b>{cochees.length} sections cochées</b> — les fusionner en
+          <input className="controle h-8 w-64" list="noms-sections" placeholder={cochees[0]} value={nomFusion} onChange={e => setNomFusion(e.target.value)} />
+          <button type="button" className="bouton bouton-fort" onClick={async () => { const d = (nomFusion || cochees[0]).trim(); if (await demander(`Fusionner ${cochees.map(x => `« ${x} »`).join(', ')} en « ${d} » ?`)) { await fusionner(cochees, d); setNomFusion(''); } }}>Fusionner</button>
+          <button type="button" className="bouton" onClick={() => setTuiles(new Set())}>Décocher</button>
+        </div>)}
       <div className="grid grid-cols-[minmax(16rem,1fr)_2fr] gap-4 p-4">
         <div className="space-y-2">
           <div className="segments" role="group" aria-label="Quelles formations">
             {[['a_ranger', 'À ranger'], ['posees', 'Rattachées'], ['toutes', 'Toutes']].map(([v, l]) => <button key={v} type="button" aria-pressed={voir === v} onClick={() => setVoir(v)}>{l}</button>)}
           </div>
-          <div className="flex flex-wrap gap-1.5 max-h-[28rem] overflow-y-auto">
+          <div className="flex flex-wrap gap-1.5 max-h-[34rem] overflow-y-auto">
             {visibles.map(f => (
               <button key={f.k} type="button" data-lien-f={f.k} onPointerDown={e => appui({ t: 'f', id: f.k }, e)} onClick={() => basculer(f.k)}
                 aria-pressed={choisies.has(f.k)} title={f.posee ? `Rattachée à ${f.posee}` : `Lue automatiquement : ${f.auto}`}
-                className="px-2 py-1 rounded-champ border text-second cursor-crosshair select-none touch-none"
-                style={{ borderColor: choisies.has(f.k) || vise('f', f.k) ? 'var(--c-principal)' : 'rgb(var(--gris-200))', background: choisies.has(f.k) || vise('f', f.k) ? 'color-mix(in srgb, var(--c-principal) 10%, white)' : 'white' }}>
+                className="px-2 py-1 rounded-champ border text-second cursor-crosshair select-none touch-none" style={bord(choisies.has(f.k) || vise('f', f.k))}>
                 <b>{f.libelle}</b> <span className="text-slate-500">· {f.n} cours{f.posee ? '' : ` · ${f.auto}`}</span>
               </button>))}
             {!visibles.length && <p className="text-second text-slate-500">Rien à ranger : toutes les formations ont leur section.</p>}
           </div>
           {choisies.size > 0 && <p className="text-second text-slate-600">{choisies.size} choisie(s) : touchez la section qui les reçoit.</p>}
         </div>
-        <div className="grid grid-cols-2 xl:grid-cols-3 gap-2 content-start max-h-[32rem] overflow-y-auto">
-          {sections.map(sec => zone(sec, <>
-            <div className="font-semibold text-[rgb(var(--gris-900))]">{sec}</div>
-            <div className="flex flex-wrap gap-1 mt-1">
-              {formations.filter(f => f.posee === sec).map(f => (
-                <span key={f.k} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-champ text-mention" style={{ background: 'color-mix(in srgb, var(--c-principal) 10%, white)' }}>
-                  {f.libelle}<button type="button" data-retirer aria-label={`Retirer ${f.libelle}`} onClick={e => { e.stopPropagation(); rattacher([f.libelle], ''); }}>×</button></span>))}
-            </div></>))}
-          {zone('+', <div className="text-slate-500 flex items-center gap-1"><IconPlus size={15} /> Nouvelle section</div>)}
+        <div className="space-y-3 max-h-[40rem] overflow-y-auto pr-1">
+          {parType.map(([t, secs]) => (secs.length || t !== '—') && (
+            <div key={t}>
+              <div data-lien-t={t} className="flex items-center gap-2 mb-1.5 px-2 py-1 rounded-champ" style={vise('t', t) ? bord(true) : undefined}>
+                <span className="intertitre !m-0">{t === '—' ? 'Sans type' : t}</span>
+                <span className="text-mention text-slate-500">{secs.length} section{secs.length > 1 ? 's' : ''}</span>
+                {t !== '—' && <>
+                  <button type="button" className="text-mention text-slate-500 underline" onClick={async () => { const a = await saisir(`Nouveau nom du type « ${t} »`); if (a?.trim()) geste({ quoi: 'type', renommer: t, a: a.trim() }); }}>renommer</button>
+                  <button type="button" className="text-mention text-slate-500 underline" onClick={async () => { if (await demander(`Retirer le type « ${t} » ? Ses sections passent « sans type ».`)) geste({ quoi: 'type', retirer: t }); }}>retirer</button></>}
+              </div>
+              <div className="grid grid-cols-2 xl:grid-cols-3 gap-2">{secs.map(tuile)}</div>
+            </div>))}
+          <div className="grid grid-cols-2 xl:grid-cols-3 gap-2">
+            <div data-lien-s="+" onPointerDown={e => appui({ t: 's', id: '+' }, e)} onClick={() => choisies.size && deposer('+')}
+              className="rounded-carte border px-3 py-2 min-h-[3rem] cursor-pointer select-none touch-none text-slate-500 flex items-center gap-1" style={bord(vise('s', '+'))}>
+              <IconPlus size={15} /> Nouvelle section</div>
+            <button type="button" className="rounded-carte border border-dashed px-3 py-2 min-h-[3rem] text-slate-500 flex items-center gap-1" style={{ borderColor: 'rgb(var(--gris-200))' }}
+              onClick={async () => { const t = await saisir('Le nom du type (ex. Bacheliers, BES, Bacheliers de spécialisation, Formations CREA)'); if (t?.trim()) geste({ quoi: 'type', ajouter: t.trim() }); }}>
+              <IconPlus size={15} /> Nouveau type</button>
+          </div>
         </div>
       </div>
       {trait && <svg className="fixed inset-0 w-screen h-screen pointer-events-none z-[60]" aria-hidden>
@@ -444,7 +563,7 @@ function EditeurRattachements({ cours, ues, ratt, setRatt, appel, setErreur, onF
     </div>);
 }
 
-function EtapeCours({ h, ues, ratt, setRatt, formations, bes, setBes, effectifs, presents, ecriture, appel, setErreur, types }) {
+function EtapeCours({ h, ues, rs, setRs, formations, bes, setBes, effectifs, presents, ecriture, appel, setErreur, types }) {
   const [q, setQ] = useState('');
   const [filtre, setFiltre] = useState('tous');
   const fichier = useRef(null);
@@ -468,7 +587,7 @@ function EtapeCours({ h, ues, ratt, setRatt, formations, bes, setBes, effectifs,
   const groupes = useMemo(() => {
     const g = new Map();
     for (const c of liste) {
-      for (const { sec, kue, avec } of rangement(c, ues, ratt)) {
+      for (const { sec, kue, avec } of rangement(c, ues, rs.rattachements, rs.sections)) {
         const sg = g.get(sec) || g.set(sec, new Map()).get(sec);
         (sg.get(kue) || sg.set(kue, []).get(kue)).push({ ...c, avec });
       }
@@ -476,7 +595,7 @@ function EtapeCours({ h, ues, ratt, setRatt, formations, bes, setBes, effectifs,
     const rang = k => k.endsWith('IIP') ? 0 : k.endsWith('HELB') ? 1 : 2;
     return [...g.entries()].sort((a, b) => rang(a[0]) - rang(b[0]) || a[0].localeCompare(b[0], 'fr'))
       .map(([sec, m]) => [sec, [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fr', { numeric: true }))]);
-  }, [liste, ues, ratt]);
+  }, [liste, ues, rs]);
   const [editeur, setEditeur] = useState(false);
   const cherche = !!t;   // une recherche ouvre tout ce qu'elle trouve
   const ouvert = k => cherche || ouverts.has(k);
@@ -506,7 +625,7 @@ function EtapeCours({ h, ues, ratt, setRatt, formations, bes, setBes, effectifs,
           <button type="button" className="bouton controle flex-none" aria-pressed={editeur} onClick={() => setEditeur(x => !x)}><IconLink size={15} /> Rattacher les formations</button>
           <button type="button" className="bouton controle flex-none" onClick={() => fichier.current?.click()}><IconUpload size={15} /> Importer des besoins</button></>}
       </div>
-      {editeur && <EditeurRattachements cours={cours} ues={ues} ratt={ratt} setRatt={setRatt} appel={appel} setErreur={setErreur} onFermer={() => setEditeur(false)} />}
+      {editeur && <EditeurRattachements cours={cours} ues={ues} rs={rs} setRs={setRs} appel={appel} setErreur={setErreur} onFermer={() => setEditeur(false)} />}
       <div className="carte">
         <EnteteCarte titre={<>{`Les cours de l’horaire (${liste.length})`} <BulleAide titre="Comment lire">{`Effectif calculé : inscrits de l’IIP (Lucie) et de la HELB (fichier). « Places » remplace le calcul (vide = ${Math.round(presents * 100)} % de l’effectif). Les besoins valent pour toutes les périodes ; chaque case s’enregistre en la quittant.`}</BulleAide></>} />
         <Tableau className="!border-0 !rounded-none" dense>

@@ -14,7 +14,7 @@ import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
 import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
-import { migrerLocauxCampus, listeLocaux, poserLocal, besoinsPoses, uesDeLucie, rattachements, poserRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
+import { migrerLocauxCampus, listeLocaux, poserLocal, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
 import { migrerHoraireCampus, changementsActifs, appliquerChangements, horaireServi, poserChangement, retirerChangement, validerHoraire, rouvrirHoraire, classeurChangements } from '../lib/horaireCampus.js';
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
@@ -262,8 +262,8 @@ const LOCAUX = {
   lire: async id => ({ types: TYPES, locaux: listeLocaux(await nomsDeLHoraire(id)) }),
   poser: (req, a) => { poserLocal(req.body?.nom, req.body || {}, a.par); return { ok: true }; },
   importer: (req, a) => importerLocaux(enBuffer(req.body?.fichier), { ecrire: req.body?.ecrire !== false, par: a.par }),
-  besoins: () => ({ types: TYPES, besoins: [...besoinsPoses().values()], ues: uesDeLucie(), rattachements: rattachements() }),
-  rattacher: (req, a) => { const l = [].concat(req.body?.libelles || req.body?.libelle || []); for (const x of l) poserRattachement(x, req.body?.section, a.par); return { ok: true, rattachements: rattachements() }; },
+  besoins: () => ({ types: TYPES, besoins: [...besoinsPoses().values()], ues: uesDeLucie(), ...etatRattachements() }),
+  rattacher: (req, a) => ({ ok: true, ...gesteRattachement(req.body || {}, a.par) }),
   poserBesoin: (req, a) => { poserBesoin(req.body || {}, a.par); return { ok: true }; },
   importerBesoins: (req, a) => importerBesoins(enBuffer(req.body?.fichier), { ecrire: req.body?.ecrire !== false, par: a.par }),
 };

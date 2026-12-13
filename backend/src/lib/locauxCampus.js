@@ -31,6 +31,13 @@ export function migrerLocauxCampus() {
     -- visuel de l'étape « Les cours » ; il l'emporte sur la lecture automatique des sigles.
     CREATE TABLE IF NOT EXISTS campus_formation (
       libelle TEXT PRIMARY KEY, section TEXT NOT NULL, maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')));
+    -- Ce qu'on sait d'une section de l'éditeur : son établissement (IIP, HELB, ASBL) et son type (Bacheliers, BES…), types créés à l'écran.
+    CREATE TABLE IF NOT EXISTS campus_section (nom TEXT PRIMARY KEY, etab TEXT, type TEXT, maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS campus_type (nom TEXT PRIMARY KEY, ordre INTEGER NOT NULL DEFAULT 0);
+    -- Chaque geste de l'éditeur garde l'état d'avant de ce qu'il touche : « Annuler » le rétablit, du plus récent au plus ancien.
+    CREATE TABLE IF NOT EXISTS campus_rattachement_journal (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, quoi TEXT NOT NULL, avant TEXT NOT NULL, par TEXT, le TEXT DEFAULT (datetime('now')),
+      annule_le TEXT, annule_par TEXT);
   `);
 }
 
@@ -121,6 +128,93 @@ export function poserRattachement(libelle, section, par) {
   if (s.length > 80) throw refus('Nom de section trop long.');
   db.prepare(`INSERT INTO campus_formation (libelle, section, maj_par, maj_le) VALUES (?,?,?,datetime('now'))
     ON CONFLICT(libelle) DO UPDATE SET section = excluded.section, maj_par = excluded.maj_par, maj_le = excluded.maj_le`).run(l, s, par);
+}
+
+const ETABS = new Set(['IIP', 'HELB', 'ASBL']);
+const nomSection = x => { const t = String(x || '').trim(); if (t.length > 80) throw refus('Nom trop long.'); return t; };
+const ligneSection = nom => essai(() => db.prepare('SELECT etab, type FROM campus_section WHERE nom = ?').get(nom), null) || null;
+const typesListe = () => essai(() => db.prepare('SELECT nom FROM campus_type ORDER BY ordre, nom').all().map(r => r.nom), []);
+function poserSection(nom, v) {
+  if (!v || (!v.etab && !v.type)) { db.prepare('DELETE FROM campus_section WHERE nom = ?').run(nom); return; }
+  db.prepare(`INSERT INTO campus_section (nom, etab, type, maj_le) VALUES (?,?,?,datetime('now'))
+    ON CONFLICT(nom) DO UPDATE SET etab = excluded.etab, type = excluded.type, maj_le = excluded.maj_le`).run(nom, v.etab || null, v.type || null);
+}
+/** Tout ce que l'éditeur des rattachements lit : rattachements, sections (établissement, type), types, sections officielles de Lucie, et
+ *  le nombre de gestes qu'on peut encore annuler. */
+export function etatRattachements() {
+  const sections = {};
+  for (const r of essai(() => db.prepare('SELECT nom, etab, type FROM campus_section').all(), [])) sections[r.nom] = { etab: r.etab, type: r.type };
+  return {
+    rattachements: rattachements(), sections, types: typesListe(),
+    lucie: essai(() => db.prepare('SELECT code, libelle FROM section ORDER BY code').all(), []),
+    annulables: essai(() => db.prepare('SELECT COUNT(*) n FROM campus_rattachement_journal WHERE annule_le IS NULL').get().n, 0),
+    dernier: essai(() => db.prepare('SELECT quoi FROM campus_rattachement_journal WHERE annule_le IS NULL ORDER BY id DESC LIMIT 1').get()?.quoi, null),
+  };
+}
+/** UN GESTE DE L'ÉDITEUR, tout ou rien, avec l'état d'avant au journal. quoi : rattacher {libelles, section} · renommer {libelles, ancien,
+ *  nouveau} · fusionner {libelles, sources, dest} · section {nom, etab, type} · type {ajouter | retirer | renommer, a} · annuler. */
+export function gesteRattachement(op, par) {
+  const quoi = String(op?.quoi || 'rattacher');
+  if (quoi === 'annuler') {
+    const j = db.prepare('SELECT * FROM campus_rattachement_journal WHERE annule_le IS NULL ORDER BY id DESC LIMIT 1').get();
+    if (!j) throw refus('Plus rien à annuler.');
+    const a = JSON.parse(j.avant);
+    db.transaction(() => {
+      for (const [l, sec] of Object.entries(a.ratt || {})) poserRattachement(l, sec, par);
+      for (const [n, v] of Object.entries(a.sections || {})) poserSection(n, v);
+      if (a.types) { db.prepare('DELETE FROM campus_type').run(); a.types.forEach((t, i) => db.prepare('INSERT INTO campus_type (nom, ordre) VALUES (?,?)').run(t, i)); }
+      db.prepare("UPDATE campus_rattachement_journal SET annule_le = datetime('now'), annule_par = ? WHERE id = ?").run(par, j.id);
+    })();
+    return etatRattachements();
+  }
+  const ratt = rattachements();
+  const avant = { ratt: {}, sections: {} };
+  const garderR = l => { const k = cleFormation(l); if (k && !(k in avant.ratt)) avant.ratt[k] = ratt[k] || ''; };
+  const garderS = n => { if (n && !(n in avant.sections)) avant.sections[n] = ligneSection(n); };
+  const libelles = [].concat(op.libelles || op.libelle || []).map(String).filter(Boolean);
+  let libelleGeste = quoi;
+  db.transaction(() => {
+    if (quoi === 'rattacher') {
+      const sec = nomSection(op.section);
+      libelles.forEach(l => { garderR(l); poserRattachement(l, sec, par); });
+      libelleGeste = sec ? `rattacher ${libelles.length} formation(s) à « ${sec} »` : `retirer ${libelles.length} rattachement(s)`;
+    } else if (quoi === 'renommer' || quoi === 'fusionner') {
+      const dest = nomSection(op.nouveau ?? op.dest); if (!dest) throw refus('Quel nom ?');
+      const sources = (quoi === 'renommer' ? [op.ancien] : [].concat(op.sources || [])).map(nomSection).filter(x => x && x !== dest);
+      if (!sources.length) throw refus('Rien à changer.');
+      libelles.forEach(l => { garderR(l); poserRattachement(l, dest, par); });
+      // Les rattachements déjà posés vers une source suivent aussi.
+      for (const [k, sec] of Object.entries(ratt)) if (sources.includes(sec)) { garderR(k); poserRattachement(k, dest, par); }
+      [dest, ...sources].forEach(garderS);
+      const meta = ligneSection(dest) || sources.map(ligneSection).find(Boolean) || null;
+      poserSection(dest, meta);
+      sources.forEach(n => poserSection(n, null));
+      libelleGeste = quoi === 'renommer' ? `renommer « ${sources[0]} » en « ${dest} »` : `fusionner ${sources.map(x => `« ${x} »`).join(', ')} dans « ${dest} »`;
+    } else if (quoi === 'section') {
+      const n = nomSection(op.nom); if (!n) throw refus('Quelle section ?');
+      if (op.etab && !ETABS.has(op.etab)) throw refus('Établissement inconnu.');
+      garderS(n);
+      const v = { ...(ligneSection(n) || {}) };
+      if ('etab' in op) v.etab = op.etab || null;
+      if ('type' in op) v.type = nomSection(op.type) || null;
+      if (v.type && !typesListe().includes(v.type)) { avant.types = typesListe(); db.prepare('INSERT OR IGNORE INTO campus_type (nom, ordre) VALUES (?, 999)').run(v.type); }
+      poserSection(n, v);
+      libelleGeste = `régler « ${n} »`;
+    } else if (quoi === 'type') {
+      avant.types = typesListe();
+      const t = nomSection(op.ajouter || op.retirer || op.renommer); if (!t) throw refus('Quel type ?');
+      if (op.ajouter) db.prepare('INSERT OR IGNORE INTO campus_type (nom, ordre) VALUES (?, ?)').run(t, avant.types.length);
+      else {
+        const a = op.renommer ? nomSection(op.a) : null;
+        if (op.renommer && !a) throw refus('Quel nouveau nom ?');
+        for (const r of db.prepare('SELECT nom FROM campus_section WHERE type = ?').all(t)) { garderS(r.nom); db.prepare('UPDATE campus_section SET type = ? WHERE nom = ?').run(a, r.nom); }
+        if (a) db.prepare('UPDATE campus_type SET nom = ? WHERE nom = ?').run(a, t); else db.prepare('DELETE FROM campus_type WHERE nom = ?').run(t);
+      }
+      libelleGeste = op.ajouter ? `créer le type « ${t} »` : op.renommer ? `renommer le type « ${t} »` : `retirer le type « ${t} »`;
+    } else throw refus('Geste inconnu.');
+    db.prepare('INSERT INTO campus_rattachement_journal (quoi, avant, par) VALUES (?,?,?)').run(libelleGeste, JSON.stringify(avant), par);
+  })();
+  return etatRattachements();
 }
 
 /** Les besoins posés, par clé de cours. */
