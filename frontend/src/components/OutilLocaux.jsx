@@ -59,7 +59,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const defauts = useMemo(() => (h && loc ? controler(h, loc.locaux, bes, effectifs, presents) : []), [h, loc, bes, effectifs, presents]);
   const ecriture = !!h?.ecriture;
   const valide = h?.etat?.etat === 'valide';
-  const incomplets = (loc?.locaux || []).filter(x => x.dans_horaire && (x.places == null || !x.type)).length;
+  const incomplets = (loc?.locaux || []).filter(x => x.dans_horaire && x.places == null).length;
   const seancesEnDefaut = new Set(defauts.filter(d => d.problemes.some(p => p.code !== 'inconnu')).map(d => d.l.k)).size;
   const actifs = (h?.changements || []).filter(c => !c.retire_le).length;
 
@@ -99,7 +99,7 @@ function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
   const [filtre, setFiltre] = useState('horaire');
   const [q, setQ] = useState('');
   const fichier = useRef(null);
-  const liste = loc.locaux.filter(x => (filtre === 'tous' || (filtre === 'horaire' ? x.dans_horaire : (x.places == null || !x.type)))
+  const liste = loc.locaux.filter(x => (filtre === 'tous' || (filtre === 'horaire' ? x.dans_horaire : (x.dans_horaire && x.places == null)))
     && (!q.trim() || `${x.nom} ${x.equipements}`.toLowerCase().includes(q.trim().toLowerCase())));
   const importer = async f => {
     if (!f) return; setErreur(null);
@@ -115,7 +115,7 @@ function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
     <div className="space-y-3">
       <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
         <div className="segments flex-none" role="group" aria-label="Quels locaux">
-          {[['horaire', 'Dans l’horaire'], ['completer', 'À compléter'], ['tous', 'Tous']].map(([v, l]) => <button key={v} type="button" aria-pressed={filtre === v} onClick={() => setFiltre(v)}>{l}</button>)}
+          {[['horaire', 'Dans l’horaire'], ['completer', 'Sans places'], ['tous', 'Tous']].map(([v, l]) => <button key={v} type="button" aria-pressed={filtre === v} onClick={() => setFiltre(v)}>{l}</button>)}
         </div>
         <input className="controle w-64" placeholder="Chercher un local, un équipement…" value={q} onChange={e => setQ(e.target.value)} aria-label="Chercher un local" />
         <span className="flex-1" />
@@ -123,7 +123,7 @@ function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
           <button type="button" className="bouton controle flex-none" onClick={() => fichier.current?.click()}><IconUpload size={15} /> Importer des locaux</button></>}
       </div>
       <div className="carte">
-        <EnteteCarte titre={`Les locaux (${liste.length})`} sous="Une ligne par local, au nom qu’Hyperplanning lui donne. Les places font foi pour le contrôle et la proposition ; un local sans places ne reçoit personne. Chaque case s’enregistre en la quittant." />
+        <EnteteCarte titre={`Les locaux (${liste.length})`} sous="Une ligne par local, au nom qu’Hyperplanning lui donne, avec ce que Lucie sait déjà (Organisation → Locaux : places, type, équipements). Une case vide ici est vide dans Lucie aussi : la remplir une fois suffit. Un local sans places ne reçoit personne dans la proposition. Chaque case s’enregistre en la quittant." />
         <Tableau className="!border-0 !rounded-none" dense>
           <TableauEntete><Th>Local</Th><Th>Bât.</Th><Th>Étage</Th><Th align="droite">Places</Th><Th>Type</Th><Th>Équipements</Th><Th>PMR</Th><Th>Actif</Th></TableauEntete>
           <tbody>
@@ -145,7 +145,7 @@ function LigneLocal({ x, types, ecriture, poser }) {
   const manque = f.places == null || f.places === '';
   return (
     <Tr>
-      <Td className="whitespace-nowrap font-semibold">{x.nom}{!x.fiche && <span className="ml-1 text-mention text-slate-400">(à confirmer)</span>}</Td>
+      <Td className="whitespace-nowrap font-semibold">{x.nom}{!x.fiche && <span className="ml-1 text-mention text-slate-400" title={x.lucie ? `Repris de la fiche « ${x.lucie} » de Lucie` : 'Ni fiche ici ni dans Organisation → Locaux'}>{x.lucie ? '(Lucie)' : '(inconnu de Lucie)'}</span>}</Td>
       <Td>{champ('batiment', 56)}</Td>
       <Td>{champ('etage', 56)}</Td>
       <Td align="droite"><input className="controle h-8 text-second text-right" style={{ width: 72, borderColor: manque && x.dans_horaire ? 'var(--c-attente)' : undefined }} disabled={!ecriture} inputMode="numeric"

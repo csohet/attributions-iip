@@ -50,18 +50,33 @@ export function placesConnues() {
   };
 }
 
-/** La liste des locaux : ceux de l'outil, plus ceux que l'horaire cite sans fiche (pré-remplis, marqués « à compléter »). */
+/** Le type de l'outil d'après celui de la table des locaux de Lucie (« Auditoire », « TP Kiné », « Labo Ergo », « Cyber »…). */
+const typeDeLucie = t => {
+  const s = sansAccent(t); if (!s) return null;
+  return /audit/.test(s) ? 'auditoire' : /cyber|info/.test(s) ? 'informatique' : /labo|clinique|orthese/.test(s) ? 'labo'
+    : /tp|psychomot|fitness|sport|pratique/.test(s) ? 'pratique' : /classe/.test(s) ? 'classe' : /reunion/.test(s) ? 'reunion' : 'autre';
+};
+/** Ce que Lucie sait d'un local (Organisation → Locaux), retrouvé par le début du nom que lui donne Hyperplanning. */
+function fichesDeLucie() {
+  const rows = essai(() => db.prepare('SELECT * FROM local').all(), []);
+  const noms = rows.map(r => r.nom).filter(Boolean).sort((a, b) => b.length - a.length);
+  const par = new Map(rows.map(r => [r.nom, r]));
+  return s => { const k = noms.find(n => s === n || s.startsWith(n + ' ')); return k ? par.get(k) : null; };
+}
+
+/** La liste des locaux : ceux de l'outil, plus ceux que l'horaire cite, complétés de ce que Lucie sait déjà (places, type, équipements). */
 export function listeLocaux(nomsHoraire = []) {
   const fiches = new Map(essai(() => db.prepare('SELECT * FROM campus_local').all(), []).map(l => [l.nom, l]));
   const places = placesConnues();
+  const lucie = fichesDeLucie();
   const vus = new Set(nomsHoraire);
   const tous = new Set([...fiches.keys(), ...vus]);
   return [...tous].map(nom => {
-    const f = fiches.get(nom);
+    const f = fiches.get(nom), l = lucie(nom);
     return {
-      nom, fiche: !!f, dans_horaire: vus.has(nom),
-      batiment: f?.batiment || batimentDe(nom), etage: f?.etage || '', places: f?.places ?? places(nom),
-      type: f?.type || typeDevine(nom) || '', equipements: f?.equipements || '', pmr: f?.pmr ? 1 : 0, note: f?.note || '',
+      nom, fiche: !!f, lucie: l ? l.nom : null, dans_horaire: vus.has(nom),
+      batiment: f?.batiment || batimentDe(nom), etage: f?.etage || (/^[PR](\d)\s/.exec(nom)?.[1] ?? ''), places: f?.places ?? places(nom),
+      type: f?.type || typeDeLucie(l?.type) || typeDevine(nom) || '', equipements: f?.equipements || l?.equipements || l?.equipement || '', pmr: f?.pmr ? 1 : 0, note: f?.note || '',
       actif: f ? !!f.actif : true, maj_par: f?.maj_par || null, maj_le: f?.maj_le || null,
     };
   }).sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true }));
