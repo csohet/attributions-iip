@@ -4,7 +4,7 @@
 // pour Vanessa, le Collège et le CA » ; modèle « Campus » retenu). Un bâtiment, un étage, le plan fidèle (murs, portes, fenêtres,
 // escaliers) ; chaque local se colore par type ou par occupation au créneau choisi, lue dans la simulation (l'horaire réel) ;
 // la fiche du local dit ses places, sa semaine et ses cours. Les étages pas encore redessinés le disent.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PLANS, TYPES_LOCAL, COULEUR_TYPE, TYPE_FONCE, codeLocal } from '../lib/plansCampus';
 import './campus.css';
 
@@ -14,13 +14,13 @@ const COUL_NIV = ['#6B7A90', '#EEA83B', '#4AA8DE', '#23406B', '#3C93CE', '#8E3A8
 
 function Porte({ l, k = 1 }) {
   const [c, p] = l[9] || []; if (!c) return null;
-  const [x, y, w, h] = [l[4], l[5], l[6], l[7]]; const L = Math.min(30 * k, (c === 'b' || c === 'h' ? w : h) * 0.4);
+  const [x, y, w, h] = [l[4], l[5], l[6], l[7]]; const L = Math.min(22 * k, (c === 'b' || c === 'h' ? w : h) * 0.4);
   let px, py, d, v;
   if (c === 'b') { px = x + w * p; py = y + h; v = [px, py, px + L, py]; d = `M${px} ${py} L${px} ${py - L} A${L} ${L} 0 0 1 ${px + L} ${py}`; }
   else if (c === 'h') { px = x + w * p - L / 2; py = y; v = [px, py, px + L, py]; d = `M${px} ${py} L${px} ${py + L} A${L} ${L} 0 0 0 ${px + L} ${py}`; }
   else if (c === 'd') { px = x + w; py = y + h * p - L / 2; v = [px, py, px, py + L]; d = `M${px} ${py} L${px - L} ${py} A${L} ${L} 0 0 0 ${px} ${py + L}`; }
   else { px = x; py = y + h * p - L / 2; v = [px, py, px, py + L]; d = `M${px} ${py} L${px + L} ${py} A${L} ${L} 0 0 1 ${px} ${py + L}`; }
-  return <><line x1={v[0]} y1={v[1]} x2={v[2]} y2={v[3]} style={{ stroke: 'var(--cp-pale)', strokeWidth: 5 }} /><path d={d} style={{ stroke: '#5b6c86', strokeWidth: 1.4, fill: 'none' }} /></>;
+  return <><line x1={v[0]} y1={v[1]} x2={v[2]} y2={v[3]} style={{ stroke: 'var(--cp-pale)', strokeWidth: 3 * k }} /><path d={d} style={{ stroke: '#5b6c86', strokeWidth: 1 * k, fill: 'none' }} /></>;
 }
 
 function Escalier({ e }) {
@@ -80,7 +80,24 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
 
   const plan = PLANS[bat], etage = plan?.etages?.[niv];
   const locaux = etage?.locaux || [];
-  const k = etage ? Number(String(etage.vue).split(' ')[2]) / 580 : 1;   // les relevés n'ont pas tous la même échelle : textes et traits suivent
+  // L'ÉCHELLE À L'ÉCRAN : k = unités du plan par pixel affiché ; un texte de 14 * k fait 14 px quelle que soit la forme de l'étage.
+  const refSvg = useRef(null);
+  const [taillePx, setTaillePx] = useState([900, 600]);
+  useEffect(() => {
+    const el = refSvg.current; if (!el) return undefined;
+    const ro = new ResizeObserver(() => { const r = el.getBoundingClientRect(); if (r.width > 50 && r.height > 30) setTaillePx(t => (Math.abs(t[0] - r.width) > 2 || Math.abs(t[1] - r.height) > 2 ? [r.width, r.height] : t)); });
+    ro.observe(el); return () => ro.disconnect();
+  });
+  const [vx, vy, vw, vh] = etage ? String(etage.vue).split(' ').map(Number) : [0, 0, 580, 580];
+  const k = etage ? Math.max(vw / taillePx[0], vh / taillePx[1]) : 1;
+  const allonge = etage && vw / vh > 1.7;   // un étage tout en longueur : la fiche passe dessous
+  /** Un texte qui tient dans la largeur donnée (unités du plan), raccourci au besoin ; null s'il ne tient pas du tout. */
+  const tient = (t, px, max) => {
+    t = String(t || ''); if (!t) return null;
+    const n = Math.floor(max / (px * k * 0.6));
+    if (n >= t.length) return t;
+    return n >= 4 ? `${t.slice(0, n - 1)}…` : null;
+  };
   const choix = locaux.find(l => l[0] === choisi) || locaux.find(l => indexDe(l[0]) != null) || locaux[0];
   const occupantsIci = locaux.map(l => occupant(indexDe(l[0]), w, j, b));
   const presents = occupantsIci.reduce((t, o) => t + (o?.[3] || 0), 0);
@@ -140,51 +157,51 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
           Le plan de cet étage est reçu ; il sera redessiné comme R1 et R3.
         </div>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] items-start">
-          <div className="carte p-3">
+        <div className={`grid gap-4 items-start ${allonge ? '' : 'xl:grid-cols-[minmax(0,1fr)_20rem]'}`}>
+          <div className="carte p-3 min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-3 mb-1">
               <b className="text-lg">{plan.nom} · niveau {niv}</b>
               <span className="text-second" style={{ color: 'var(--cp-gris)' }}>{locaux.length} locaux · {salles.length} salles de cours</span>
             </div>
-            <svg viewBox={etage.vue} className="w-full h-auto max-h-[70vh] block mx-auto" role="img" aria-label={`Plan du ${plan.nom}, niveau ${niv}`}>
+            <svg ref={refSvg} viewBox={etage.vue} className="w-full h-auto max-h-[70vh] block mx-auto" role="img" aria-label={`Plan du ${plan.nom}, niveau ${niv}`}>
               <defs><marker id="plan-fleche" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" style={{ fill: '#5b6c86' }} /></marker>
                 <pattern id="plan-hach" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" style={{ stroke: '#5b6c86', strokeWidth: 1, opacity: 0.35 }} /></pattern></defs>
               {etage.terrasse && <g><rect x={etage.terrasse[0]} y={etage.terrasse[1]} width={etage.terrasse[2]} height={etage.terrasse[3]} style={{ fill: 'var(--cp-pale)', stroke: '#5b6c86', strokeWidth: 2 }} />
-                <text x={etage.terrasse[0] + etage.terrasse[2] / 2} y={etage.terrasse[1] + 31} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 11 * k, fontWeight: 800, letterSpacing: '.14em' }}>TERRASSE</text></g>}
+                <text x={etage.terrasse[0] + etage.terrasse[2] / 2} y={etage.terrasse[1] + 31} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 10 * k, fontWeight: 800, letterSpacing: '.06em' }}>TERRASSE</text></g>}
               <rect x={etage.contour[0]} y={etage.contour[1]} width={etage.contour[2]} height={etage.contour[3]} style={{ fill: 'var(--cp-pale)' }} />
-              {etage.coeur.map((c, i) => <g key={i}><rect x={c.x} y={c.y} width={c.l} height={c.h} style={{ fill: '#E6EBF2', stroke: '#5b6c86', strokeWidth: 3 }} />
-                {c.t.map((t, n) => <text key={n} x={c.x + c.l / 2} y={c.y + c.h / 2 + (n - (c.t.length - 1) / 2) * 15 * k} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 11 * k, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase' }}>{t.toUpperCase()}</text>)}</g>)}
+              {etage.coeur.map((c, i) => <g key={i}><rect x={c.x} y={c.y} width={c.l} height={c.h} style={{ fill: '#E6EBF2', stroke: '#5b6c86', strokeWidth: 1.5 * k }} />
+                {c.t.filter(t => !/sans code|\?/i.test(t)).slice(0, Math.max(0, Math.floor(c.h / (15 * k)))).map((t, n, tt) => { const x = tient(t.toUpperCase(), 10, c.l - 8 * k); return x && <text key={n} x={c.x + c.l / 2} y={c.y + c.h / 2 + (n - (tt.length - 1) / 2) * 14 * k + 4 * k} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 10 * k, fontWeight: 800, letterSpacing: '.06em' }}>{x}</text>; })}</g>)}
               {(etage.escaliers || []).map((e, i) => <Escalier key={i} e={e} />)}
               {etage.ascenseur && <g><rect x={etage.ascenseur[0]} y={etage.ascenseur[1]} width={etage.ascenseur[2]} height={etage.ascenseur[3]} style={{ fill: '#fff', stroke: '#5b6c86', strokeWidth: 2 }} />
                 <path d={`M${etage.ascenseur[0]} ${etage.ascenseur[1]} l${etage.ascenseur[2]} ${etage.ascenseur[3]} m0 ${-etage.ascenseur[3]} l${-etage.ascenseur[2]} ${etage.ascenseur[3]}`} style={{ stroke: '#5b6c86', strokeWidth: 1.5 }} /></g>}
               {etage.sanitaires && <g><rect x={etage.sanitaires[0]} y={etage.sanitaires[1]} width={etage.sanitaires[2]} height={etage.sanitaires[3]} style={{ fill: 'url(#plan-hach)', stroke: '#5b6c86', strokeWidth: 2 }} />
-                <text x={etage.sanitaires[0] + etage.sanitaires[2] / 2} y={etage.sanitaires[1] + etage.sanitaires[3] + 20} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 11 * k, fontWeight: 800, letterSpacing: '.14em' }}>SANITAIRES</text></g>}
+                <text x={etage.sanitaires[0] + etage.sanitaires[2] / 2} y={etage.sanitaires[1] + etage.sanitaires[3] / 2 + 4 * k} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 10 * k, fontWeight: 800 }}>{tient('SANITAIRES', 10, etage.sanitaires[2] - 6 * k)}</text></g>}
               {locaux.map((l, n) => {
                 const o = occupantsIci[n], fonce = mode === 'vie' ? (o || indexDe(l[0]) != null || ['salle', 'aud', 'labo'].includes(l[3])) : TYPE_FONCE[l[3]];
-                const petit = l[6] < 80 * k || l[7] < 70 * k, ici = choix?.[0] === l[0];
+                const largeTexte = l[6] - 16 * k, petit = l[6] < 90 * k || l[7] < 58 * k, ici = choix?.[0] === l[0];
                 const encre = fonce ? '#fff' : 'var(--cp-encre)';
                 return (
                   <g key={l[0]} role="button" tabIndex={0} aria-label={`${l[0]} ${l[1]}`} className="cursor-pointer" onClick={() => setChoisi(l[0])}
                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setChoisi(l[0]); } }}>
                     <title>{`${l[0]} · ${l[1]}${o ? ` — ${D.noms[o[1]]} (${D.noms[o[2]]})` : ''}`}</title>
-                    <rect x={l[4]} y={l[5]} width={l[6]} height={l[7]} style={{ fill: couleur(l, o), stroke: '#5b6c86', strokeWidth: 3 * k, transition: 'fill .5s' }} />
-                    {ici && <rect x={l[4] + 5 * k} y={l[5] + 5 * k} width={l[6] - 10 * k} height={l[7] - 10 * k} style={{ fill: 'none', stroke: 'var(--cp-orange)', strokeWidth: 6 * k }} />}
+                    <rect x={l[4]} y={l[5]} width={l[6]} height={l[7]} style={{ fill: couleur(l, o), stroke: '#5b6c86', strokeWidth: 1.5 * k, transition: 'fill .5s' }} />
+                    {ici && <rect x={l[4] + 2.5 * k} y={l[5] + 2.5 * k} width={l[6] - 5 * k} height={l[7] - 5 * k} style={{ fill: 'none', stroke: 'var(--cp-orange)', strokeWidth: 3.5 * k }} />}
                     {petit
-                      ? <text x={l[4] + l[6] / 2} y={l[5] + l[7] / 2 + 5 * k} textAnchor="middle" style={{ fill: encre, fontSize: 12 * k, fontWeight: 900 }}>{l[0].replace(/^[A-Za-z]+\.\d\./, '')}</text>
+                      ? (() => { const c = tient(l[0].replace(/^[A-Za-z]+\.\d\./, ''), 11, l[6] - 4 * k); return c && l[7] > 13 * k && <text x={l[4] + l[6] / 2} y={l[5] + l[7] / 2 + 4 * k} textAnchor="middle" style={{ fill: encre, fontSize: 11 * k, fontWeight: 800 }}>{c}</text>; })()
                       : <>
-                        <text x={l[4] + 12 * k} y={l[5] + 28 * k} style={{ fill: encre, fontSize: 16 * k, fontWeight: 900 }}>{l[0]}</text>
-                        <text x={l[4] + 12 * k} y={l[5] + 47 * k} style={{ fill: encre, fontSize: 13 * k, fontWeight: 600 }}>{l[1]}</text>
-                        <text x={l[4] + 12 * k} y={l[5] + 64 * k} style={{ fill: encre, fontSize: 12 * k, opacity: 0.8 }}>{[l[2] ? `${l[2]} m²` : '', l[8] ? `${l[8]} places` : ''].filter(Boolean).join(' · ')}</text>
-                        {mode === 'vie' && o && l[7] > 110 * k && <text x={l[4] + 12 * k} y={l[5] + 84 * k} style={{ fill: encre, fontSize: 12 * k, fontWeight: 700 }}>{String(D.noms[o[2]] || '').slice(0, Math.floor(l[6] / (8 * k)))}</text>}
+                        <text x={l[4] + 8 * k} y={l[5] + 20 * k} style={{ fill: encre, fontSize: 14 * k, fontWeight: 900 }}>{tient(l[0], 14, largeTexte)}</text>
+                        {l[7] > 40 * k && <text x={l[4] + 8 * k} y={l[5] + 36 * k} style={{ fill: encre, fontSize: 11 * k, fontWeight: 600 }}>{tient(l[1], 11, largeTexte)}</text>}
+                        {l[7] > 56 * k && <text x={l[4] + 8 * k} y={l[5] + 51 * k} style={{ fill: encre, fontSize: 10.5 * k, opacity: 0.85 }}>{tient([l[2] ? `${l[2]} m²` : '', l[8] ? `${l[8]} places` : ''].filter(Boolean).join(' · '), 10.5, largeTexte)}</text>}
+                        {mode === 'vie' && o && l[7] > 74 * k && <text x={l[4] + 8 * k} y={l[5] + 67 * k} style={{ fill: encre, fontSize: 10.5 * k, fontWeight: 700 }}>{tient(D.noms[o[2]], 10.5, largeTexte)}</text>}
                       </>}
                     <Porte l={l} k={k} />
                   </g>);
               })}
-              <rect x={etage.contour[0]} y={etage.contour[1]} width={etage.contour[2]} height={etage.contour[3]} style={{ fill: 'none', stroke: 'var(--cp-encre)', strokeWidth: 9 * k }} />
+              <rect x={etage.contour[0]} y={etage.contour[1]} width={etage.contour[2]} height={etage.contour[3]} style={{ fill: 'none', stroke: 'var(--cp-encre)', strokeWidth: 6 * k }} />
               {[etage.contour[1], etage.contour[1] + etage.contour[3]].flatMap(y => Array.from({ length: Math.floor((etage.contour[2] - 40 * k) / (58 * k)) }, (_, i) =>
-                <line key={`h${y}-${i}`} x1={etage.contour[0] + (20 + i * 58) * k} x2={etage.contour[0] + (58 + i * 58) * k} y1={y} y2={y} style={{ stroke: 'var(--cp-ciel)', strokeWidth: 4 * k }} />))}
+                <line key={`h${y}-${i}`} x1={etage.contour[0] + (20 + i * 58) * k} x2={etage.contour[0] + (58 + i * 58) * k} y1={y} y2={y} style={{ stroke: 'var(--cp-ciel)', strokeWidth: 2.5 * k }} />))}
               {[etage.contour[0], etage.contour[0] + etage.contour[2]].flatMap(x => Array.from({ length: Math.floor((etage.contour[3] - 40 * k) / (58 * k)) }, (_, i) =>
-                <line key={`v${x}-${i}`} y1={etage.contour[1] + (20 + i * 58) * k} y2={etage.contour[1] + (58 + i * 58) * k} x1={x} x2={x} style={{ stroke: 'var(--cp-ciel)', strokeWidth: 4 * k }} />))}
+                <line key={`v${x}-${i}`} y1={etage.contour[1] + (20 + i * 58) * k} y2={etage.contour[1] + (58 + i * 58) * k} x1={x} x2={x} style={{ stroke: 'var(--cp-ciel)', strokeWidth: 2.5 * k }} />))}
             </svg>
             <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-mention" style={{ color: 'var(--cp-gris)' }}>
               {mode === 'type'
