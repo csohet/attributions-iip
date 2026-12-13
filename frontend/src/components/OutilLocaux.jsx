@@ -254,7 +254,7 @@ function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
                       {ferme(bat) ? <IconChevronRight size={15} /> : <IconChevronDown size={15} />}
                       <span className="inline-grid place-items-center min-w-[34px] h-[34px] px-1.5 rounded-champ text-white font-extrabold" style={{ background: 'var(--c-principal)' }}>{bat}</span>
                       <b>{NOM_BAT[bat] || (bat === 'Autres' ? 'À ranger (bâtiment inconnu)' : `Bâtiment ${bat}`)}</b>
-                      <span className="text-slate-500 font-normal">· {niveaux.length} niveau{niveaux.length > 1 ? 'x' : ''} · {nb} local{nb > 1 ? 'aux' : ''} · {pl} places</span></span></td>
+                      <span className="text-slate-500 font-normal">· {niveaux.length} niveau{niveaux.length > 1 ? 'x' : ''} · {nb} {nb > 1 ? 'locaux' : 'local'} · {pl} places</span></span></td>
                 </TrGroupe>,
                 ...(ferme(bat) ? [] : niveaux.flatMap(([niv, l]) => {
                   const k = `${bat}|${niv}`;
@@ -265,10 +265,10 @@ function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
                         <span className="inline-flex items-center gap-2">
                           <span className="inline-grid place-items-center w-7 h-7 rounded text-white font-extrabold text-second" style={{ background: couleurNiveau(niv) }}>{niv === '—' ? '?' : niv}</span>
                           <b>{niv === '—' ? 'Niveau inconnu' : niv === '0' ? 'Rez-de-chaussée' : `Niveau ${niv}`}</b>
-                          <span className="text-slate-500">· {l.length} local{l.length > 1 ? 'aux' : ''} · {l.reduce((u, x) => u + (Number(x.places) || 0), 0)} places{l.some(x => x.places == null && x.dans_horaire) ? ` · ${l.filter(x => x.places == null && x.dans_horaire).length} sans places` : ''}</span>
+                          <span className="text-slate-500">· {l.length} {l.length > 1 ? 'locaux' : 'local'} · {l.reduce((u, x) => u + (Number(x.places) || 0), 0)} places{l.some(x => x.places == null && x.dans_horaire) ? ` · ${l.filter(x => x.places == null && x.dans_horaire).length} sans places` : ''}</span>
                           {ferme(k) ? <IconChevronRight size={14} className="text-slate-400" /> : <IconChevronDown size={14} className="text-slate-400" />}</span></td>
                     </tr>,
-                    ...(ferme(k) ? [] : l.map(x => <LigneLocal key={x.nom} x={x} arbre couleur={couleurNiveau(niv)} types={loc.types} ecriture={ecriture}
+                    ...(ferme(k) ? [] : l.map((x, i) => <LigneLocal key={x.nom} x={x} arbre dernier={i === l.length - 1} types={loc.types} ecriture={ecriture}
                       poser={async c => { try { await appel('locaux', { method: 'PUT', body: c }); await recharger(); } catch (e) { setErreur(e.message); } }} />)),
                   ];
                 })),
@@ -281,7 +281,7 @@ function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
     </div>
   );
 }
-function LigneLocal({ x, types, ecriture, poser, arbre = false, couleur }) {
+function LigneLocal({ x, types, ecriture, poser, arbre = false, dernier = false }) {
   const [f, setF] = useState(x);
   useEffect(() => setF(x), [x]);
   const garder = (k, v) => { const n = { ...f, [k]: v }; setF(n); if (String(x[k] ?? '') !== String(v ?? '')) poser(n); };
@@ -290,9 +290,10 @@ function LigneLocal({ x, types, ecriture, poser, arbre = false, couleur }) {
   return (
     <Tr>
       <Td className="whitespace-nowrap font-semibold relative" style={arbre ? { paddingLeft: 88 } : undefined}>
-        {arbre && <span aria-hidden className="absolute flex items-center" style={{ left: 56, top: 0, bottom: 0 }}>
-          <span style={{ borderLeft: '2px dashed rgb(var(--gris-200))', alignSelf: 'stretch' }} />
-          <span style={{ width: 14, borderTop: `2px solid ${couleur}` }} /><span style={{ width: 0, height: 0, borderTop: '4px solid transparent', borderBottom: '4px solid transparent', borderLeft: `6px solid ${couleur}` }} /></span>}
+        {arbre && <>
+          {/* Le même lien gris que du bâtiment au niveau : un coude arrondi, sans flèche ; le trait continue vers le local suivant. */}
+          <span aria-hidden className="absolute" style={{ left: 66, top: 0, height: '50%', width: 16, borderLeft: '2px solid rgb(var(--gris-200))', borderBottom: '2px solid rgb(var(--gris-200))', borderBottomLeftRadius: 6 }} />
+          {!dernier && <span aria-hidden className="absolute" style={{ left: 66, top: '50%', bottom: 0, borderLeft: '2px solid rgb(var(--gris-200))' }} />}</>}
         {x.nom}{!x.fiche && <span className="ml-1 text-mention text-slate-400" title={x.lucie ? `Repris de la fiche « ${x.lucie} » de Lucie` : 'Ni fiche ici ni dans Organisation → Locaux'}>{x.lucie ? '(Lucie)' : '(inconnu de Lucie)'}</span>}</Td>
       <Td>{champ('batiment', 56)}</Td>
       <Td>{champ('etage', 56)}</Td>
