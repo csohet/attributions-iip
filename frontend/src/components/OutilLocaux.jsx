@@ -18,6 +18,7 @@ import SimulateurSalles from './SimulateurSalles.jsx';
 import StatsSalles from './StatsSalles.jsx';
 import SessionJanvier from './SessionJanvier.jsx';
 import { ImpactQ1 } from './AttributionSalles.jsx';
+import PlansCampus from './PlansCampus.jsx';
 import { formationsParLigne, cleCours, effectifsParLigne, controler, proposer, NATURES } from '../lib/locauxCampus.js';
 
 const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -123,7 +124,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {erreur && etape !== 'periode' && <Encadre etat="corriger">{erreur}</Encadre>}
       {etape === 'periode' && etapePeriode}
       {etape !== 'periode' && !h && !erreur && <p className="text-sm text-slate-500">Chargement de l’horaire…</p>}
-      {h && loc && etape === 'locaux' && <EtapeLocaux loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
+      {h && loc && etape === 'locaux' && <EtapeLocaux donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
       {h && loc && etape === 'cours' && <EtapeCours h={h} ues={ues} rs={rs} setRs={setRs} formations={formations} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
       {h && loc && etape === 'controler' && <EtapeControler defauts={defauts} presents={presents} setPresents={setPresents} donnees={donnees} simulationId={simulationId} allerA={setEtape} />}
       {h && loc && etape === 'placer' && <EtapePlacer h={h} loc={loc} bes={bes} effectifs={effectifs} presents={presents} defauts={defauts} ecriture={ecriture && !valide} valide={valide}
@@ -192,7 +193,8 @@ function placeDuLocal(x) {
   return { bat: bat || 'Autres', niv: niv || '—' };
 }
 
-function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
+function EtapeLocaux({ donnees, loc, ecriture, appel, recharger, setErreur }) {
+  const [face, setFace] = useState('liste');   // la liste des locaux, ou les plans des bâtiments
   const [filtre, setFiltre] = useState('horaire');
   const [q, setQ] = useState('');
   const fichier = useRef(null);
@@ -228,18 +230,24 @@ function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
+        <div className="segments flex-none" role="group" aria-label="Liste ou plans">
+          <button type="button" aria-pressed={face === 'liste'} onClick={() => setFace('liste')}>La liste</button>
+          <button type="button" aria-pressed={face === 'plans'} onClick={() => setFace('plans')}>Les plans</button>
+        </div>
+        {face === 'liste' && <>
         <div className="segments flex-none" role="group" aria-label="Quels locaux">
           {[['horaire', 'Dans l’horaire'], ['completer', 'Sans places'], ['tous', 'Tous']].map(([v, l]) => <button key={v} type="button" aria-pressed={filtre === v} onClick={() => setFiltre(v)}>{l}</button>)}
         </div>
-        <input className="controle w-64" placeholder="Chercher un local, un équipement…" value={q} onChange={e => setQ(e.target.value)} aria-label="Chercher un local" />
+        <input className="controle w-64" placeholder="Chercher un local, un équipement…" value={q} onChange={e => setQ(e.target.value)} aria-label="Chercher un local" /></>}
         <span className="flex-1" />
-        {ecriture && <><input ref={fichier} type="file" accept=".xlsx,.csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} />
+        {ecriture && face === 'liste' && <><input ref={fichier} type="file" accept=".xlsx,.csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} />
           <button type="button" className="bouton controle flex-none" onClick={() => setNouveau(true)}><IconPlus size={15} /> Ajouter un local</button>
           <button type="button" className="bouton controle flex-none" onClick={() => fichier.current?.click()}><IconUpload size={15} /> Importer des locaux</button></>}
         {nouveau && <FenetreLocal types={loc.types} existants={loc.locaux.map(x => x.nom)} onFermer={() => setNouveau(false)}
           poser={async c => { await appel('locaux', { method: 'PUT', body: c }); await recharger(); setFiltre('tous'); setQ(c.nom); setNouveau(false); }} />}
       </div>
-      <div className="carte">
+      {face === 'plans' && <PlansCampus D={donnees} />}
+      {face === 'liste' && <div className="carte">
         <EnteteCarte titre={<>{`Les locaux (${liste.length})`} <BulleAide titre="Comment lire">Une ligne par local, au nom qu’Hyperplanning lui donne, avec ce que Lucie sait déjà (Organisation → Locaux : places, type, équipements). Une case vide ici est vide dans Lucie aussi : la remplir une fois suffit. Un local sans places ne reçoit personne dans la proposition. Chaque case s’enregistre en la quittant.</BulleAide></>} />
         <Tableau className="!border-0 !rounded-none" dense>
           <TableauEntete><Th>Local</Th><Th>Bât.</Th><Th>Étage</Th><Th align="droite">Places</Th><Th>Type</Th><Th>Équipements</Th><Th>PMR</Th><Th>Actif</Th></TableauEntete>
@@ -276,8 +284,8 @@ function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
             })}
           </tbody>
         </Tableau>
-      </div>
-      <p className="text-mention text-slate-500">Importer : un classeur ou un CSV avec au moins une colonne « Nom » (ou Local, Salle) ; les autres sont reconnues à leur intitulé — Bâtiment, Étage, Places, Type, Équipements, PMR, Note.</p>
+      </div>}
+      {face === 'liste' && <p className="text-mention text-slate-500">Importer : un classeur ou un CSV avec au moins une colonne « Nom » (ou Local, Salle) ; les autres sont reconnues à leur intitulé — Bâtiment, Étage, Places, Type, Équipements, PMR, Note.</p>}
     </div>
   );
 }
