@@ -12,6 +12,8 @@ import { Link } from '@tiptap/extension-link';
 import { Subscript } from '@tiptap/extension-subscript';
 import { Superscript } from '@tiptap/extension-superscript';
 import { OrderedList } from '@tiptap/extension-list';
+import { Node } from '@tiptap/core';
+import HorizontalRule from '@tiptap/extension-horizontal-rule';
 import { IconFileImport, IconAlertTriangle } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { Toolbar, CustomTableCell, CustomTableHeader } from '../pages/Editeur.jsx';
@@ -51,6 +53,40 @@ class VueTableauCampus extends TableView {
 }
 const TableauCampus = avecClasse(Table, CLASSES_TABLEAU);
 const ListeCampus = avecClasse(OrderedList, CLASSES_LISTE);
+const FiletCampus = avecClasse(HorizontalRule, ['ec-saut']);   // le saut de page : un filet qui porte la classe ec-saut
+
+/* UN BLOC DE DONNÉES DE LUCIE (Mes écrits). Le texte ne garde que la question (data-lucie) ; la feuille montre la réponse du
+   moment, demandée au serveur, et chaque sortie la recalcule. */
+const BlocLucie = Node.create({
+  name: 'blocLucie', group: 'block', atom: true, selectable: true, draggable: true,
+  addAttributes() {
+    return { bloc: { default: null, parseHTML: el => el.getAttribute('data-lucie'), renderHTML: a => ({ 'data-lucie': a.bloc, class: 'ec-lucie' }) } };
+  },
+  parseHTML() { return [{ tag: 'div[data-lucie]' }]; },
+  renderHTML({ HTMLAttributes }) { return ['div', HTMLAttributes]; },
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      const dom = document.createElement('div');
+      dom.className = 'bloc-lucie';
+      dom.contentEditable = 'false';
+      let b = {}; try { b = JSON.parse(node.attrs.bloc || '{}'); } catch { /* bloc abîmé */ }
+      const tete = document.createElement('div');
+      tete.className = 'bloc-lucie-tete';
+      tete.innerHTML = `<span>Données de Lucie · ${String(b.libelle || b.type || '').replace(/</g, '&lt;')} · ${b.annee || ''} — recalculées à chaque sortie</span>`;
+      const retirer = document.createElement('button');
+      retirer.type = 'button'; retirer.textContent = 'Retirer'; retirer.className = 'bloc-lucie-retirer';
+      retirer.onclick = () => { const p = getPos(); if (typeof p === 'number') editor.chain().focus().deleteRange({ from: p, to: p + node.nodeSize }).run(); };
+      tete.appendChild(retirer);
+      const corps = document.createElement('div');
+      corps.className = 'bloc-lucie-corps';
+      corps.textContent = 'Calcul des données…';
+      dom.append(tete, corps);
+      fetch('/api/ecrits/bloc', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ bloc: b }) })
+        .then(r => r.json()).then(j => { corps.innerHTML = j.html || j.error || ''; }).catch(() => { corps.textContent = 'Données indisponibles.'; });
+      return { dom, ignoreMutation: () => true, stopEvent: e => e.target === retirer };
+    };
+  },
+});
 
 export default function EditeurTexte({ valeur, onChange, importer = true, onEditeur = null, barre = true }) {
   const [analyse, setAnalyse] = useState(null);   // { avertissements, origine, nom }
@@ -61,8 +97,8 @@ export default function EditeurTexte({ valeur, onChange, importer = true, onEdit
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3, 4] }, link: false,
-                             underline: false, codeBlock: false, orderedList: false }),
-      ListeCampus,
+                             underline: false, codeBlock: false, orderedList: false, horizontalRule: false }),
+      ListeCampus, FiletCampus, BlocLucie,
       Underline, TextStyle, Color, Highlight.configure({ multicolor: true }),
       Link.configure({ openOnClick: false, autolink: true }),
       Subscript, Superscript,

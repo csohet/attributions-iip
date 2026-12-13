@@ -2055,3 +2055,15 @@ tr.repere-employeur > td:first-child::after { content: ""; position: absolute; l
 /* Mes écrits : la barre de mise en forme, en haut de la fenêtre, sur une seule ligne. */
 .barre-ecrit > div { position: static; border-bottom: 0; }
 .barre-ecrit > div > div:first-child { flex-wrap: nowrap; overflow-x: auto; }
+/* Mes écrits : un bloc de données de Lucie sur la feuille, et le saut de page. */
+.texte-corpus .bloc-lucie { border: 1px dashed rgb(var(--c-principal-rgb, 22 64 106) / .45); border-radius: 6px; margin: .6em 0; }
+.texte-corpus .bloc-lucie.ProseMirror-selectednode { outline: 2px solid rgb(var(--c-principal-rgb, 22 64 106) / .5); }
+.texte-corpus .bloc-lucie-tete { display: flex; align-items: center; gap: .5rem; padding: 2px 8px; font-size: 10px; color: #5B6B82;
+  background: rgb(var(--c-principal-rgb, 22 64 106) / .05); border-bottom: 1px dashed rgb(var(--c-principal-rgb, 22 64 106) / .25); }
+.texte-corpus .bloc-lucie-tete span { flex: 1; min-width: 0; }
+.texte-corpus .bloc-lucie-retirer { color: #9D4A38; font-size: 10px; }
+.texte-corpus .bloc-lucie-corps { padding: 6px 8px; max-height: 26rem; overflow: auto; }
+.texte-corpus .bloc-lucie-corps table { font-size: 11px; }
+.texte-corpus hr.ec-saut { border: 0; border-top: 2px dashed #9AA6B5; margin: 1.2em 0; overflow: visible; position: relative; }
+.texte-corpus hr.ec-saut::after { content: 'saut de page'; position: absolute; left: 50%; top: -.75em; transform: translateX(-50%);
+  background: #fff; padding: 0 .5em; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: #6B7A8C; }

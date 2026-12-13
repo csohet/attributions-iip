@@ -64,10 +64,14 @@ export function dateLongue(iso) {
 }
 
 /* LA RÉFÉRENCE SE PROPOSE : IIP/<année>-<rang dans l'année>. Elle reste modifiable dans l'écrit. */
-export function referenceProposee(dbx = db) {
-  const an = new Date().getFullYear();
-  const n = dbx.prepare(`SELECT COUNT(*) n FROM ecrit WHERE substr(cree_le, 1, 4) = ?`).get(String(an)).n + 1;
-  return `IIP/${an}-${String(n).padStart(3, '0')}`;
+/* LA RÉFÉRENCE SE DONNE, ELLE NE SE TAPE PAS : une suite par sorte d'écrit et par année — COUR/2026-001, NOTE/2026-001,
+   CIRC/2026-001, PROC/2026-001. Le numéro suit le plus haut déjà donné, retirés compris : une référence ne resert jamais. */
+export const PREFIXES = { courrier: 'COUR', note: 'NOTE', circulaire: 'CIRC', procedure: 'PROC' };
+export function referenceProposee(modele = 'courrier', dbx = db) {
+  const an = new Date().getFullYear(), pre = `${PREFIXES[modele] || 'IIP'}/${an}-`;
+  const max = dbx.prepare(`SELECT MAX(CAST(substr(json_extract(champs, '$.reference'), ?) AS INTEGER)) m FROM ecrit
+    WHERE json_extract(champs, '$.reference') LIKE ?`).get(pre.length + 1, `${pre}%`).m || 0;
+  return `${pre}${String(max + 1).padStart(3, '0')}`;
 }
 
 /* CE QUE CHAQUE MODÈLE PROPOSE À LA CRÉATION. Le signataire d'un courrier : la personne connectée. */
@@ -76,12 +80,13 @@ export function champsInitiaux(modele, user, dbx = db) {
   const moi = dbx.prepare('SELECT nom_complet FROM utilisateur WHERE id = ?').get(user?.id)?.nom_complet || '';
   const qualite = estDirection(user) ? (user.role === 'directeur_adjoint' ? 'Directrice adjointe' : 'Directeur')
     : user?.role === 'coordination' ? 'Coordination' : user?.role === 'conseiller_qualite' ? 'Conseillère qualité' : 'Secrétariat';
-  const base = { date: aujourdhui(), reference: referenceProposee(dbx), objet: '' };
+  const reference = referenceProposee(modele, dbx);
+  const base = { date: aujourdhui(), reference, objet: '' };
   if (modele === 'courrier') return { ...base, destinataire: '', lieu: id.ville || 'Bruxelles', appel: 'Madame, Monsieur,',
     salutation: 'Nous vous prions d’agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
     signataire: moi, qualite, signature: estDirection(user), cachet: false, mention_ia: false };
   if (modele === 'note') return { ...base, destinataire: '', de: [moi, qualite.toLowerCase()].filter(Boolean).join(', '), mention_ia: false };
-  if (modele === 'circulaire') return { ...base, numero: '', public: 'Tout le personnel', mention_ia: false };
+  if (modele === 'circulaire') return { ...base, numero: reference.split('/')[1], public: 'Tout le personnel', mention_ia: false };
   return { ...base, public: '', mention_ia: false };
 }
 export function contenuInitial(modele) {
@@ -94,6 +99,7 @@ const STYLES_ECRIT = `
 .cp-entete .lieu img{display:block;height:15mm;width:auto;margin:0 0 2mm auto;mix-blend-mode:multiply}
 .ec-fiche{width:100%;border-collapse:collapse;margin:0 0 6mm;font-size:9pt}
 .ec-fiche td{padding:1.6mm 2.5mm;border-bottom:.6pt solid #E4EFF8;vertical-align:top}
+.cp-corps hr.ec-saut{break-after:page;page-break-after:always;border:0;margin:0;height:0}
 .cp-corps table.ec-fiche tr:first-child td{background:none;color:inherit;font-size:9pt;letter-spacing:0;text-transform:none;border-bottom:.6pt solid #E4EFF8}
 .cp-corps table.ec-fiche tr td.c,.ec-fiche td.c{width:30mm;color:#5B7FA6;font-size:7.2pt;letter-spacing:.1em;text-transform:uppercase}
 .ec-dest{margin:0 0 7mm 95mm;font-size:9.8pt;line-height:1.45}
@@ -189,7 +195,7 @@ function dimensions(dataUrl) {
 
 export async function ecritEnWord(e, user) {
   const D = await import('docx');
-  const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, HeadingLevel, AlignmentType, WidthType, BorderStyle, ShadingType, Footer } = D;
+  const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, HeadingLevel, AlignmentType, WidthType, BorderStyle, ShadingType, Footer, PageBreak } = D;
   const c = JSON.parse(e.champs || '{}');
   const m = MODELES[e.modele] || MODELES.note;
   const titre = e.titre || c.objet || m.libelle;
@@ -273,7 +279,8 @@ export async function ecritEnWord(e, user) {
         const rows = k.querySelectorAll('tr').map(tr => new TableRow({ children: tr.childNodes.filter(x => /^t[dh]$/i.test(x.rawTagName || ''))
           .map(td => new TableCell({ children: corps(td).length ? corps(td) : [new Paragraph({ children: runs(td) })] })) }));
         if (rows.length) out.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows }), new Paragraph(''));
-      } else if (tag === 'hr') out.push(new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'D9E3EC' } } }));
+      } else if (tag === 'hr' && /ec-saut/.test(k.getAttribute?.('class') || '')) out.push(new Paragraph({ children: [new PageBreak()] }));
+      else if (tag === 'hr') out.push(new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'D9E3EC' } } }));
       else out.push(...corps(k, ctx));
     }
     return out;

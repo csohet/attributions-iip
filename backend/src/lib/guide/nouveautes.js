@@ -608,6 +608,7 @@ export const ajouts = {
         "Chacun voit ses écrits ; la direction voit tous ceux de l'école. Ce qui est sorti (PDF, Word, envoi, publication) se garde tel qu'il est parti ; « Retirer » ne l'efface pas.",
         "La signature et le cachet de la direction ne se posent que par la direction.",
         "« Dupliquer » repart d'un écrit existant avec une nouvelle référence et la date du jour.",
+        "« Données de Lucie » insère une pièce d’Éditions, la DUE d’une unité, une liste d’étudiants ou des chiffres clés, recalculés à chaque sortie. La référence (COUR/2026-001, NOTE/…, CIRC/…, PROC/…) est donnée par Lucie ; la liste retrouve un écrit par sa référence, son objet, son destinataire ou un mot du texte.",
         "« Pour qui, de qui, quoi » s’ouvre avant d’écrire : le destinataire se cherche dans Lucie, dans son carnet d’adresses (à la main, ou importé d’Outlook en CSV) ou parmi les publics ; on écrit ensuite directement sur la feuille. Un clic sur le destinataire ou l’objet rouvre la fenêtre.",
         "La palette « Éléments Campus » (sous les champs) pose un encadré, des chiffres clés, un tableau à bande ou des étapes numérotées : on la glisse dans le texte, ou un toucher la pose au curseur.",
       ],

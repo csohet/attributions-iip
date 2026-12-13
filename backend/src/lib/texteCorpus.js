@@ -34,10 +34,11 @@ const PERMIS = {
     'p', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'blockquote',
     'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup', 'mark', 'span', 'a',
     'ul', 'ol', 'li',
-    'table', 'thead', 'tbody', 'tr', 'th', 'td', 'colgroup', 'col',
+    'table', 'thead', 'tbody', 'tr', 'th', 'td', 'colgroup', 'col', 'div',
   ],
   allowedAttributes: {
     a: ['href', 'title'],
+    div: ['data-lucie'],
     td: ['colspan', 'rowspan', 'style'],
     th: ['colspan', 'rowspan', 'style'],
     col: ['style'],
@@ -55,7 +56,7 @@ const PERMIS = {
     },
   },
   // Les éléments Campus de Mes écrits : une liste fermée de classes, rien d'autre.
-  allowedClasses: { table: ['ec-chiffres'], ol: ['ec-etapes'] },
+  allowedClasses: { table: ['ec-chiffres'], ol: ['ec-etapes'], div: ['ec-lucie', 'ec-lucie-rendu'], hr: ['ec-saut'] },
   allowedSchemes: ['http', 'https', 'mailto'],
   transformTags: {
     // Un lien du corpus sort de Lucie : il s'ouvre ailleurs, sans donner la
