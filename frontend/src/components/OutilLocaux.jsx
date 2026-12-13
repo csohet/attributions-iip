@@ -89,6 +89,8 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const [erreur, setErreur] = useState(null);
   const [presents, setPresents] = useState(0.8);
   const [faceH, setFaceH] = useState('grille');
+  const [salleAgenda, setSalleAgenda] = useState(null);   // ouverte depuis un plan : l'agenda de cette salle
+  const versAgenda = salle => { setSalleAgenda(salle); setFaceH('agenda'); setEtape('horaire'); };
   const chargerLocaux = () => appel('locaux').then(setLoc);
   useEffect(() => {
     setH(null); setErreur(null);
@@ -129,12 +131,12 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {etape !== 'periode' && !erreur && (avecHoraire ? !h : !loc) && <p className="text-sm text-slate-500">Chargement…</p>}
       {!avecHoraire && loc && ['controler', 'placer', 'horaire', 'valider'].includes(etape) && <Encadre etat="neutre">
         Cette étape lit l’horaire d’Hyperplanning (qui occupe quelle salle, quand). Il n’est pas encore déposé : déposez son export à l’étape « La période ». Les locaux, les plans, les sections et les besoins des cours se règlent sans lui.</Encadre>}
-      {loc && etape === 'locaux' && <EtapeLocaux donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
+      {loc && etape === 'locaux' && <EtapeLocaux versAgenda={h ? versAgenda : null} donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
       {loc && etape === 'cours' && <EtapeCours h={h || { lignes: [] }} sansHoraire={!h} ues={ues} rs={rs} setRs={setRs} formations={formations} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
       {h && loc && etape === 'controler' && <EtapeControler defauts={defauts} presents={presents} setPresents={setPresents} donnees={donnees} simulationId={simulationId} allerA={setEtape} />}
       {h && loc && etape === 'placer' && <EtapePlacer h={h} loc={loc} bes={bes} effectifs={effectifs} presents={presents} defauts={defauts} ecriture={ecriture && !valide} valide={valide}
         poser={async l => { setErreur(null); try { majHoraire(await appel('horaire/changements', { method: 'POST', body: { changements: l } })); setEtape('valider'); } catch (e) { setErreur(e.message); } }} />}
-      {h && etape === 'horaire' && <HoraireCampus key={`h${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
+      {h && etape === 'horaire' && <HoraireCampus key={`h${simulationId || jeton}-${salleAgenda || ''}`} salle={salleAgenda} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face={faceH} onFace={setFaceH} />}
       {h && etape === 'valider' && <HoraireCampus key={`v${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face="changements" />}
@@ -198,7 +200,7 @@ function placeDuLocal(x) {
   return { bat: bat || 'Autres', niv: niv || '—' };
 }
 
-function EtapeLocaux({ donnees, loc, ecriture, appel, recharger, setErreur }) {
+function EtapeLocaux({ versAgenda, donnees, loc, ecriture, appel, recharger, setErreur }) {
   const [face, setFace] = useState('liste');   // la liste des locaux, ou les plans des bâtiments
   const [filtre, setFiltre] = useState(() => (loc.locaux.some(x => x.dans_horaire) ? 'horaire' : 'tous'));
   const [q, setQ] = useState('');
@@ -237,6 +239,7 @@ function EtapeLocaux({ donnees, loc, ecriture, appel, recharger, setErreur }) {
       <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
         <div className="segments flex-none" role="group" aria-label="Liste ou plans">
           <button type="button" aria-pressed={face === 'liste'} onClick={() => setFace('liste')}>La liste</button>
+          <button type="button" aria-pressed={face === 'plat'} onClick={() => setFace('plat')}>À plat : ce qui est libre</button>
           <button type="button" aria-pressed={face === 'plans'} onClick={() => setFace('plans')}>Les plans</button>
         </div>
         {face === 'liste' && <>
@@ -251,7 +254,7 @@ function EtapeLocaux({ donnees, loc, ecriture, appel, recharger, setErreur }) {
         {nouveau && <FenetreLocal types={loc.types} existants={loc.locaux.map(x => x.nom)} onFermer={() => setNouveau(false)}
           poser={async c => { await appel('locaux', { method: 'PUT', body: c }); await recharger(); setFiltre('tous'); setQ(c.nom); setNouveau(false); }} />}
       </div>
-      {face === 'plans' && <PlansCampus D={donnees} />}
+      {face !== 'liste' && <PlansCampus D={donnees} locaux={loc.locaux} onAgenda={versAgenda} vue={face} onVue={setFace} />}
       {face === 'liste' && <div className="carte">
         <EnteteCarte titre={<>{`Les locaux (${liste.length})`} <BulleAide titre="Comment lire">Une ligne par local, au nom qu’Hyperplanning lui donne, avec ce que Lucie sait déjà (Organisation → Locaux : places, type, équipements). Une case vide ici est vide dans Lucie aussi : la remplir une fois suffit. Un local sans places ne reçoit personne dans la proposition. Chaque case s’enregistre en la quittant.</BulleAide></>} />
         <Tableau className="!border-0 !rounded-none" dense>

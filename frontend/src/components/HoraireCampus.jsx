@@ -9,6 +9,7 @@
  * Dans Lucie (`simulationId`) : direction et secrétariat. Par le lien (`jeton`, `code`) : lecture pour la HELB, écriture pour l'ASBL
  * — le nom donné une fois signe chaque geste. Serveur : `routes/simulateurSalles.js`, `lib/horaireCampus.js`.
  */
+import { codeLocal } from '../lib/plansCampus';
 import { useEffect, useMemo, useState } from 'react';
 import { IconChevronLeft, IconChevronRight, IconPlus, IconFileSpreadsheet, IconLock, IconLockOpen, IconCalendarEvent } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
@@ -41,7 +42,7 @@ function conflitsDe(lignes, w) {
   return { salle, formation };
 }
 
-export default function HoraireCampus({ simulationId, jeton, code, donnees, onDonnees, face: faceFixe = null, onFace = null, horaire = null, onHoraire = null }) {
+export default function HoraireCampus({ simulationId, jeton, code, donnees, onDonnees, face: faceFixe = null, onFace = null, horaire = null, onHoraire = null, salle = null }) {
   const publicLien = !simulationId;
   // Dans l'outil « Locaux du campus », l'horaire est chargé par l'outil (`horaire`) et chaque geste le lui rend (`onHoraire`).
   const [h, setH] = useState(horaire);
@@ -145,7 +146,7 @@ export default function HoraireCampus({ simulationId, jeton, code, donnees, onDo
 
       {face === 'grille' && <Grille h={h} w={w} enConflit={enConflit} trop={trop} ecriture={ecriture} ouvrir={ouvrir}
         reserver={(sal, j, b) => setEdition({ ponctuelle: true, init: { sal, j, debut: hm(PLAGES[b][0]), fin: hm(PLAGES[b][1]), ws: [w] } })} />}
-      {face === 'agenda' && <Agenda h={h} w={w} enConflit={enConflit} trop={trop} ecriture={ecriture} ouvrir={ouvrir} conflits={conflits} />}
+      {face === 'agenda' && <Agenda salle={salle} h={h} w={w} enConflit={enConflit} trop={trop} ecriture={ecriture} ouvrir={ouvrir} conflits={conflits} />}
       {face === 'changements' && <Changements h={h} actifs={actifs} ecriture={ecriture} retirer={retirer} valider={valider} rouvrir={rouvrir} occupe={occupe} />}
 
       {face !== 'changements' && (conflits.salle.length > 0 || conflits.formation.length > 0) && (
@@ -254,10 +255,11 @@ function Grille({ h, w, enConflit, trop, ecriture, ouvrir, reserver }) {
 }
 
 /* ─── 2. L'agenda d'une salle ou d'une formation ─── */
-function Agenda({ h, w, enConflit, trop, ecriture, ouvrir }) {
+function Agenda({ salle = null, h, w, enConflit, trop, ecriture, ouvrir }) {
   const [lecture, setLecture] = useState('salle');
   const formations = useMemo(() => [...new Set(h.lignes.map(l => l.dip).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')), [h]);
-  const [choix, setChoix] = useState({ salle: h.salles[0]?.nom || '', formation: formations[0] || '' });
+  // Ouvert depuis le plan d'un local : sa salle d'abord (même code, quelle que soit l'écriture du nom).
+  const [choix, setChoix] = useState(() => ({ salle: (salle && h.salles.find(s => codeLocal(s.nom) && codeLocal(s.nom) === codeLocal(salle))?.nom) || h.salles[0]?.nom || '', formation: formations[0] || '' }));
   const [glisse, setGlisse] = useState(null);   // { ligne, decalage (minutes) }
   const val = choix[lecture];
   const semaine = h.lignes.filter(l => l.ws.includes(w) && (lecture === 'salle' ? l.sal.includes(val) : l.dip === val));

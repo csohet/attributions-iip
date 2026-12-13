@@ -5,14 +5,17 @@
 // Un local : [code, usage, m², type, x, y, largeur, hauteur, places (auditoires et classes), porte [côté b|h|g|d, position 0..1]].
 // Les autres étages se dessinent de la même façon, au fur et à mesure.
 
-export const TYPES_LOCAL = { salle: 'Classe', aud: 'Auditoire', bur: 'Bureau', arch: 'Archives, réserve', labo: 'Salle informatique' };
-export const COULEUR_TYPE = { salle: 'var(--cp-ciel)', aud: 'var(--cp-marine)', bur: '#D3DBE6', arch: '#EADFCB', labo: 'var(--cp-bleu)' };
+import { ETAGES_RELEVES } from './plansEtages.js';
+
+export const TYPES_LOCAL = { salle: 'Classe', aud: 'Auditoire', bur: 'Bureau', arch: 'Archives, réserve', labo: 'Labo, informatique', autre: 'Autre (technique, circulation…)' };
+export const COULEUR_TYPE = { salle: 'var(--cp-ciel)', aud: 'var(--cp-marine)', bur: '#D3DBE6', arch: '#EADFCB', labo: 'var(--cp-bleu)', autre: '#ECEFF3' };
 export const TYPE_FONCE = { salle: 1, aud: 1, labo: 1 };
 
 export const PLANS = {
   R: {
     nom: 'Bâtiment R', niveaux: [1, 2, 3, 4, 5],
     etages: {
+      ...(ETAGES_RELEVES.R || {}),
       1: {
         vue: '70 120 570 690', contour: [97, 145, 511, 635],
         coeur: [
@@ -40,8 +43,9 @@ export const PLANS = {
       },
     },
   },
-  P: { nom: 'Bâtiment P', niveaux: [1, 2, 3, 4, 5, 6, 7], etages: {} },
-  Tc: { nom: 'Bâtiment Tc (Wybran)', niveaux: [1], etages: {} },
+  P: { nom: 'Bâtiment P', niveaux: [1, 2, 3, 4, 5, 6, 7], etages: { ...(ETAGES_RELEVES.P || {}) } },
+  Tc: { nom: 'Bâtiment Tc (Wybran)', niveaux: [1], etages: { ...(ETAGES_RELEVES.Tc || {}) } },
+  Nile: { nom: 'Auditoire J. Nile', niveaux: [3], etages: { ...(ETAGES_RELEVES.Nile || {}) } },
 };
 
 /** Le code d'un local, quelle que soit son écriture : « R.3.110 », « R3.110 Classe », « r 3.110 » → « R3.110 ». */
