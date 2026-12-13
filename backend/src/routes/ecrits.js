@@ -7,6 +7,8 @@ const express_json_large = express.json({ limit: '15mb' });
 import db from '../db/index.js';
 import { authRequired } from '../middleware/auth.js';
 import { assainir } from '../lib/texteCorpus.js';
+import { calculerBloc, remplirBlocs } from '../lib/blocsLucie.js';
+import { identiteEtablissement } from './config.js';
 import { MODELES, migrerEcrits, peutEcrire, estDirection, champsInitiaux, contenuInitial, composerEcrit, noterSortie, ecritEnWord } from '../lib/ecrits.js';
 
 migrerEcrits(db);
@@ -156,12 +158,17 @@ r.post('/carnet/outlook', express_json_large, (req, res) => {
   res.json({ nouveaux: nouveaux.length, doublons, apercu: nouveaux.slice(0, 5), ecrit: !!req.body?.ecrire });
 });
 
+/* TOUT ÉCRIT RESTE DANS LUCIE ET SE RETROUVE : par sa référence, son objet, son destinataire, son auteur ou un mot du texte. */
 r.get('/', (req, res) => {
   const tous = estDirection(req.user);
+  const mot = String(req.query.q || '').trim().replace(/[%_]/g, '');
+  const q = mot.length >= 2 ? `%${mot}%` : null;
   const l = db.prepare(`SELECT e.id, e.modele, e.titre, e.champs, e.statut, e.corpus_cle, e.auteur_id, e.auteur_nom, e.cree_le, e.modifie_le,
       (SELECT COUNT(*) FROM ecrit_sortie s WHERE s.ecrit_id = e.id) sorties,
       (SELECT MAX(le) FROM ecrit_sortie s WHERE s.ecrit_id = e.id) derniere_sortie
-    FROM ecrit e WHERE e.retire_le IS NULL ${tous ? '' : 'AND e.auteur_id = ?'} ORDER BY e.modifie_le DESC LIMIT 500`).all(...(tous ? [] : [req.user.id]));
+    FROM ecrit e WHERE e.retire_le IS NULL ${tous ? '' : 'AND e.auteur_id = ?'}
+      ${q ? `AND (e.titre LIKE ? OR e.champs LIKE ? OR e.contenu LIKE ? OR e.auteur_nom LIKE ?)` : ''}
+    ORDER BY e.modifie_le DESC LIMIT 2000`).all(...(tous ? [] : [req.user.id]), ...(q ? [q, q, q, q] : []));
   res.json(l.map(x => { const c = JSON.parse(x.champs || '{}'); delete x.champs;
     return { ...x, destinataire: c.destinataire || c.public || '', reference: c.reference || '', mien: x.auteur_id === req.user.id }; }));
 });
@@ -190,7 +197,9 @@ r.get('/:id', (req, res) => {
   const e = ecritDe(req);
   if (!e) return res.status(404).json({ error: 'Écrit introuvable.' });
   const sorties = db.prepare('SELECT id, sortie, reference, par_nom, le FROM ecrit_sortie WHERE ecrit_id = ? ORDER BY id DESC').all(e.id);
-  res.json({ ...e, champs: JSON.parse(e.champs || '{}'), sorties, direction: estDirection(req.user) });
+  const id = identiteEtablissement();
+  res.json({ ...e, champs: JSON.parse(e.champs || '{}'), sorties, direction: estDirection(req.user),
+    pied: [id.nom || 'Institut Ilya Prigogine', String(id.adresse || '').replace(/\n/g, ', ')].filter(Boolean).join(' · ') });
 });
 
 /* L'ENREGISTREMENT AU CLIC : titre, champs, texte. Le texte passe la même liste fermée que la Documentation. */
@@ -201,7 +210,7 @@ r.put('/:id', (req, res) => {
   let champs = JSON.parse(e.champs || '{}');
   if (req.body?.champs && typeof req.body.champs === 'object') {
     for (const [k, v] of Object.entries(req.body.champs)) {
-      if (!/^[a-z_]{1,30}$/.test(k)) continue;
+      if (!/^[a-z_]{1,30}$/.test(k) || k === 'reference' || k === 'numero') continue;   // la référence se donne, elle ne se change pas
       champs[k] = typeof v === 'boolean' ? v : String(v ?? '').slice(0, 4000);
     }
   }
@@ -213,18 +222,31 @@ r.put('/:id', (req, res) => {
   res.json({ ok: true, modifie_le: db.prepare('SELECT modifie_le FROM ecrit WHERE id = ?').get(e.id).modifie_le });
 });
 
+/* UN BLOC DE DONNÉES DE LUCIE, calculé pour l'écran (la feuille montre ce que la sortie portera). */
+r.post('/bloc', async (req, res) => {
+  const b = req.body?.bloc;
+  if (!b || typeof b !== 'object') return res.status(400).json({ error: 'Bloc manquant.' });
+  res.json({ html: await calculerBloc(req.user, b) });
+});
+
+/* À CHAQUE SORTIE, les blocs de Lucie se recalculent : l'écrit porte les données du jour. */
+const avecDonnees = async (e, user) => ({ ...e, contenu: await remplirBlocs(e.contenu, user) });
+
 /* Le document composé. `sortie` (pdf, imprime, envoi, publie) garde la trace de ce qui part ; l'aperçu n'en laisse pas. */
-r.post('/:id/document', (req, res) => {
-  const e = ecritDe(req);
-  if (!e) return res.status(404).json({ error: 'Écrit introuvable.' });
+
+r.post('/:id/document', async (req, res) => {
+  const e0 = ecritDe(req);
+  if (!e0) return res.status(404).json({ error: 'Écrit introuvable.' });
+  const e = await avecDonnees(e0, req.user);
   const d = composerEcrit(e, req.user);
   if (req.body?.sortie) noterSortie(e, String(req.body.sortie), d.html, req.user);
   res.json(d);
 });
 
 r.get('/:id/word', async (req, res) => {
-  const e = ecritDe(req);
-  if (!e) return res.status(404).json({ error: 'Écrit introuvable.' });
+  const e0 = ecritDe(req);
+  if (!e0) return res.status(404).json({ error: 'Écrit introuvable.' });
+  const e = await avecDonnees(e0, req.user);
   try {
     const buf = await ecritEnWord(e, req.user);
     noterSortie(e, 'docx', composerEcrit(e, req.user).html, req.user);

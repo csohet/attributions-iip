@@ -5,9 +5,9 @@
    par le serveur, au modèle Campus). Les sorties sont au bandeau : aperçu, PDF, Word, envoyer, publier. Le correcteur est celui
    du navigateur, en français (main.jsx) ; la grammaire viendra de LanguageTool installé sur le serveur. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconAdjustmentsHorizontal, IconEye, IconFileTypePdf, IconFileTypeDocx, IconSend, IconBooks, IconTrash, IconCopy, IconPlus,
+import { IconDatabase, IconAdjustmentsHorizontal, IconEye, IconFileTypePdf, IconFileTypeDocx, IconSend, IconBooks, IconTrash, IconCopy, IconPlus,
   IconMail, IconNote, IconSpeakerphone, IconListNumbers } from '@tabler/icons-react';
-import { authHeaders, getUser } from '../lib/api.js';
+import { authHeaders, getUser, getAnnee } from '../lib/api.js';
 import { Fenetre, OutilFenetre, Tableau, Th, Td, Tr, PastilleEtat, PageHeader } from './ui.jsx';
 import EditeurTexte from './EditeurTexte.jsx';
 import { Toolbar } from '../pages/Editeur.jsx';
@@ -38,6 +38,7 @@ const ELEMENTS = [
     html: '<table><tbody><tr><th><p>Colonne 1</p></th><th><p>Colonne 2</p></th><th><p>Colonne 3</p></th></tr><tr><td><p></p></td><td><p></p></td><td><p></p></td></tr><tr><td><p></p></td><td><p></p></td><td><p></p></td></tr></tbody></table><p></p>' },
   { cle: 'etapes', libelle: 'Étapes numérotées', quoi: 'Une procédure, qui fait quoi',
     html: '<ol class="ec-etapes"><li><p><strong>Première étape</strong> — ce qu’on fait, qui le fait.</p></li><li><p><strong>Deuxième étape</strong> — …</p></li><li><p><strong>Troisième étape</strong> — …</p></li></ol><p></p>' },
+  { cle: 'saut', libelle: 'Saut de page', quoi: 'La suite commence sur une nouvelle page', html: '<hr class="ec-saut"><p></p>' },
 ];
 
 const NATURE_DOC = { note: 'note', circulaire: 'circulaire', procedure: 'procedure' };
@@ -55,15 +56,17 @@ export default function MesEcrits({ nouveau = 0 }) {
   const [liste, setListe] = useState(null);
   const [filtre, setFiltre] = useState('tous');
   const [q, setQ] = useState('');
+  const [modeleVu, setModeleVu] = useState('');
   const [choix, setChoix] = useState(false);
   const [ouvert, setOuvert] = useState(null);
   const [erreur, setErreur] = useState(null);
-  const charger = useCallback(() => json('/api/ecrits').then(setListe).catch(e => setErreur(e.message)), []);
-  useEffect(() => { charger(); }, [charger]);
+  /* La recherche passe par le serveur : elle lit aussi le texte de chaque écrit. */
+  const charger = useCallback(() => json(`/api/ecrits${q.trim().length >= 2 ? `?q=${encodeURIComponent(q.trim())}` : ''}`).then(setListe).catch(e => setErreur(e.message)), [q]);
+  useEffect(() => { const t = setTimeout(charger, 250); return () => clearTimeout(t); }, [charger]);
   useEffect(() => { if (nouveau) setChoix(true); }, [nouveau]);
 
   const vus = useMemo(() => (liste || []).filter(e => (filtre === 'tous' || (filtre === 'brouillons' ? e.statut === 'brouillon' : e.statut !== 'brouillon'))
-    && (!q.trim() || `${e.titre} ${e.destinataire} ${e.reference}`.toLowerCase().includes(q.trim().toLowerCase()))), [liste, filtre, q]);
+    && (!modeleVu || e.modele === modeleVu)), [liste, filtre, modeleVu]);
 
   async function creer(modele, depuis = null) {
     try { const j = await json('/api/ecrits', { method: 'POST', body: JSON.stringify({ modele, depuis }) }); setChoix(false); await charger(); setOuvert({ id: j.id, regler: true }); }
@@ -74,7 +77,10 @@ export default function MesEcrits({ nouveau = 0 }) {
     <div className="space-y-3">
       <PageHeader titre="Mes écrits" sous="Courriers, notes, circulaires et procédures, rédigés dans Lucie au modèle de l’Institut" />
       <div className="flex flex-nowrap items-center gap-2">
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un écrit…" className="controle w-64" data-reponses="non" />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Référence, objet, destinataire, un mot du texte…" className="controle w-80" data-reponses="non" />
+        <select className="controle" value={modeleVu} onChange={e => setModeleVu(e.target.value)}>
+          <option value="">Tous les modèles</option>{MODELES.map(m => <option key={m.cle} value={m.cle}>{m.libelle}</option>)}
+        </select>
         <div className="segments">
           {[['tous', 'Tous'], ['brouillons', 'Brouillons'], ['sortis', 'Sortis']].map(([k, l]) => (
             <button key={k} type="button" onClick={() => setFiltre(k)}
@@ -126,11 +132,11 @@ export default function MesEcrits({ nouveau = 0 }) {
 }
 
 const CHAMPS = {
-  courrier: [['objet', 'Objet'], ['lieu', 'Lieu'], ['date', 'Date', 'date'], ['reference', 'Référence'],
+  courrier: [['objet', 'Objet'], ['lieu', 'Lieu'], ['date', 'Date', 'date'], ['reference', 'Référence', 'lecture'],
     ['appel', 'Formule d’appel'], ['salutation', 'Formule de salutation', 3], ['signataire', 'Signataire'], ['qualite', 'Qualité']],
-  note: [['objet', 'Objet'], ['de', 'De'], ['date', 'Date', 'date'], ['reference', 'Référence']],
-  circulaire: [['objet', 'Titre'], ['numero', 'Numéro'], ['date', 'Date', 'date'], ['reference', 'Référence']],
-  procedure: [['objet', 'Titre'], ['date', 'Date', 'date'], ['reference', 'Référence']],
+  note: [['objet', 'Objet'], ['de', 'De'], ['date', 'Date', 'date'], ['reference', 'Référence', 'lecture']],
+  circulaire: [['objet', 'Titre'], ['numero', 'Numéro', 'lecture'], ['date', 'Date', 'date'], ['reference', 'Référence', 'lecture']],
+  procedure: [['objet', 'Titre'], ['date', 'Date', 'date'], ['reference', 'Référence', 'lecture']],
 };
 /* Le champ « pour qui » de chaque modèle : un destinataire (courrier, note), un public (circulaire, procédure). */
 const POUR_QUI = { courrier: ['destinataire', 'Destinataire et adresse'], note: ['destinataire', 'Destinataire'], circulaire: ['public', 'Public visé'], procedure: ['public', 'Pour qui'] };
@@ -235,6 +241,89 @@ function ChoixDestinataire({ modele, valeur, onChoisir }) {
   );
 }
 
+/* ── INSÉRER DEPUIS LUCIE : une pièce d'Éditions, une unité, une liste d'étudiants, des chiffres clés. Le bloc posé ne garde que
+   la question ; ses données se recalculent à chaque sortie, avec les droits de celui qui compose. ───────────────────────────── */
+const COLONNES_LISTE = [['nom', 'Nom et prénom'], ['matricule', 'Matricule'], ['section', 'Section'], ['email', 'Adresse d’école'], ['ue', 'Unités']];
+function InsererLucie({ onInserer, onFermer }) {
+  const annee = getAnnee();
+  const [sorte, setSorte] = useState('rapport');
+  const [catalogue, setCatalogue] = useState([]);
+  const [ues, setUes] = useState([]);
+  const [sections, setSections] = useState([]);
+  const [rap, setRap] = useState('');
+  const [qr, setQr] = useState('');
+  const [section, setSection] = useState('');
+  const [session, setSession] = useState(1);
+  const [ue, setUe] = useState('');
+  const [cols, setCols] = useState(['nom', 'matricule']);
+  useEffect(() => {
+    json('/api/rapports/catalogue').then(j => setCatalogue(j.rapports || [])).catch(() => {});
+    json('/api/due').then(j => { setUes(j.ues || []); setSections(j.sections || []); }).catch(() => {});
+  }, []);
+  const def = catalogue.find(r => r.id === rap);
+  const rapports = catalogue.filter(r => !qr.trim() || `${r.libelle} ${r.aide || ''}`.toLowerCase().includes(qr.trim().toLowerCase()));
+  const parDomaine = rapports.reduce((m, r) => ((m[r.domaine || 'autres'] ||= []).push(r), m), {});
+  const nomUE = n => { const u = ues.find(x => String(x.ue_num) === String(n)); return u ? `UE ${u.ue_num} — ${u.ue_nom}` : `UE ${n}`; };
+  const bloc = sorte === 'rapport' ? (def && { type: 'rapport', id: def.id, libelle: def.libelle + (section ? ` · ${section}` : ''), annee,
+      params: { ...(def.params?.includes('section') && section ? { section } : {}), ...(def.params?.includes('session') ? { session } : {}) } })
+    : sorte === 'due' ? (ue && { type: 'due', ue: Number(ue), libelle: `DUE de l’${nomUE(ue)}`, annee })
+    : sorte === 'liste' ? ((ue || section) && { type: 'liste', ue: ue ? Number(ue) : null, section: ue ? null : section, colonnes: cols, annee,
+        libelle: ue ? `inscrits de l’${nomUE(ue)}` : `étudiants de ${section}` })
+    : { type: 'chiffres', section: section || null, annee, libelle: `chiffres clés ${section || 'de l’école'}` };
+  const Choix = ({ v, l }) => <button type="button" onClick={() => setSorte(v)} className={`px-3 py-1.5 text-sm ${sorte === v ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{l}</button>;
+  const selSection = tous => (
+    <label className="block"><span className="text-second text-slate-500">Section</span>
+      <select className="controle w-full" value={section} onChange={e => setSection(e.target.value)}>
+        <option value="">{tous}</option>{sections.map(x => <option key={x} value={x}>{x}</option>)}
+      </select></label>);
+  const selUE = vide => (
+    <label className="block"><span className="text-second text-slate-500">Unité</span>
+      <select className="controle w-full" value={ue} onChange={e => setUe(e.target.value)}>
+        <option value="">{vide}</option>{ues.map(u => <option key={u.ue_num} value={u.ue_num}>UE {u.ue_num} — {u.ue_nom}{u.section ? ` (${u.section})` : ''}</option>)}
+      </select></label>);
+  return (
+    <Fenetre titre="Insérer des données de Lucie" sous={`Année ${annee} · recalculées à chaque sortie (PDF, Word, envoi)`} large="grande" onFermer={onFermer}
+      pied={<div className="flex items-center gap-3 w-full">
+        <span className="text-second text-slate-500 flex-1 min-w-0">{bloc ? `À insérer : ${bloc.libelle}` : 'Choisissez ce qu’il faut insérer.'}</span>
+        <button type="button" className="bouton bouton-fort" disabled={!bloc} onClick={() => onInserer(bloc)}>Insérer dans le texte</button></div>}>
+      <div className="space-y-3">
+        <div className="segments"><Choix v="rapport" l="Une pièce d’Éditions" /><Choix v="due" l="Une unité (DUE)" /><Choix v="liste" l="Une liste d’étudiants" /><Choix v="chiffres" l="Chiffres clés" /></div>
+        {sorte === 'rapport' && <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <input className="controle w-full mb-2" placeholder="Chercher une pièce…" value={qr} onChange={e => setQr(e.target.value)} data-reponses="non" />
+            <div className="max-h-[50vh] overflow-auto rounded-champ border border-slate-200">
+              {Object.entries(parDomaine).map(([d, l]) => <div key={d}>
+                <div className="intertitre px-2 pt-2">{d}</div>
+                {l.map(r => <div key={r.id} onClick={() => setRap(r.id)} className={`px-2 py-1.5 cursor-pointer text-sm border-b border-slate-100 ${rap === r.id ? 'bg-iip-blue text-white' : 'hover:bg-slate-50 text-iip-blue'}`}>{r.libelle}</div>)}
+              </div>)}
+              {!catalogue.length && <p className="text-second text-slate-500 p-2 m-0">Chargement du catalogue…</p>}
+            </div>
+          </div>
+          <div className="space-y-2">
+            {def ? <>
+              <div className="text-sm font-semibold text-iip-blue">{def.libelle}</div>
+              {def.aide && <p className="text-second text-slate-500 m-0">{def.aide}</p>}
+              {def.params?.includes('section') && selSection('Toute l’école')}
+              {def.params?.includes('session') && <div className="segments">{[1, 2].map(n => <button key={n} type="button" onClick={() => setSession(n)} className={`px-3 py-1 text-sm ${session === n ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>Session {n}</button>)}</div>}
+              <p className="text-mention text-slate-400 m-0">Les tableaux de la pièce entrent dans le texte ; son en-tête et son pied restent ceux de l’écrit.</p>
+            </> : <p className="text-second text-slate-500 m-0">Choisissez une pièce dans la liste.</p>}
+          </div>
+        </div>}
+        {sorte === 'due' && selUE('Choisir une unité')}
+        {sorte === 'liste' && <div className="space-y-2">
+          {selUE('— ou toute une section —')}
+          {!ue && selSection('Choisir une section')}
+          <div className="flex flex-wrap gap-3">{COLONNES_LISTE.map(([k, l]) => (
+            <label key={k} className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={cols.includes(k)}
+              onChange={e => setCols(c => (e.target.checked ? [...c, k] : c.filter(x => x !== k)))} />{l}</label>))}</div>
+        </div>}
+        {sorte === 'chiffres' && <div className="space-y-2">{selSection('Toute l’école')}
+          <p className="text-second text-slate-500 m-0">Inscrits, primo-inscrits, part de femmes et âge moyen, dans le dessin « Chiffres clés ».</p></div>}
+      </div>
+    </Fenetre>
+  );
+}
+
 /* ── LA FENÊTRE « POUR QUI, DE QUI, QUOI » : avant d'écrire, et à tout moment par le bandeau ──────────────────── */
 function ReglagesEcrit({ modele, champs, modifier, direction, onFermer, premiere }) {
   const [cle, lib] = POUR_QUI[modele];
@@ -260,7 +349,8 @@ function ReglagesEcrit({ modele, champs, modifier, direction, onFermer, premiere
           {CHAMPS[modele].map(([k, l, t]) => (
             <label key={k} className="block">
               <span className="text-second text-slate-500">{l}</span>
-              {t === 'date' ? <input type="date" className="controle w-full" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} />
+              {t === 'lecture' ? <div className="controle w-full flex items-center bg-slate-50 text-slate-700">{champs[k] || '—'}<span className="ml-auto text-mention text-slate-400">donnée par Lucie</span></div>
+                : t === 'date' ? <input type="date" className="controle w-full" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} />
                 : typeof t === 'number' ? <textarea rows={t} className="controle w-full !h-auto py-1.5" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} data-reponses={`ecrit.${k}`} />
                 : <input className="controle w-full" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} />}
             </label>))}
@@ -290,7 +380,10 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
   const [erreur, setErreur] = useState(null);
   const sale = useRef(false);
   const editeur = useRef(null);
-  const [ed, setEd] = useState(null);   // l'éditeur, pour la barre de mise en forme posée en haut de la fenêtre
+  const [ed, setEd] = useState(null);
+  const [inserer, setInserer] = useState(false);
+  const [pages, setPages] = useState(1);
+  const feuille = useRef(null);   // l'éditeur, pour la barre de mise en forme posée en haut de la fenêtre
 
   const composer = useCallback(sortie => json(`/api/ecrits/${id}/document`, { method: 'POST', body: JSON.stringify({ sortie: sortie || null }) }), [id]);
   useEffect(() => {
@@ -307,6 +400,17 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
     } catch (err) { sale.current = true; setEtat(''); setErreur(err.message); }
   }, [id, champs, contenu]);
   useEnregistrementAuto(trace, { pret: !!e, enregistrer, delai: 1200 });
+  /* Combien de pages : la hauteur du contenu de la feuille, comptée en A4 (297 mm, bande du pied comprise). */
+  useEffect(() => {
+    const f = feuille.current; if (!f) return undefined;
+    const mm = 96 / 25.4;
+    const compter = () => {
+      const bas = [...f.children].filter(c => !c.hasAttribute('aria-hidden')).reduce((m, c) => Math.max(m, c.offsetTop + c.offsetHeight), 0);
+      setPages(Math.max(1, Math.ceil((bas + 30 * mm) / (297 * mm))));
+    };
+    const ro = new ResizeObserver(compter); [...f.children].forEach(c => ro.observe(c)); compter();
+    return () => ro.disconnect();
+  }, [e, pages]);
 
   async function avant() { if (sale.current) await enregistrer(); }
   async function pdf() {
@@ -392,6 +496,7 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
           <div className="flex flex-nowrap items-start border-b border-slate-200 bg-white">
             <div className="flex-1 min-w-0 barre-ecrit">{ed && <Toolbar editor={ed} sobre />}</div>
             <div className="flex flex-nowrap items-center gap-1.5 px-3 py-1 border-l border-slate-200 flex-none">
+              <button type="button" onClick={() => setInserer(true)} className="flex-none bouton !h-8 inline-flex items-center gap-1 mr-1" title="Une pièce d’Éditions, une unité, une liste d’étudiants, des chiffres clés"><IconDatabase size={15} /> Données de Lucie</button>
               <span className="text-second text-slate-500">Campus :</span>
               {ELEMENTS.map(el => (
                 <button key={el.cle} type="button" draggable
@@ -401,8 +506,17 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
                   title={`${el.quoi} — glisser dans le texte ou toucher pour l’insérer`}>{el.libelle}</button>))}
             </div>
           </div>
-          <div className="flex-1 min-h-0 overflow-auto bg-slate-100 py-6 px-3">
-            <div className="feuille-ecrit mx-auto bg-white shadow-pose" style={{ width: 'min(210mm, 100%)', minHeight: '297mm', padding: '16mm 18mm', color: '#1E2D3D' }}>
+          <div className="flex-1 min-h-0 overflow-auto py-8 px-3" style={{ background: '#C3CCD8' }}>
+            <div ref={feuille} className="feuille-ecrit relative mx-auto bg-white" style={{ width: 'min(210mm, 100%)', minHeight: `${pages * 297}mm`, padding: '16mm 18mm 30mm', color: '#1E2D3D',
+              boxShadow: '0 1px 3px rgba(15,23,42,.25), 0 12px 32px rgba(15,23,42,.22)' }}>
+              {/* LES PAGES SE VOIENT : le pied de chaque page et l'endroit où elle se coupe (repère ; la coupe exacte est celle du PDF). */}
+              {Array.from({ length: pages }, (_, k) => (
+                <div key={k} aria-hidden className="pointer-events-none absolute inset-x-0" style={{ top: `${(k + 1) * 297}mm`, height: 0, zIndex: 6 }}>
+                  <div className="absolute text-[8px] text-slate-500 flex justify-between gap-4" style={{ left: '18mm', right: '18mm', top: '-14mm', borderTop: '0.3mm solid #C9A84C', paddingTop: '1.5mm' }}>
+                    <span className="truncate bg-white/90 px-1 -mx-1">{e.pied}</span><span className="flex-none bg-white/90 px-1">Page {k + 1} / {pages}</span></div>
+                  {k < pages - 1 && <div className="absolute inset-x-[-12px] flex items-center justify-center" style={{ top: '-2.5mm', height: '5mm', background: 'rgba(195,204,216,.88)' }}>
+                    <span className="text-[9px] uppercase tracking-widest text-slate-600">Saut de page · page {k + 2}</span></div>}
+                </div>))}
               <div className="flex items-center justify-between mb-8">
                 {ident.logo ? <img src={ident.logo} alt="" style={{ height: '15mm' }} /> : <span />}
                 <div className="text-right text-[9px] font-bold uppercase leading-relaxed" style={{ letterSpacing: '1.6px', color: '#5B6B82' }}>Communauté française de Belgique<br />Enseignement pour adultes</div>
@@ -442,6 +556,7 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
           </div>
         </div>
       )}
+      {inserer && <InsererLucie onFermer={() => setInserer(false)} onInserer={b => { ed?.chain().focus().insertContent({ type: 'blocLucie', attrs: { bloc: JSON.stringify(b) } }).run(); setInserer(false); }} />}
       {reglages && e && <ReglagesEcrit modele={m} champs={champs} modifier={modifier} direction={direction} premiere={premiere}
         onFermer={() => { setReglages(false); setPremiere(false); }} />}
       {envoi && (
