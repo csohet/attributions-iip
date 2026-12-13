@@ -166,6 +166,8 @@ export function lienReponse(e, eff) {
   const corps = `Courrier du ${jma} — ${eff.signataire}${eff.qualite ? `, ${eff.qualite}` : ''}\n\n`;
   return `mailto:${eff.repondre_a}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
 }
+/* LE QR DE RÉPONSE : 2 cm de côté au plus — assez pour un téléphone, sans manger la page. */
+export const QR_MAX_MM = 20;
 export function qrSvg(texte) {
   const q = QRCode.create(texte, { errorCorrectionLevel: 'L' });
   const n = q.modules.size, d = q.modules.data, m = 2;
@@ -300,7 +302,8 @@ export function composerEcrit(e, user) {
     /* LE QR DANS LA COLONNE DU LOGO : il couvre « Ilya Prigogine », du I au e final, et « Répondre » porte le même filet que
        « La Direction ». Les mesures suivent les proportions du logo en place (15 mm de haut). */
     const { decalage, largeur } = colonneLogo(logo);
-    const qr = `<div class="ec-qr" style="margin-left:${decalage}mm;width:${largeur}mm"><img src="${qrDataUrl(lienReponse(e, eff))}" alt="QR de réponse" style="width:${largeur}mm;height:${largeur}mm"><span class="rep">Répondre</span></div>`;
+    const cote = Math.min(largeur, QR_MAX_MM);   // un QR ne dépasse jamais 2 cm, quel que soit le logo
+    const qr = `<div class="ec-qr" style="margin-left:${decalage}mm;width:${largeur}mm"><img src="${qrDataUrl(lienReponse(e, eff))}" alt="QR de réponse" style="width:${cote}mm;height:${cote}mm"><span class="rep">Répondre</span></div>`;
     avant = `<div class="ec-tete-dest">${qr}${c.destinataire ? `<div class="ec-dest">${lignes(c.destinataire)}</div>` : ''}</div>`
       + `
 <div class="ec-date">${esc(c.lieu || '')}${c.lieu && c.date ? ', le ' : ''}${esc(dateLongue(c.date))}</div>
