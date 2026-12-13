@@ -1658,7 +1658,9 @@ export function MenuPoints({ items = [], titre = 'Plus d’actions', libelle = n
     if (pos) { setPos(null); return; }
     const r = ref.current.getBoundingClientRect();
     const bas = window.innerHeight - r.bottom > 260;
-    setPos({ right: Math.max(8, window.innerWidth - r.right), top: bas ? r.bottom + 4 : null, bottom: bas ? null : window.innerHeight - r.top + 4 });
+    // Le menu s'ouvre du côté où il tient : aligné à gauche du bouton s'il y a la place à droite, sinon à sa droite — jamais hors de l'écran.
+    const place = window.innerWidth - r.left - 8 >= Math.min(320, window.innerWidth - 16);
+    setPos({ left: place ? Math.max(8, r.left) : null, right: place ? null : Math.max(8, window.innerWidth - r.right), top: bas ? r.bottom + 4 : null, bottom: bas ? null : window.innerHeight - r.top + 4 });
   };
   const normaux = visibles.filter(i => !i.destructif), detruire = visibles.filter(i => i.destructif);
   return (
@@ -1670,8 +1672,8 @@ export function MenuPoints({ items = [], titre = 'Plus d’actions', libelle = n
       {pos && createPortal(
         <>
           <div className="fixed inset-0 z-[90]" onClick={ev => { ev.stopPropagation(); setPos(null); }} />
-          <div role="menu" className="fixed z-[91] min-w-[200px] max-w-[320px] border border-slate-200 rounded-carte shadow-dessus p-1 text-second"
-            style={{ background: 'var(--c-fond_carte, #fff)', right: pos.right, top: pos.top ?? undefined, bottom: pos.bottom ?? undefined }}
+          <div role="menu" className="fixed z-[91] min-w-[200px] max-w-[min(320px,calc(100vw-16px))] border border-slate-200 rounded-carte shadow-dessus p-1 text-second"
+            style={{ background: 'var(--c-fond_carte, #fff)', left: pos.left ?? undefined, right: pos.right ?? undefined, top: pos.top ?? undefined, bottom: pos.bottom ?? undefined }}
             onClick={ev => ev.stopPropagation()}>
             {normaux.map((i, k) => (
               <button key={k} type="button" role="menuitem" disabled={i.disabled}
