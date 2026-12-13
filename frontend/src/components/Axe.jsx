@@ -1,5 +1,6 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { declarerImport } from '../lib/barreOutils.js';
 import { IconDatabaseImport } from '@tabler/icons-react';
 import { RailDessine, FournisseurRail, useRegistreDeclarations } from './ui.jsx';
@@ -58,11 +59,26 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
   const visibles = onglets.filter(o => !o.masque && !o.futur
     && (!o.module || droitEffectif(moi, o.module) !== 'rien')
     && (!o.roles || o.roles.includes(moi?.role)));
-  const [actif, setActif] = useState(
+  const [actif, setActifBrut] = useState(
     ongletInitial && visibles.some(o => o.key === ongletInitial)
       ? ongletInitial
       : visibles[0]?.key
   );
+  /* ON SAIT TOUJOURS REVENIR EN ARRIÈRE (Charles : « on ne sait jamais revenir à la page précédente ») : changer de rubrique
+     écrit ?onglet= dans l'adresse, donc dans l'historique ; la flèche « Retour » (ou celle du navigateur) y ramène. */
+  const [params, setParams] = useSearchParams();
+  const setActif = k => {
+    setActifBrut(k);
+    if (!k || params.get('onglet') === k) return;
+    setParams(p => { const n = new URLSearchParams(p); n.set('onglet', k); for (const x of ['outil', 'face', 'sous', 'va']) n.delete(x); return n; });
+  };
+  const ongletAdresse = params.get('onglet');
+  const premier = useRef(true);
+  useEffect(() => {
+    if (premier.current) { premier.current = false; return; }
+    if (ongletAdresse && ongletAdresse !== actif && visibles.some(o => o.key === ongletAdresse)) setActifBrut(ongletAdresse);
+    else if (!ongletAdresse && actif !== visibles[0]?.key) setActifBrut(visibles[0]?.key);
+  }, [ongletAdresse]); // eslint-disable-line react-hooks/exhaustive-deps
   const courant = visibles.find(o => o.key === actif) || visibles[0];
   /* UNE RUBRIQUE PEUT EN OUVRIR UNE AUTRE : window.dispatchEvent(new CustomEvent('lucie-onglet', { detail: clé })). */
   useEffect(() => {

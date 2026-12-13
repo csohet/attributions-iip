@@ -49,7 +49,7 @@ import {
   IconChartBar, IconCalendarStats, IconEdit, IconSettings, IconLogout, IconMenu2, IconX,
   IconChalkboard, IconChalkboardTeacher, IconReportAnalytics,
   IconHome, IconBell, IconLibrary, IconGavel, IconSun, IconMoon,
-  IconShieldLock, IconShieldCheck, IconFlask, IconLayoutDashboard, IconDotsVertical,
+  IconShieldLock, IconShieldCheck, IconFlask, IconLayoutDashboard, IconDotsVertical, IconArrowLeft,
 } from '@tabler/icons-react';
 
 import Login from './pages/Login.jsx';
@@ -661,6 +661,9 @@ function ProtectedLayout({ children }) {
             <span className="font-bold text-iip-texte" style={{ fontSize: 17 }}>Lucie</span>
             <span className="text-second text-slate-500 truncate">{anneeActive}</span>
             <span className="flex-1" />
+            {/* LE RETOUR : la page ou la rubrique d'avant, comme la flèche du navigateur. */}
+            <button type="button" onClick={() => navigate(-1)} aria-label="Revenir à la page précédente" title="Revenir à la page précédente"
+              className="objet-barre objet-barre-icone"><IconArrowLeft size={16} /></button>
             <BoutonUrgence />
             <RechercheLucie />
           </div>
