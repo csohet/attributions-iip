@@ -9,7 +9,7 @@ import {
   IconWritingSign, IconUpload, IconTemplate, IconListNumbers, IconPrinter, IconFileTypePdf, IconPencilCheck,
 } from '@tabler/icons-react';
 import { LecteurParties, EditeurParties, manqueParties, pourPublier, nouvellesParties } from '../components/TexteParParties.jsx';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { authHeaders, getUser } from '../lib/api.js';
 import { PageHeader, RailLateral, Fenetre, OutilFenetre, EnteteCarte, useImportsEcran } from '../components/ui.jsx';
 import Aide from './Aide.jsx';
@@ -103,12 +103,14 @@ export default function Documentation() {
   const u = getUser();
   const publie = PEUT_PUBLIER.includes(u?.role);
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const voitConventions = LIRE_CONVENTIONS.includes(u?.role);
   const ecrit = ROLES_ECRITS.includes(u?.role);
   const [vue, setVue] = useState(() => (params.get('vue') === 'conventions' && voitConventions ? 'conventions'
-    : params.get('vue') === 'ecrits' && ecrit ? 'ecrits'
     : params.get('vue') === 'aide' ? 'aide' : 'textes'));     // textes | aide | conventions | ecrits
   const [nouvelEcrit, setNouvelEcrit] = useState(0);
+  // MES ÉCRITS VIVENT DANS « COMMUNIQUER » : l'ancienne adresse y mène.
+  useEffect(() => { if (params.get('vue') === 'ecrits') navigate('/communiquer?onglet=ecrits', { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [actionConv, setActionConv] = useState(null);       // nouvelle | deposer | modeles
   const [docs, setDocs] = useState(null);
   const [natures, setNatures] = useState([]);
@@ -182,8 +184,8 @@ export default function Documentation() {
               actif: vue === 'aide', onClick: () => setVue('aide') },
             ...(voitConventions ? [{ key: 'conventions', label: 'Conventions', icon: IconWritingSign,
               actif: vue === 'conventions', onClick: () => setVue('conventions') }] : []),
-            ...(ecrit ? [{ key: 'ecrits', label: 'Mes écrits', icon: IconFileText,
-              actif: vue === 'ecrits', onClick: () => setVue('ecrits') }] : []),
+            ...(ecrit ? [{ key: 'ecrits', label: 'Mes écrits → Communiquer', icon: IconFileText,
+              actif: false, onClick: () => navigate('/communiquer?onglet=ecrits') }] : []),
           ]},
           ...(vue === 'ecrits' ? [{ label: 'Mes écrits', items: [
             { key: 'ecrit-nouveau', label: 'Nouvel écrit', icon: IconPlus,

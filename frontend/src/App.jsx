@@ -1,6 +1,7 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { lazy, Suspense } from 'react';
 // (CS)
+import { ROLES_COMMUNIQUER } from './lib/communiquer.js';
 import { ICONE_AXE } from './lib/iconesAxes.js';
 import OutilsBarre from './components/OutilsBarre.jsx';
 import PontEspaceEnseignant from './components/PontEspaceEnseignant.jsx';
@@ -88,6 +89,7 @@ const Echeancier = lazy(() => import('./pages/Echeancier.jsx'));
 const Organisation = lazy(() => import('./pages/Organisation.jsx'));
 const AxeAccueil = lazy(() => import('./pages/Axes.jsx').then(m => ({ default: m.AxeAccueil })));
 const AxeEtudiants = lazy(() => import('./pages/Axes.jsx').then(m => ({ default: m.AxeEtudiants })));
+const Communiquer = lazy(() => import('./pages/Communiquer.jsx'));
 import { BoutonAide } from './pages/Aide.jsx';
 import { demander, informer } from './lib/dialogue.jsx';
 import { FournisseurDeclarations } from './components/ui.jsx';
@@ -589,6 +591,8 @@ function ProtectedLayout({ children }) {
     // GESTION OUVERTE, PAR RUBRIQUE : qui lit les statistiques y entre ; la dotation
     // et les finances ne s'y montrent qu'à qui en a le droit.
     ['/gestion',       'Gestion',         ICONE_AXE.gestion,  ['pilotage', 'dotation']],
+    // COMMUNIQUER : ce qui part de l'école (messages, écrits, envois). Ouvert par le rôle seulement.
+    ['/communiquer',   'Communiquer',     ICONE_AXE.communiquer, null, ROLES_COMMUNIQUER, true],
   ];
 
   /* UN PROFESSEUR LIT LE NOM DE CHAQUE ENTRÉE. La barre ne nommait que l'axe ouvert ; « Ma fiche » n'était
@@ -599,7 +603,8 @@ function ProtectedLayout({ children }) {
   const etroite = useBarreCompacte(REQUETE_ETROITE);
   const mep = useMiseEnPage();
   const nav = AXES
-    .filter(([, , , module, roles]) => !module || [].concat(module).some(m => droitEffectif(u, m) !== 'rien') || (roles || []).includes(u?.role))
+    .filter(([, , , module, roles, seulRoles]) => (seulRoles ? (roles || []).includes(u?.role)
+      : !module || [].concat(module).some(m => droitEffectif(u, m) !== 'rien') || (roles || []).includes(u?.role)))
     /* « MA FICHE » POUR UN PROFESSEUR. Le serveur ne lui rend que sa propre fiche (soiSeul) ;
        l'axe « Personnel » lui montrait une liste d'une ligne, sans dire que
        c'était lui. L'axe porte son nom et ouvre la fiche directement. */
@@ -952,10 +957,11 @@ export default function App() {
       <Route path="/professeurs"  element={<ProtectedLayout><Professeurs /></ProtectedLayout>} />
       <Route path="/temps-travail" element={<Navigate to="/professeurs?vue=temps" replace />} />
       <Route path="/accueil"      element={<ProtectedLayout><AxeAccueil /></ProtectedLayout>} />
+      <Route path="/communiquer"  element={<ProtectedLayout><Suspense fallback={<div className="p-6 text-sm text-slate-400">Chargement…</div>}><Communiquer /></Suspense></ProtectedLayout>} />
       <Route path="/organisation" element={<ProtectedLayout><Organisation /></ProtectedLayout>} />
       <Route path="/etudiants"    element={<ProtectedLayout><AxeEtudiants /></ProtectedLayout>} />
       {/* COMMUNICATION A DISPARU : ses listes sont dans le centre d'impression. */}
-      <Route path="/communication" element={<Navigate to="/accueil" replace />} />
+      <Route path="/communication" element={<Navigate to="/communiquer?onglet=personnel" replace />} />
       <Route path="/recrutement"   element={<ProtectedLayout><AdminOrRH><Recrutement /></AdminOrRH></ProtectedLayout>} />
       <Route path="/dcpp/:profId" element={<ProtectedLayout><DCPP /></ProtectedLayout>} />
       {/* LA PAGE N'A PLUS DE PORTE, ET N'EN AVAIT PLUS DEPUIS L'AXE COMMUNICATION.

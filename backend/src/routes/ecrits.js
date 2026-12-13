@@ -79,6 +79,33 @@ r.get('/destinataires', (req, res) => {
   res.json(out);
 });
 
+/* CE QUI EST PARTI : messages au personnel, messages aux étudiants, écrits sortis — un registre lu, rien de recopié. Chacun voit
+   ce qu'il a envoyé ; la direction voit tout. */
+r.get('/parti', (req, res) => {
+  const tous = estDirection(req.user);
+  const moi = req.user.id;
+  const out = [];
+  essayer(() => db.prepare(`SELECT c.id, c.titre, c.envoye_le le, c.cree_par auteur, c.resume_cible cible,
+      (SELECT COUNT(*) FROM communication_destinataire d WHERE d.communication_id = c.id) n,
+      (SELECT COUNT(*) FROM communication_destinataire d WHERE d.communication_id = c.id AND d.lu_le IS NOT NULL) lus
+    FROM communication c WHERE c.envoye_le IS NOT NULL AND c.retire_le IS NULL ${tous ? '' : 'AND c.cree_par_id = ?'}
+    ORDER BY c.envoye_le DESC LIMIT 200`).all(...(tous ? [] : [moi])))
+    .forEach(x => out.push({ sorte: 'personnel', id: x.id, titre: x.titre, le: x.le, auteur: x.auteur, cible: x.cible || '', n: x.n, lus: x.lus }));
+  essayer(() => db.prepare(`SELECT m.id, m.objet titre, m.envoye_le le, m.auteur_nom auteur, m.resume cible,
+      (SELECT COUNT(*) FROM message_etudiant_dest d WHERE d.message_id = m.id) n,
+      (SELECT COUNT(*) FROM message_etudiant_dest d WHERE d.message_id = m.id AND d.lu_le IS NOT NULL) lus
+    FROM message_etudiant m WHERE m.retire_le IS NULL ${tous ? '' : 'AND m.auteur_id = ?'} ORDER BY m.envoye_le DESC LIMIT 200`).all(...(tous ? [] : [moi])))
+    .forEach(x => out.push({ sorte: 'etudiants', id: x.id, titre: x.titre, le: x.le, auteur: x.auteur, cible: x.cible || '', n: x.n, lus: x.lus }));
+  essayer(() => db.prepare(`SELECT s.ecrit_id id, e.titre, s.le, s.par_nom auteur, s.sortie, e.modele, e.champs
+    FROM ecrit_sortie s JOIN ecrit e ON e.id = s.ecrit_id WHERE e.retire_le IS NULL ${tous ? '' : 'AND e.auteur_id = ?'}
+    ORDER BY s.le DESC LIMIT 200`).all(...(tous ? [] : [moi])))
+    .forEach(x => { const c = JSON.parse(x.champs || '{}');
+      out.push({ sorte: 'ecrit', id: x.id, titre: x.titre || c.objet || '', le: x.le, auteur: x.auteur, modele: x.modele, sortie: x.sortie,
+        reference: c.reference || '', cible: String(c.destinataire || c.public || '').split('\n')[0] }); });
+  out.sort((a, b) => String(b.le || '').localeCompare(String(a.le || '')));
+  res.json(out.slice(0, 300));
+});
+
 r.get('/publics', (req, res) => {
   const l = ['Tout le personnel', 'Les enseignants', 'Le secrétariat', 'Les coordinations', 'La direction', 'Tous les étudiants'];
   for (const s of essayer(() => db.prepare('SELECT code, libelle FROM section ORDER BY libelle').all())) {

@@ -154,8 +154,8 @@ function formules(champs, civilite, nomFamille) {
 }
 
 /* ── POUR QUI : chercher dans Lucie, dans son carnet, ou choisir un public ─────────────────────────────────────── */
-function ChoixDestinataire({ modele, valeur, onChoisir }) {
-  const [onglet, setOnglet] = useState(POUR_QUI[modele][0] === 'public' ? 'publics' : 'chercher');
+export function ChoixDestinataire({ modele = 'courrier', valeur = '', onChoisir = () => {}, gestion = false }) {
+  const [onglet, setOnglet] = useState(gestion ? 'carnet' : POUR_QUI[modele][0] === 'public' ? 'publics' : 'chercher');
   const [q, setQ] = useState('');
   const [res, setRes] = useState([]);
   const [publics, setPublics] = useState([]);
@@ -169,7 +169,7 @@ function ChoixDestinataire({ modele, valeur, onChoisir }) {
     const t = setTimeout(() => json(`/api/ecrits/destinataires?q=${encodeURIComponent(q.trim())}`).then(setRes).catch(() => setRes([])), 250);
     return () => clearTimeout(t);
   }, [q]);
-  const poser = d => onChoisir([d.nom, d.adresse].filter(Boolean).join('\n'), d);
+  const poser = d => { if (!gestion) onChoisir([d.nom, d.adresse].filter(Boolean).join('\n'), d); };
   async function importer(f) {
     if (!f) return;
     const csv = await f.text();
@@ -192,7 +192,7 @@ function ChoixDestinataire({ modele, valeur, onChoisir }) {
     </div>);
   return (
     <div className="space-y-2">
-      <div className="segments">
+      <div className={`segments ${gestion ? '!hidden' : ''}`}>
         {[['chercher', 'Dans Lucie'], ['carnet', `Mon carnet (${carnet.length})`], ['publics', 'Un public']].map(([k, l]) => (
           <button key={k} type="button" onClick={() => setOnglet(k)} className={`px-3 py-1.5 text-sm ${onglet === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{l}</button>))}
       </div>
