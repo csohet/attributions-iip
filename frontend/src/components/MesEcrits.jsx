@@ -383,7 +383,17 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
   const [ed, setEd] = useState(null);
   const [inserer, setInserer] = useState(false);
   const [pages, setPages] = useState(1);
-  const feuille = useRef(null);   // l'éditeur, pour la barre de mise en forme posée en haut de la fenêtre
+  const feuille = useRef(null);
+  const etage = useRef(null);
+  const repere = useRef(null);
+  /* LE ZOOM : « Ajuster » (la feuille à la largeur, 5 mm de fond de chaque côté) ou un pourcentage ; gardé sur l'appareil.
+     ¶ : les marqueurs de mise en page (fins de paragraphe, marges, contours des blocs) — jamais dans le PDF ni Word. */
+  const [zoom, setZoom] = useState(() => { const z = localStorage.getItem('lucie.ecrits.zoom'); return z && z !== 'ajuster' ? Number(z) || 'ajuster' : 'ajuster'; });
+  const [ajuste, setAjuste] = useState(1);
+  const [marqueurs, setMarqueurs] = useState(() => localStorage.getItem('lucie.ecrits.marqueurs') === '1');
+  const echelle = zoom === 'ajuster' ? ajuste : zoom / 100;
+  const poserZoom = z => { setZoom(z); localStorage.setItem('lucie.ecrits.zoom', String(z)); };
+  const pas = d => poserZoom(Math.min(200, Math.max(50, Math.round((echelle * 100 + d) / 10) * 10)));   // l'éditeur, pour la barre de mise en forme posée en haut de la fenêtre
 
   const composer = useCallback(sortie => json(`/api/ecrits/${id}/document`, { method: 'POST', body: JSON.stringify({ sortie: sortie || null }) }), [id]);
   useEffect(() => {
@@ -403,14 +413,26 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
   /* Combien de pages : la hauteur du contenu de la feuille, comptée en A4 (297 mm, bande du pied comprise). */
   useEffect(() => {
     const f = feuille.current; if (!f) return undefined;
-    const mm = 96 / 25.4;
     const compter = () => {
+      const page = repere.current?.offsetHeight || 1123, mm = page / 297;   // 297 mm, mesurés dans la feuille elle-même
       const bas = [...f.children].filter(c => !c.hasAttribute('aria-hidden')).reduce((m, c) => Math.max(m, c.offsetTop + c.offsetHeight), 0);
-      setPages(Math.max(1, Math.ceil((bas + 30 * mm) / (297 * mm))));
+      setPages(Math.max(1, Math.ceil((bas + 30 * mm) / page)));
+      const et = etage.current;
+      if (et) setAjuste(Math.max(0.5, (et.clientWidth - 2 * 5 * (96 / 25.4)) / (210 * (96 / 25.4))));
     };
-    const ro = new ResizeObserver(compter); [...f.children].forEach(c => ro.observe(c)); compter();
+    const ro = new ResizeObserver(compter); [...f.children].forEach(c => ro.observe(c)); if (etage.current) ro.observe(etage.current); compter();
     return () => ro.disconnect();
   }, [e, pages]);
+  useEffect(() => {
+    const touche = ev => {
+      if (!(ev.metaKey || ev.ctrlKey)) return;
+      if (ev.key === '+' || ev.key === '=') { ev.preventDefault(); pas(10); }
+      else if (ev.key === '-') { ev.preventDefault(); pas(-10); }
+      else if (ev.key === '0') { ev.preventDefault(); poserZoom('ajuster'); }
+    };
+    window.addEventListener('keydown', touche);
+    return () => window.removeEventListener('keydown', touche);
+  });
 
   async function avant() { if (sale.current) await enregistrer(); }
   async function pdf() {
@@ -496,6 +518,14 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
           <div className="flex flex-nowrap items-start border-b border-slate-200 bg-white">
             <div className="flex-1 min-w-0 barre-ecrit">{ed && <Toolbar editor={ed} sobre />}</div>
             <div className="flex flex-nowrap items-center gap-1.5 px-3 py-1 border-l border-slate-200 flex-none">
+              <div className="segments flex-none mr-1">
+                <button type="button" className="px-2 h-8 text-sm text-slate-600" title="Réduire (⌘−)" onClick={() => pas(-10)}>−</button>
+                <span className="px-2 h-8 inline-flex items-center text-second text-slate-700 tabular-nums">{Math.round(echelle * 100)} %</span>
+                <button type="button" className="px-2 h-8 text-sm text-slate-600" title="Agrandir (⌘+)" onClick={() => pas(10)}>+</button>
+                <button type="button" className={`px-2 h-8 text-second ${zoom === 'ajuster' ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`} title="La feuille à la largeur (⌘0)" onClick={() => poserZoom('ajuster')}>Ajuster</button>
+                <button type="button" className={`px-2 h-8 text-sm ${marqueurs ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`} title="Marqueurs de mise en page : fins de paragraphe, marges, contours des blocs"
+                  onClick={() => setMarqueurs(v => { localStorage.setItem('lucie.ecrits.marqueurs', v ? '0' : '1'); return !v; })}>¶</button>
+              </div>
               <button type="button" onClick={() => setInserer(true)} className="flex-none bouton !h-8 inline-flex items-center gap-1 mr-1" title="Une pièce d’Éditions, une unité, une liste d’étudiants, des chiffres clés"><IconDatabase size={15} /> Données de Lucie</button>
               <span className="text-second text-slate-500">Campus :</span>
               {ELEMENTS.map(el => (
@@ -506,9 +536,13 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
                   title={`${el.quoi} — glisser dans le texte ou toucher pour l’insérer`}>{el.libelle}</button>))}
             </div>
           </div>
-          <div className="flex-1 min-h-0 overflow-auto py-8 px-3" style={{ background: '#C3CCD8' }}>
-            <div ref={feuille} className="feuille-ecrit relative mx-auto bg-white" style={{ width: 'min(210mm, 100%)', minHeight: `${pages * 297}mm`, padding: '16mm 18mm 30mm', color: '#1E2D3D',
+          <div ref={etage} className="flex-1 min-h-0 overflow-auto py-5" style={{ background: '#C3CCD8' }}>
+            <div ref={feuille} className={`feuille-ecrit relative mx-auto bg-white ${marqueurs ? 'avec-marqueurs' : ''}`} style={{ zoom: echelle, width: '210mm', minHeight: `${pages * 297}mm`, padding: '16mm 18mm 30mm', color: '#1E2D3D',
               boxShadow: '0 1px 3px rgba(15,23,42,.25), 0 12px 32px rgba(15,23,42,.22)' }}>
+              <div ref={repere} aria-hidden className="absolute left-0 top-0 w-0 pointer-events-none" style={{ height: '297mm' }} />
+              {marqueurs && Array.from({ length: pages }, (_, k) => (
+                <div key={`m${k}`} aria-hidden className="pointer-events-none absolute" style={{ left: '18mm', right: '18mm', top: `calc(${k * 297}mm + ${k ? 6 : 16}mm)`, height: `calc(297mm - ${k ? 6 : 16}mm - 20mm)`, border: '1px dashed #9AB0C8', zIndex: 7 }}>
+                  {k === 0 && <span className="absolute -top-2 left-2 bg-white px-1 text-[8px] text-[#6E8AA8]">zone d’écriture · marges 18 mm</span>}</div>))}
               {/* LES PAGES SE VOIENT : le pied de chaque page et l'endroit où elle se coupe (repère ; la coupe exacte est celle du PDF). */}
               {Array.from({ length: pages }, (_, k) => (
                 <div key={k} aria-hidden className="pointer-events-none absolute inset-x-0" style={{ top: `${(k + 1) * 297}mm`, height: 0, zIndex: 6 }}>
