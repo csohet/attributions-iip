@@ -59,6 +59,8 @@ export function AxeAccueil() {
       ongletInitial={paramsAccueil.get('onglet') || undefined}
       titre="Tableau de bord" icone={ICONE_AXE.accueil}
       question="« Où en sommes-nous ? »"
+      /* TROIS CHOSES DIFFÉRENTES, PAS UN SOUS-MENU : les rubriques, puis « Quoi de neuf » seul, tout en bas. */
+      ordreRail={[['tableau', 'echeancier', 'suivi', 'communication'], ['nouveautes']]}
       onglets={[
         { key: 'tableau', label: 'Ce qui m\u2019attend', icone: IconLayoutDashboard,
           sansMarge: true, railPropre: true,

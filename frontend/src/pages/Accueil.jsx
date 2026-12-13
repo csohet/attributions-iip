@@ -646,11 +646,6 @@ export default function Accueil({ apresEntete = null }) {
             { key: 'nouveautes', label: nouveautesVu ? 'Quoi de neuf dans Lucie ?' : 'Quoi de neuf dans Lucie ? (nouveau)', icon: IconSparkles,
               // Allumée tant que la dernière révision n'a pas été ouverte.
               actif: !nouveautesVu, onClick: () => setNouveautes(true) },
-            { key: 'filtres', label: 'Filtrer', icon: IconFilter,
-              // L'accent ne signale QUE ce qui n'est pas le réglage par
-              // défaut : une icône qui brille en permanence n'apprend rien.
-              actif: filtre !== 'tout' || jours !== 30,
-              onClick: () => setFiltres(true) },
           ]},
         ]}
       />
@@ -772,6 +767,11 @@ export default function Accueil({ apresEntete = null }) {
             )}
           </div>
           <div className="flex items-center gap-2">
+            {/* LE FILTRE VIT AVEC LE FIL QU'IL FILTRE, plus dans le rail. */}
+            <button type="button" onClick={e => { e.stopPropagation(); setFiltres(true); }}
+              className={`inline-flex items-center gap-1 text-xs ${filtre !== 'tout' || jours !== 30 ? 'text-iip-blue font-semibold' : 'text-gray-400 hover:text-iip-blue'}`}>
+              <IconFilter size={13} /> Filtrer
+            </button>
             {nbNonLus > 0 && (
               <button onClick={marquerTousLus}
                 className="text-xs text-gray-400 hover:text-iip-blue">
