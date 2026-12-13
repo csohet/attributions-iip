@@ -34,6 +34,8 @@ export function migrerLocauxCampus() {
     -- Ce qu'on sait d'une section de l'éditeur : son établissement (IIP, HELB, ASBL) et son type (Bacheliers, BES…), types créés à l'écran.
     CREATE TABLE IF NOT EXISTS campus_section (nom TEXT PRIMARY KEY, etab TEXT, type TEXT, maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS campus_type (nom TEXT PRIMARY KEY, ordre INTEGER NOT NULL DEFAULT 0);
+    -- Un local DES PLANS renommé ou corrigé à l'écran (« R3.110 » → « Salle des profs ») : il l'emporte sur le relevé des plans.
+    CREATE TABLE IF NOT EXISTS campus_plan_local (code TEXT PRIMARY KEY, nom TEXT, type TEXT, places INTEGER, maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')));
     -- Chaque geste de l'éditeur garde l'état d'avant de ce qu'il touche : « Annuler » le rétablit, du plus récent au plus ancien.
     CREATE TABLE IF NOT EXISTS campus_rattachement_journal (
       id INTEGER PRIMARY KEY AUTOINCREMENT, quoi TEXT NOT NULL, avant TEXT NOT NULL, par TEXT, le TEXT DEFAULT (datetime('now')),
@@ -46,11 +48,27 @@ export function migrerLocauxCampus() {
     if (!cols.has(c)) db.exec(`ALTER TABLE campus_local ADD COLUMN ${c} ${t}`);
 }
 
+const TYPES_PLAN = new Set(['salle', 'aud', 'bur', 'arch', 'labo', 'autre']);
+/** Les locaux des plans renommés ou corrigés. */
+export function locauxDesPlansCorriges() { return essai(() => db.prepare('SELECT code, nom, type, places, maj_par, maj_le FROM campus_plan_local').all(), []); }
+/** Renommer ou corriger un local des plans ; tout vide = on revient au relevé des plans. */
+export function poserLocalPlan(c, par) {
+  const code = String(c?.code || '').trim();
+  if (!/^(P|R|Tc|N|A)\d\.[0-9a-z]{1,5}$/.test(code)) throw refus('Quel local ?');
+  const nom = String(c.nom ?? '').trim().slice(0, 80) || null;
+  const type = String(c.type ?? '').trim() || null; if (type && !TYPES_PLAN.has(type)) throw refus('Type de local inconnu.');
+  const places = c.places === '' || c.places == null ? null : Math.round(Number(c.places));
+  if (places != null && (!Number.isFinite(places) || places < 0 || places > 2000)) throw refus('Nombre de places illisible.');
+  if (!nom && !type && places == null) { db.prepare('DELETE FROM campus_plan_local WHERE code = ?').run(code); return; }
+  db.prepare(`INSERT INTO campus_plan_local (code, nom, type, places, maj_par, maj_le) VALUES (?,?,?,?,?,datetime('now'))
+    ON CONFLICT(code) DO UPDATE SET nom = excluded.nom, type = excluded.type, places = excluded.places, maj_par = excluded.maj_par, maj_le = excluded.maj_le`).run(code, nom, type, places, par);
+}
+
 /** Rapprocher une salle d'Hyperplanning d'un local des plans : un code (« R3.110 »), « hors du campus », ou rien (Lucie relit le nom). */
 export function poserRapprochement(nom, c, par) {
   nom = String(nom || '').trim(); if (!nom) throw refus('Quelle salle ?');
   const code = c?.code_plan == null || c.code_plan === '' ? null : String(c.code_plan).trim().slice(0, 20);
-  if (code && !/^(P|R|Tc|N)\d\.[0-9a-z]{1,5}$/.test(code)) throw refus('Code de local illisible.');
+  if (code && !/^(P|R|Tc|N|A)\d\.[0-9a-z]{1,5}$/.test(code)) throw refus('Code de local illisible.');
   const hors = c?.hors_campus ? 1 : 0;
   const efface = !code && !hors && !c?.confirme;
   db.prepare(`INSERT INTO campus_local (nom, code_plan, hors_campus, rapproche_par, rapproche_le) VALUES (?,?,?,?,datetime('now'))

@@ -50,7 +50,7 @@ export const PLANS = {
 
 /** Le code d'un local, quelle que soit son écriture : « R.3.110 », « R3.110 Classe », « R3 110 Classe » (Hyperplanning) → « R3.110 ». */
 export function codeLocal(nom) {
-  const m = /^\s*(P|R|Tc|N)\s*\.?\s*(\d)\s*[.\s]\s*(\d{1,3}[a-z]?)\b/i.exec(String(nom || ''));   // « P2 210 » (Hyperplanning) comme « P.2.210 » (plans)
+  const m = /^\s*(P|R|Tc|N|A)\s*\.?\s*(\d)\s*[.\s]\s*(\d{1,3}[a-z]?)\b/i.exec(String(nom || ''));   // « P2 210 » (Hyperplanning) comme « P.2.210 » (plans)
   if (!m) return null;
   const b = m[1].toLowerCase() === 'tc' ? 'Tc' : m[1].toUpperCase();
   return `${b}${m[2]}.${m[3].toLowerCase().replace(/^0+(?=\d)/, '')}`;
@@ -76,6 +76,7 @@ export function codeDeLaSalle(nom, fiche) {
 const CORRESPONDANCES = { 'P2.303': 'P2.201', 'P2.306': 'P2.206', 'P3.303': 'P3.201', 'P3.317': 'P3.217', 'P4.306': 'P4.206', 'P4.309': 'P4.209', 'R4.126': 'R4.125', 'P1.520': 'P1.520a', 'P5.206a': 'P5.206' };
 /** La proposition de Lucie pour une salle d'Hyperplanning : la lecture du nom, puis les correspondances connues. */
 export function propositionDuPlan(nom) {
+  if (/nile/i.test(String(nom || ''))) return 'A0.6';   // l'auditoire J. Nile : « A 0.06 » sur son plan
   const c = codeLocal(nom);
   return c ? (CORRESPONDANCES[c] || c) : null;
 }
@@ -98,3 +99,18 @@ export const IMPLANTATION = {
   decalages: { P: { 1: [0, 0], 2: [0, 0], 3: [0, 0], 4: [0, 0], 5: [0, 0], 6: [0, 430], 7: [0, 430] } },   // l'axe x des plans de ce bâtiment court du nord au sud (et non d'ouest en est)
   contexte: { N: { rect: [487, 503, 28, 81], nom: 'N', niveaux: 4 } },   // le N, en transparence : seulement pour situer l'esplanade
 };
+
+/** LES LOCAUX RENOMMÉS OU CORRIGÉS À L'ÉCRAN (campus_plan_local) : posés sur les plans, ils l'emportent sur le relevé — le nom, le type,
+   les places. Le relevé d'origine est gardé : retirer la correction le rend. */
+const ORIGINAUX = new Map();
+export function poserCorrections(liste = []) {
+  const par = new Map((liste || []).map(c => [c.code, c]));
+  for (const pl of Object.values(PLANS)) for (const e of Object.values(pl.etages || {})) for (const l of e?.locaux || []) {
+    const code = codeLocal(l[0]); if (!code) continue;
+    if (!ORIGINAUX.has(l)) ORIGINAUX.set(l, [l[1], l[3], l[8]]);
+    const [u, t, p] = ORIGINAUX.get(l), c = par.get(code);
+    l[1] = c?.nom || u; l[3] = c?.type || t; l[8] = c?.places ?? p;
+  }
+}
+/** Le relevé d'origine d'un local des plans, avant correction. */
+export function releveDOrigine(l) { const o = ORIGINAUX.get(l); return o ? { usage: o[0], type: o[1], places: o[2] } : { usage: l[1], type: l[3], places: l[8] }; }
