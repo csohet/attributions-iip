@@ -168,13 +168,12 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
         </EnteteCarte>
         <div className="px-4 py-3 select-none">
           {/* LES 52 SEMAINES TIENNENT EN LARGEUR : chaque case prend sa part de la ligne, quelle que soit la largeur de l'écran. */}
-          <div className="grid items-center gap-x-3 gap-y-1.5" style={{ gridTemplateColumns: '1.1rem minmax(8rem, 11rem) minmax(0, 1fr) auto auto' }}>
+          <div className="grid items-center gap-x-3 gap-y-1.5" style={{ gridTemplateColumns: '1.1rem minmax(8rem, 11rem) minmax(0, 1fr) auto' }}>
             <span /><span />
             <div className="flex gap-[2px] h-4">
               {eq.semaines.map((l, i) => <span key={l} className="flex-1 min-w-0 relative">{i % 4 === 0 && <span className="absolute left-0 bottom-0 text-mention text-slate-400 whitespace-nowrap">{court(l)}</span>}</span>)}
             </div>
-            <span className="text-mention text-slate-500 font-semibold text-right leading-tight">À récupérer<br />avant la semaine 1</span>
-            <span className="text-mention text-slate-500 font-semibold text-right leading-tight">L’année<br />faite / due</span>
+            <span className="text-mention text-slate-500 font-semibold text-right leading-tight">Bilan de l’année<br /><span className="font-normal">comptées / dues</span></span>
             {eq.personnes.map((p, k) => {
               const modele = Math.round(HEBDO * (p.fraction || 1));
               const recup = p.recup;
@@ -197,20 +196,16 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
                   })}
                 </div>,
                 <span key={`r${p.id}`} className="text-second tabular-nums text-right whitespace-nowrap leading-tight">
-                  {!p.genere ? '' : recup?.a_recuperer > 0
-                    ? <><b style={{ color: VIOLET }}>{hm(recup.a_recuperer)}</b><br /><span className="text-mention text-slate-500">{recup.pris > 0 ? (recup.reste > 0 ? `posé en partie · reste ${joursEnMots(recup.jours_reste)}` : `posé : ${recup.posees.length} jour(s)`) : `soit ${joursEnMots(recup.jours)}`}</span></>
-                    : <span className="text-slate-400">rien</span>}
-                </span>,
-                <span key={`a${p.id}`} className="text-second tabular-nums text-right whitespace-nowrap leading-tight">
-                  {!p.genere ? <span className="text-slate-500">année non préparée</span> : (() => {
-                    const fait = p.reel ?? p.prevu, ec = fait - p.du;
-                    return <><span>{hm(fait)} <span className="text-slate-500">sur {hm(p.du)}</span></span><br />
-                      <span className="text-mention" style={{ color: ec < -60 ? 'var(--c-attente)' : 'rgb(var(--gris-500))' }}>
-                        {Math.abs(ec) < 60 ? 'juste' : ec < 0 ? `${hm(-ec)} à replacer` : `${hm(ec)} en plus`}</span></>;
-                  })()}
+                  {!p.genere || !recup ? <span className="text-slate-500">année non préparée</span> : <>
+                    {recup.a_recuperer >= 60
+                      ? <b style={{ color: VIOLET }}>{hm(recup.a_recuperer)} à récupérer · {recup.pris > 0 ? (recup.reste > 0 ? `reste ${joursEnMots(recup.jours_reste)}` : 'posé') : joursEnMots(recup.jours)}</b>
+                      : recup.manque >= 60 ? <b style={{ color: 'var(--c-attente)' }}>{hm(recup.manque)} à replacer</b>
+                      : <b className="text-slate-700">juste</b>}
+                    <br /><span className="text-mention text-slate-500">{hm(recup.comptees)} comptées sur {hm(recup.du)}{recup.bonus_soir + recup.bonus_samedi > 0 ? ` (dont + ${hm(recup.bonus_soir + recup.bonus_samedi)} soir et samedi)` : ''}</span>
+                  </>}
                 </span>,
                 detail === p.id && p.genere ? (
-                  <div key={`d${p.id}`} className="col-span-5 my-1">
+                  <div key={`d${p.id}`} className="col-span-4 my-1">
                     <FicheBienEtre nom={p.nom} fraction={p.fraction} recup={p.recup} detailSeul
                       semaines={p.semaines.map(x => ({ lundi: x.lundi, statut: x.statut, apres: x.reel ?? x.prevu }))} />
                   </div>) : null,
@@ -220,7 +215,7 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
             <div className="flex gap-[2px]">
               {eq.presents.map((n, i) => <span key={i} className="flex-1 min-w-0 text-center text-mention tabular-nums" style={{ color: n && n < (eq.presents_min || 1) ? 'var(--c-refuse)' : 'rgb(var(--gris-500))' }}>{n || ''}</span>)}
             </div>
-            <span /><span />
+            <span />
           </div>
         </div>
         <div className="flex flex-wrap gap-4 px-4 pb-2 text-mention text-slate-500">
