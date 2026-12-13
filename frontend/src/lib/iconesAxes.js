@@ -4,9 +4,9 @@
  * un dessin le change partout, et deux dessins pour un même territoire ne
  * peuvent plus exister.
  */
-import { IconSpeakerphone, IconBuildingCommunity, IconHome, IconChalkboard, IconChalkboardTeacher, IconBooks, IconReportAnalytics,
+import { IconBuildingCommunity, IconHome, IconChalkboard, IconChalkboardTeacher, IconBooks, IconReportAnalytics,
   IconLibrary, IconSettings, IconCertificate, IconSignature } from '@tabler/icons-react';
-import { IconEtudiant } from '../components/IconesLucie.jsx';
+import { IconEtudiant, IconCommunication } from '../components/IconesLucie.jsx';
 
 export const ICONE_AXE = {
   accueil: IconHome,
@@ -20,5 +20,5 @@ export const ICONE_AXE = {
   microcertifications: IconCertificate,
   locauxCampus: IconBuildingCommunity,
   signer: IconSignature,
-  communiquer: IconSpeakerphone,
+  communiquer: IconCommunication,
 };

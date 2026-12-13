@@ -16,3 +16,15 @@ export function IconEtudiant({ size = 24, stroke = 2, className = '', ...rest })
     </svg>
   );
 }
+
+/* LA COMMUNICATION : une enveloppe devant, une bulle de dialogue derrière (choix C). */
+export function IconCommunication({ size = 24, stroke = 2, className = '', ...rest }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" className={className} {...rest}>
+      <path d="M3 9.5h10.5a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1 -1.5 1.5h-10.5a1.5 1.5 0 0 1 -1.5 -1.5v-7a1.5 1.5 0 0 1 1.5 -1.5z" />
+      <path d="M1.8 10.4l6.45 4.4l6.45 -4.4" />
+      <path d="M8 7v-1.5a1.5 1.5 0 0 1 1.5 -1.5h11a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1 -1.5 1.5h-.5v2.5l-2.5 -2.5h-.5" />
+    </svg>
+  );
+}

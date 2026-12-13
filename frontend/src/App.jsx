@@ -279,7 +279,7 @@ function VoirCommePicker() {
      suffisent à dire qui est connecté — le nom complet reste dans l'info-bulle
      et dans la liste « voir comme ». */
   if (!estDirection(u) || u?.preview) {
-    return <span className="objet-barre" title={u?.nom || u?.email}>{initialesDe(u)}</span>;
+    return <span className="objet-barre" title={`${u?.nom || u?.email} · ${u?.role || ''}`}>{initialesDe(u)}<span className="text-slate-400">&nbsp;·&nbsp;{ROLE_COURT[u?.role] || u?.role}</span></span>;
   }
   const ouvrir = () => {
     setOpen(o => !o);
@@ -290,7 +290,7 @@ function VoirCommePicker() {
     <div className="relative">
       <button onClick={ouvrir} title="Voir Lucie comme un autre profil"
         className="objet-barre">
-        {initialesDe(u)} <span className="text-mention text-slate-400">▾</span>
+        {initialesDe(u)}<span className="text-slate-400">&nbsp;·&nbsp;{ROLE_COURT[u?.role] || u?.role}</span> <span className="text-mention text-slate-400">▾</span>
       </button>
       {open && (
         <div className="absolute right-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-dessus z-50 max-h-80 overflow-auto">
@@ -592,7 +592,7 @@ function ProtectedLayout({ children }) {
     // et les finances ne s'y montrent qu'à qui en a le droit.
     ['/gestion',       'Gestion',         ICONE_AXE.gestion,  ['pilotage', 'dotation']],
     // COMMUNIQUER : ce qui part de l'école (messages, écrits, envois). Ouvert par le rôle seulement.
-    ['/communiquer',   'Communiquer',     ICONE_AXE.communiquer, null, ROLES_COMMUNIQUER, true],
+    ['/communiquer',   'Communication',     ICONE_AXE.communiquer, null, ROLES_COMMUNIQUER, true],
   ];
 
   /* UN PROFESSEUR LIT LE NOM DE CHAQUE ENTRÉE. La barre ne nommait que l'axe ouvert ; « Ma fiche » n'était
@@ -822,9 +822,6 @@ function ProtectedLayout({ children }) {
                 même hauteur, sur le même axe que le mode et la version. */}
             <span className="flex items-center gap-2">
               <VoirCommePicker />
-              <span className={`objet-barre ${compacte ? 'hidden' : 'inline-flex'}`} title={u?.role}>
-                {ROLE_COURT[u?.role] || u?.role}
-              </span>
               {/* MON COMPTE — une icône, à côté de la porte de sortie.
                   C'est le seul endroit fixe de l'application : un réglage qui
                   vaut pour la personne et non pour l'écran n'a rien à faire
