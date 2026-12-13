@@ -39,6 +39,25 @@ export function migrerLocauxCampus() {
       id INTEGER PRIMARY KEY AUTOINCREMENT, quoi TEXT NOT NULL, avant TEXT NOT NULL, par TEXT, le TEXT DEFAULT (datetime('now')),
       annule_le TEXT, annule_par TEXT);
   `);
+  // LE RAPPROCHEMENT d'une salle d'Hyperplanning avec son local sur les plans (« R3.110 ») : posé et vérifié à l'écran, il l'emporte
+  // sur la lecture du nom. hors_campus = la salle n'est pas un local des plans (hôpital, extérieur).
+  const cols = new Set(essai(() => db.prepare('PRAGMA table_info(campus_local)').all(), []).map(c => c.name));
+  for (const [c, t] of [['code_plan', 'TEXT'], ['hors_campus', 'INTEGER NOT NULL DEFAULT 0'], ['rapproche_par', 'TEXT'], ['rapproche_le', 'TEXT']])
+    if (!cols.has(c)) db.exec(`ALTER TABLE campus_local ADD COLUMN ${c} ${t}`);
+}
+
+/** Rapprocher une salle d'Hyperplanning d'un local des plans : un code (« R3.110 »), « hors du campus », ou rien (Lucie relit le nom). */
+export function poserRapprochement(nom, c, par) {
+  nom = String(nom || '').trim(); if (!nom) throw refus('Quelle salle ?');
+  const code = c?.code_plan == null || c.code_plan === '' ? null : String(c.code_plan).trim().slice(0, 20);
+  if (code && !/^(P|R|Tc|N)\d\.[0-9a-z]{1,5}$/.test(code)) throw refus('Code de local illisible.');
+  const hors = c?.hors_campus ? 1 : 0;
+  const efface = !code && !hors && !c?.confirme;
+  db.prepare(`INSERT INTO campus_local (nom, code_plan, hors_campus, rapproche_par, rapproche_le) VALUES (?,?,?,?,datetime('now'))
+    ON CONFLICT(nom) DO UPDATE SET code_plan = excluded.code_plan, hors_campus = excluded.hors_campus, rapproche_par = excluded.rapproche_par, rapproche_le = excluded.rapproche_le`)
+    .run(nom, code, hors, efface ? null : par);
+  if (efface) db.prepare('UPDATE campus_local SET rapproche_le = NULL WHERE nom = ?').run(nom);
+  rafraichir();
 }
 
 /** La clé d'un cours : son intitulé et sa formation, sans casse ni espaces en trop (la même règle à l'écran). */
@@ -89,6 +108,7 @@ export function listeLocaux(nomsHoraire = []) {
       batiment: f?.batiment || batimentDe(nom), etage: f?.etage || (/^[PR](\d)\s/.exec(nom)?.[1] ?? ''), places: f?.places ?? places(nom),
       type: f?.type || typeDeLucie(l?.type) || typeDevine(nom) || '', equipements: f?.equipements || l?.equipements || l?.equipement || '', pmr: f?.pmr ? 1 : 0, note: f?.note || '',
       actif: f ? !!f.actif : true, maj_par: f?.maj_par || null, maj_le: f?.maj_le || null,
+      code_plan: f?.code_plan || null, hors_campus: f?.hors_campus ? 1 : 0, rapproche_par: f?.rapproche_par || null, rapproche_le: f?.rapproche_le || null,
     };
   }).sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true }));
 }

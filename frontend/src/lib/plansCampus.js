@@ -50,8 +50,23 @@ export const PLANS = {
 
 /** Le code d'un local, quelle que soit son écriture : « R.3.110 », « R3.110 Classe », « r 3.110 » → « R3.110 ». */
 export function codeLocal(nom) {
-  const m = /^\s*(P|R|Tc)\s*\.?\s*(\d)\s*\.\s*(\d{1,3}[a-z]?)\b/i.exec(String(nom || ''));
+  const m = /^\s*(P|R|Tc|N)\s*\.?\s*(\d)\s*\.\s*(\d{1,3}[a-z]?)\b/i.exec(String(nom || ''));
   if (!m) return null;
   const b = m[1].toLowerCase() === 'tc' ? 'Tc' : m[1].toUpperCase();
   return `${b}${m[2]}.${m[3].toLowerCase().replace(/^0+(?=\d)/, '')}`;
+}
+
+/** Tous les locaux dessinés sur les plans : { code (« R3.110 »), affiche (« R.3.110 »), bat, niv, usage, type, places }. */
+export function locauxDesPlans() {
+  const l = [];
+  for (const [bat, pl] of Object.entries(PLANS)) for (const [niv, e] of Object.entries(pl.etages || {})) for (const x of e?.locaux || []) {
+    const code = codeLocal(x[0]); if (!code) continue;
+    l.push({ code, affiche: x[0], bat, batNom: pl.nom, niv: Number(niv), usage: x[1], type: x[3], places: x[8] || 0 });
+  }
+  return l.sort((a, b) => a.code.localeCompare(b.code, 'fr', { numeric: true }));
+}
+/** Le code du plan d'une salle d'Hyperplanning : le rapprochement posé à l'écran d'abord, sinon la lecture du nom ; null hors du campus. */
+export function codeDeLaSalle(nom, fiche) {
+  if (fiche?.hors_campus) return null;
+  return fiche?.code_plan || codeLocal(nom);
 }

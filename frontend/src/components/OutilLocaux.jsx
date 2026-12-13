@@ -19,6 +19,7 @@ import StatsSalles from './StatsSalles.jsx';
 import SessionJanvier from './SessionJanvier.jsx';
 import { ImpactQ1 } from './AttributionSalles.jsx';
 import PlansCampus from './PlansCampus.jsx';
+import { locauxDesPlans, codeLocal } from '../lib/plansCampus.js';
 import { formationsParLigne, cleCours, effectifsParLigne, controler, proposer, NATURES } from '../lib/locauxCampus.js';
 
 const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -241,6 +242,7 @@ function EtapeLocaux({ versAgenda, donnees, loc, ecriture, appel, recharger, set
           <button type="button" aria-pressed={face === 'liste'} onClick={() => setFace('liste')}>La liste</button>
           <button type="button" aria-pressed={face === 'plat'} onClick={() => setFace('plat')}>À plat : ce qui est libre</button>
           <button type="button" aria-pressed={face === 'plans'} onClick={() => setFace('plans')}>Les plans</button>
+          <button type="button" aria-pressed={face === 'rapprocher'} onClick={() => setFace('rapprocher')}>Rapprocher les salles</button>
         </div>
         {face === 'liste' && <>
         <div className="segments flex-none" role="group" aria-label="Quels locaux">
@@ -254,7 +256,8 @@ function EtapeLocaux({ versAgenda, donnees, loc, ecriture, appel, recharger, set
         {nouveau && <FenetreLocal types={loc.types} existants={loc.locaux.map(x => x.nom)} onFermer={() => setNouveau(false)}
           poser={async c => { await appel('locaux', { method: 'PUT', body: c }); await recharger(); setFiltre('tous'); setQ(c.nom); setNouveau(false); }} />}
       </div>
-      {face !== 'liste' && <PlansCampus D={donnees} locaux={loc.locaux} onAgenda={versAgenda} vue={face} onVue={setFace} />}
+      {face === 'rapprocher' && <RapprocherSalles loc={loc} ecriture={ecriture} appel={appel} recharger={recharger} setErreur={setErreur} />}
+      {(face === 'plat' || face === 'plans') && <PlansCampus D={donnees} locaux={loc.locaux} onAgenda={versAgenda} vue={face} onVue={setFace} />}
       {face === 'liste' && <div className="carte">
         <EnteteCarte titre={<>{`Les locaux (${liste.length})`} <BulleAide titre="Comment lire">Une ligne par local, au nom qu’Hyperplanning lui donne, avec ce que Lucie sait déjà (Organisation → Locaux : places, type, équipements). Une case vide ici est vide dans Lucie aussi : la remplir une fois suffit. Un local sans places ne reçoit personne dans la proposition. Chaque case s’enregistre en la quittant.</BulleAide></>} />
         <Tableau className="!border-0 !rounded-none" dense>
@@ -847,4 +850,77 @@ function EtapePlacer({ h, loc, bes, effectifs, presents, defauts, ecriture, vali
       </div>}
     </div>
   );
+}
+
+/* RAPPROCHER LES SALLES (Charles : « réconcilier les choses, être le plus proche de la réalité ») : chaque salle que l'horaire
+   d'Hyperplanning cite reçoit son local sur les plans — proposé d'après le nom, VALIDÉ ou corrigé par quelqu'un qui connaît le
+   campus. Le lien vaut pour toutes les périodes ; sans lui, « À plat » et les plans ne disent pas la vérité. */
+const ETATS_RAPPROCHEMENT = { manque: ['Pas trouvée', 'var(--c-refuse)'], propose: ['Proposée', 'var(--c-attente)'], verifie: ['Vérifiée', 'var(--c-reussi)'] };
+function RapprocherSalles({ loc, ecriture, appel, recharger, setErreur }) {
+  const plans = useMemo(() => locauxDesPlans(), []);
+  const parCode = useMemo(() => new Map(plans.map(p => [p.code, p])), [plans]);
+  const [filtre, setFiltre] = useState('a_faire');
+  const [enCours, setEnCours] = useState(false);
+  const lignes = useMemo(() => loc.locaux.filter(x => x.dans_horaire).map(x => {
+    const auto = codeLocal(x.nom), autoPlan = auto && parCode.has(auto) ? auto : null;
+    const code = x.hors_campus ? null : (x.code_plan || autoPlan);
+    const etat = x.rapproche_le ? 'verifie' : autoPlan ? 'propose' : 'manque';
+    const p = code ? parCode.get(code) : null;
+    return { ...x, auto: autoPlan, code, etat, plan: p, ecart: !!(p && p.places && x.places != null && p.places !== x.places) };
+  }).sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true })), [loc.locaux, parCode]);
+  const n = { manque: lignes.filter(l => l.etat === 'manque').length, propose: lignes.filter(l => l.etat === 'propose').length, verifie: lignes.filter(l => l.etat === 'verifie').length, ecarts: lignes.filter(l => l.ecart).length };
+  const vus = new Set(lignes.map(l => l.code).filter(Boolean));
+  const oublies = plans.filter(p => ['salle', 'aud', 'labo'].includes(p.type) && !vus.has(p.code));
+  const montrees = lignes.filter(l => filtre === 'tous' || (filtre === 'a_faire' && l.etat !== 'verifie') || (filtre === 'ecarts' && l.ecart) || l.etat === filtre);
+  const poser = async salles => {
+    setErreur(null); setEnCours(true);
+    try { await appel('locaux/rapprocher', { method: 'PUT', body: { salles } }); await recharger(); }
+    catch (e) { setErreur(e.message); } finally { setEnCours(false); }
+  };
+  const choisir = (l, v) => poser([v === 'hors' ? { nom: l.nom, hors_campus: true } : v ? { nom: l.nom, code_plan: v } : { nom: l.nom }]);
+  const groupes = useMemo(() => { const g = new Map(); plans.forEach(p => { const k = `${p.batNom} · niveau ${p.niv}`; (g.get(k) || g.set(k, []).get(k)).push(p); }); return [...g.entries()]; }, [plans]);
+  return (
+    <div className="space-y-3">
+      <p className="text-second text-slate-600">Chaque salle que cite l’horaire d’Hyperplanning doit être reliée à son local sur les plans : c’est ce lien qui la fait passer en vert ou en rouge. Lucie propose d’après le nom ; vérifiez, corrigez, ou marquez « hors du campus ». Le lien vaut pour toutes les périodes.</p>
+      <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
+        <div className="segments flex-none" role="group" aria-label="Filtre">
+          {[['a_faire', `À vérifier (${n.manque + n.propose})`], ['manque', `Pas trouvées (${n.manque})`], ['propose', `Proposées (${n.propose})`], ['verifie', `Vérifiées (${n.verifie})`], ['ecarts', `Places différentes (${n.ecarts})`], ['tous', `Toutes (${lignes.length})`]]
+            .map(([k, t]) => <button key={k} type="button" aria-pressed={filtre === k} onClick={() => setFiltre(k)}>{t}</button>)}
+        </div>
+        {ecriture && n.propose > 0 && <button type="button" className="bouton-fort controle flex-none ml-auto" disabled={enCours}
+          onClick={async () => { if (await demander(`Valider les ${n.propose} propositions de Lucie telles quelles ?`)) poser(lignes.filter(l => l.etat === 'propose' && !l.hors_campus).map(l => ({ nom: l.nom, code_plan: l.auto }))); }}>Valider les {n.propose} propositions</button>}
+      </div>
+      {!lignes.length ? <div className="carte p-6 text-center text-slate-500">L’horaire d’Hyperplanning n’est pas encore déposé : aucune salle à rapprocher.</div> : (
+        <div className="carte overflow-x-auto">
+          <Tableau className="!border-0 !rounded-none">
+            <thead><tr><Th>Salle dans Hyperplanning</Th><Th>État</Th><Th>Local sur les plans</Th><Th className="text-right">Places (Lucie)</Th><Th className="text-right">Places (plan)</Th><Th>Vérifiée par</Th>{ecriture && <Th />}</tr></thead>
+            <tbody>{montrees.map(l => (
+              <Tr key={l.nom}>
+                <Td className="font-semibold whitespace-nowrap">{l.nom}</Td>
+                <Td><span className="inline-flex items-center gap-1.5 whitespace-nowrap"><i className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: l.hors_campus ? '#9aa5b4' : ETATS_RAPPROCHEMENT[l.etat][1] }} />{l.hors_campus ? 'Hors du campus' : ETATS_RAPPROCHEMENT[l.etat][0]}</span></Td>
+                <Td>{ecriture
+                  ? <select className="controle h-8 min-w-[16rem]" value={l.hors_campus ? 'hors' : l.code || ''} disabled={enCours} onChange={e => choisir(l, e.target.value)} aria-label={`Local de ${l.nom}`}>
+                      <option value="">— à choisir —</option>
+                      <option value="hors">Hors du campus (hôpital, extérieur…)</option>
+                      {groupes.map(([g, ps]) => <optgroup key={g} label={g}>{ps.map(p => <option key={p.code} value={p.code}>{p.affiche} · {p.usage || '—'}{p.places ? ` · ${p.places} pl.` : ''}</option>)}</optgroup>)}
+                    </select>
+                  : l.plan ? `${l.plan.affiche} · ${l.plan.usage || ''}` : l.hors_campus ? 'Hors du campus' : '—'}</Td>
+                <Td className="text-right">{l.places ?? '—'}</Td>
+                <Td className="text-right" style={l.ecart ? { color: 'var(--c-attente)', fontWeight: 700 } : undefined}>{l.plan?.places || '—'}</Td>
+                <Td className="text-mention text-slate-500 whitespace-nowrap">{l.rapproche_le ? `${l.rapproche_par || ''} · ${new Date(`${String(l.rapproche_le).replace(' ', 'T')}Z`).toLocaleDateString('fr-BE')}` : ''}</Td>
+                {ecriture && <Td className="whitespace-nowrap text-right">
+                  {l.etat === 'propose' && !l.hors_campus && <button type="button" className="bouton controle h-8" disabled={enCours} onClick={() => poser([{ nom: l.nom, code_plan: l.code }])}>Valider</button>}
+                  {l.ecart && <button type="button" className="bouton controle h-8 ml-1" disabled={enCours} title="Les places du plan deviennent celles de Lucie"
+                    onClick={async () => { try { await appel('locaux', { method: 'PUT', body: { ...l, places: l.plan.places } }); await recharger(); } catch (e) { setErreur(e.message); } }}>Prendre {l.plan.places} pl.</button>}
+                </Td>}
+              </Tr>))}</tbody>
+          </Tableau>
+          {!montrees.length && <p className="p-4 text-center text-slate-500">Rien dans ce filtre.</p>}
+        </div>)}
+      {lignes.length > 0 && oublies.length > 0 && <div className="carte p-3">
+        <div className="intertitre mb-1">Salles de cours des plans que l’horaire ne cite jamais ({oublies.length})</div>
+        <p className="text-mention text-slate-500 mb-2">Elles paraissent libres. Si l’une d’elles est en réalité une salle d’Hyperplanning sous un autre nom, choisissez-la sur la ligne de cette salle, ci-dessus.</p>
+        <div className="flex flex-wrap gap-1">{oublies.map(p => <span key={p.code} className="px-1.5 py-0.5 text-mention border border-slate-200 bg-white" title={`${p.batNom}, niveau ${p.niv}`}>{p.affiche} · {p.usage || '—'}{p.places ? ` · ${p.places} pl.` : ''}</span>)}</div>
+      </div>}
+    </div>);
 }
