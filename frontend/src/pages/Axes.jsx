@@ -20,7 +20,6 @@ const Pilotage = lazy(() => import('./Pilotage.jsx'));
 import Etudiants from './Etudiants.jsx';
 import Deliberation from './Deliberation.jsx';
 import Echeancier from './Echeancier.jsx';
-const Communication = lazy(() => import('./Communication.jsx'));
 const SuiviEquipe = lazy(() => import('./SuiviEquipe.jsx'));
 
 const Listes = lazy(() => import('./Listes.jsx'));
@@ -60,7 +59,7 @@ export function AxeAccueil() {
       titre="Tableau de bord" icone={ICONE_AXE.accueil}
       question="« Où en sommes-nous ? »"
       /* TROIS CHOSES DIFFÉRENTES, PAS UN SOUS-MENU : les rubriques, puis « Quoi de neuf » seul, tout en bas. */
-      ordreRail={[['tableau', 'echeancier', 'suivi', 'communication'], ['nouveautes']]}
+      ordreRail={[['tableau', 'echeancier', 'suivi'], ['nouveautes']]}
       onglets={[
         { key: 'tableau', label: 'Ce qui m\u2019attend', icone: IconLayoutDashboard,
           sansMarge: true, railPropre: true,
@@ -78,12 +77,7 @@ export function AxeAccueil() {
         { key: 'suivi', module: 'reunions', label: 'Suivi d\u2019équipe', icone: IconChecklist,
           sansMarge: true, railPropre: true,
           rendu: <Suspense fallback={<Attente />}><SuiviEquipe /></Suspense> },
-        /* LA COMMUNICATION : écrire au tableau de bord des autres — la direction,
-           le secrétariat et les coordinations (ces dernières, à leurs sections). */
-        ...(['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'coordination'].includes(getUser()?.role) ? [{
-          key: 'communication', label: 'Communication', icone: IconSpeakerphone,
-          rendu: <Suspense fallback={<Attente />}><Communication /></Suspense>,
-        }] : []),
+        /* LA COMMUNICATION A REJOINT L'AXE « COMMUNIQUER » (rubrique « Au personnel »). */
         /* « CHIFFRES DE L'ÉCOLE » A REJOINT GESTION : Population et Résultats pour tous ceux qui lisent les statistiques. */
       ]}
     />

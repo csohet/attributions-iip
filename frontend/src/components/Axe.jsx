@@ -64,6 +64,12 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
       : visibles[0]?.key
   );
   const courant = visibles.find(o => o.key === actif) || visibles[0];
+  /* UNE RUBRIQUE PEUT EN OUVRIR UNE AUTRE : window.dispatchEvent(new CustomEvent('lucie-onglet', { detail: clé })). */
+  useEffect(() => {
+    const aller = ev => { if (visibles.some(o => o.key === ev.detail)) setActif(ev.detail); };
+    window.addEventListener('lucie-onglet', aller);
+    return () => window.removeEventListener('lucie-onglet', aller);
+  });
 
   // Ce que l'écran ouvert apporte au rail. Il s'y inscrit en se montant et s'en
   // retire en se démontant : le rail ne garde jamais les outils d'un écran
