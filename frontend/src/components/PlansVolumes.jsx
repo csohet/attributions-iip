@@ -1,0 +1,311 @@
+// Lucie © 2026 Charles Sohet — tous droits réservés. Protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+//
+// LES BÂTIMENTS EN VOLUME (Charles, 13 décembre 2026 : « une vue verticale du bâtiment en élévation, et une modélisation 3D avec des
+// locaux sous forme de cubes ou parallélépipèdes remplis comme avec de l'eau »). Deux vues d'un même bâtiment, sans bibliothèque :
+//  - L'ÉLÉVATION : les étages empilés, du plus haut au plus bas ; chaque salle de cours est une cuve dont l'eau monte au remplissage ;
+//  - LA 3D : une perspective isométrique ; chaque étage est posé sur sa dalle, chaque salle est un parallélépipède de verre rempli
+//    d'eau, les autres locaux restent des dalles pâles. Les étages s'écartent pour voir à l'intérieur.
+// Le remplissage (étudiants ÷ places) vient de lib/remplissage.js ; l'eau monte et descend en douceur quand le créneau change.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { couleurRemplissage, niveauRemplissage, pctRemplissage, surcharge } from '../lib/remplissage';
+
+const COURS = ['salle', 'aud', 'labo'];
+const TRAIT = '#5b6c86';
+
+/** Des valeurs qui glissent vers leur cible (≈ 0,6 s) : l'eau qui monte. */
+export function useLisse(cibles, duree = 600) {
+  const [vals, setVals] = useState(cibles);
+  const depart = useRef(cibles); const courant = useRef(cibles);
+  const cle = JSON.stringify(cibles);
+  useEffect(() => {
+    depart.current = courant.current; const t0 = performance.now(); let id;
+    const pas = t => {
+      const a = Math.min(1, (t - t0) / duree), e = 1 - (1 - a) ** 3, v = {};
+      for (const k of Object.keys(cibles)) { const d = depart.current[k] ?? 0; v[k] = d + (cibles[k] - d) * e; }
+      courant.current = v; setVals(v); if (a < 1) id = requestAnimationFrame(pas);
+    };
+    id = requestAnimationFrame(pas); return () => cancelAnimationFrame(id);
+  }, [cle]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return vals;
+}
+
+/** Une couleur plus claire (f > 0) ou plus sombre (f < 0). */
+function nuance(hex, f) {
+  const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255];
+  const m = c.map(x => Math.round(f >= 0 ? x + (255 - x) * f : x * (1 + f)));
+  return `rgb(${m.join(',')})`;
+}
+
+/** Les salles de cours d'un étage, avec leur remplissage. */
+function sallesDe(etage, indexDe) {
+  return (etage?.locaux || []).filter(l => indexDe(l[0]) != null || COURS.includes(l[3]));
+}
+
+const COUL_NIV = ['#6B7A90', '#EEA83B', '#4AA8DE', '#23406B', '#3C93CE', '#8E3A8F', '#6AA843', '#D2334A'];
+
+/* ───────────────────────── L'ÉLÉVATION ───────────────────────── */
+export function Elevation({ plan, indexDe, remplir, choisi, onChoisir }) {
+  const niveaux = [...plan.niveaux].sort((a, b) => b - a);
+  const L = 1000, G = 92, H = 96, ESP = 10, larg = L - G - 130;
+  const lignes = niveaux.map(n => {
+    const e = plan.etages[n]; const s = sallesDe(e, indexDe).sort((a, b) => a[4] - b[4] || a[5] - b[5]);
+    const tot = s.reduce((t, l) => t + Math.max(l[6], 40), 0) || 1;
+    let x = G; const cuves = s.map(l => { const w = Math.max(l[6], 40) / tot * larg; const c = { l, x, w, r: remplir(l) }; x += w; return c; });
+    const occ = cuves.filter(c => c.r.occupe && c.r.taux != null);
+    const etu = occ.reduce((t, c) => t + c.r.etudiants, 0), pl = occ.reduce((t, c) => t + (c.r.places || 0) * (c.r.creneaux || 1), 0);
+    return { n, e, cuves, resume: { etu: cuves.reduce((t, c) => t + (c.r.etudiants || 0), 0), taux: pl ? etu / pl : null, occupe: occ.length > 0 } };
+  });
+  const cibles = {}; lignes.forEach(li => li.cuves.forEach(c => { cibles[`${li.n}|${c.l[0]}`] = c.r.occupe ? (c.r.taux == null ? 1 : Math.min(c.r.taux, 1)) : 0; }));
+  const eau = useLisse(cibles);
+  const HT = lignes.length * (H + ESP) + 60;
+  return (
+    <svg viewBox={`0 0 ${L} ${HT}`} className="w-full h-auto block" role="img" aria-label={`${plan.nom} en élévation : le remplissage des salles, étage par étage`}>
+      <style>{'@keyframes vague{from{transform:translateX(0)}to{transform:translateX(-40px)}} .vague{animation:vague 3s linear infinite}'}</style>
+      <path d={`M${G - 14} 34 L${L / 2} 6 L${L - 116} 34 Z`} style={{ fill: '#E6EBF2', stroke: TRAIT, strokeWidth: 1.5 }} />
+      {lignes.map((li, r) => {
+        const y = 34 + r * (H + ESP) + ESP / 2;
+        return (
+          <g key={li.n}>
+            <rect x={G - 14} y={y - ESP / 2} width={larg + 28} height={H + ESP} style={{ fill: 'var(--cp-pale)', stroke: TRAIT, strokeWidth: 1 }} />
+            <rect x={6} y={y + H / 2 - 18} width={36} height={36} style={{ fill: COUL_NIV[li.n] || '#6B7A90' }} />
+            <text x={24} y={y + H / 2 + 7} textAnchor="middle" style={{ fill: '#fff', fontSize: 20, fontWeight: 900 }}>{li.n}</text>
+            {!li.e ? <text x={G + larg / 2} y={y + H / 2 + 5} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 14, fontWeight: 700 }}>Niveau {li.n} — plan pas encore redessiné</text>
+              : !li.cuves.length ? <text x={G + larg / 2} y={y + H / 2 + 5} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 14, fontWeight: 700 }}>Pas de salle de cours à cet étage</text>
+              : li.cuves.map(c => {
+                const k = `${li.n}|${c.l[0]}`, h = (H - 8) * (eau[k] || 0), coul = couleurRemplissage(c.r), ici = choisi === c.l[0];
+                const court = c.l[0].replace(/^[A-Za-z]+\.\d\./, ''); const id = `cuve-${plan.nom.replace(/\W/g, '')}-${k.replace(/\W/g, '')}`;
+                return (
+                  <g key={c.l[0]} role="button" tabIndex={0} className="cursor-pointer" onClick={() => onChoisir(li.n, c.l[0])}
+                    onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onChoisir(li.n, c.l[0]); } }}>
+                    <title>{`${c.l[0]} · ${c.l[1]} — ${c.r.occupe ? `${c.r.etudiants} étudiants / ${c.r.places ?? '?'} places · ${pctRemplissage(c.r)}` : 'libre'}`}</title>
+                    <clipPath id={id}><rect x={c.x + 3} y={y + 4} width={c.w - 6} height={H - 8} /></clipPath>
+                    <rect x={c.x + 3} y={y + 4} width={c.w - 6} height={H - 8} style={{ fill: '#fff', stroke: TRAIT, strokeWidth: 1.5 }} />
+                    {h > 0.5 && <g clipPath={`url(#${id})`}>
+                      <rect x={c.x} y={y + H - 4 - h + 3} width={c.w} height={h} style={{ fill: coul, opacity: 0.9 }} />
+                      <path className="vague" d={`M${c.x - 40} ${y + H - 4 - h + 3} ${Array.from({ length: Math.ceil(c.w / 20) + 4 }, (_, i) => `q10 ${i % 2 ? 5 : -5} 20 0`).join(' ')} V${y + H} H${c.x - 40} Z`} style={{ fill: coul, opacity: 0.9 }} />
+                      <path className="vague" d={`M${c.x - 40} ${y + H - 4 - h + 3} ${Array.from({ length: Math.ceil(c.w / 20) + 4 }, (_, i) => `q10 ${i % 2 ? 5 : -5} 20 0`).join(' ')}`} style={{ fill: 'none', stroke: nuance(coul.startsWith('#') ? coul : '#B9C1CC', 0.45), strokeWidth: 2 }} />
+                    </g>}
+                    {ici && <rect x={c.x + 5} y={y + 6} width={c.w - 10} height={H - 12} style={{ fill: 'none', stroke: 'var(--cp-orange)', strokeWidth: 3.5 }} />}
+                    {c.w > 34 && <text x={c.x + c.w / 2} y={y + 20} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: c.w > 60 ? 13 : 10, fontWeight: 900 }}>{court}</text>}
+                    {c.w > 44 && <text x={c.x + c.w / 2} y={y + H - 12} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: c.w > 60 ? 13 : 10, fontWeight: 800, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 }}>
+                      {c.r.occupe ? `${pctRemplissage(c.r)}${surcharge(c.r) ? ' ⚠' : ''}` : 'libre'}</text>}
+                  </g>);
+              })}
+            {li.e && li.cuves.length > 0 && <g>
+              <text x={L - 108} y={y + H / 2 - 4} style={{ fill: 'var(--cp-encre)', fontSize: 18, fontWeight: 900 }}>{li.resume.occupe ? pctRemplissage(li.resume) : '—'}</text>
+              <text x={L - 108} y={y + H / 2 + 16} style={{ fill: 'var(--cp-gris)', fontSize: 12, fontWeight: 700 }}>{li.resume.etu} étudiants</text>
+            </g>}
+          </g>);
+      })}
+      <line x1={G - 30} x2={L - 100} y1={HT - 22} y2={HT - 22} style={{ stroke: 'var(--cp-encre)', strokeWidth: 4 }} />
+    </svg>);
+}
+
+/* ───────────────────────── LA 3D ───────────────────────── */
+const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
+const iso = (x, y, z) => [(x - y) * C30, (x + y) * S30 - z];
+const pts = a => a.map(p => p.join(',')).join(' ');
+
+export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage = null }) {
+  const [ecartCible, setEcart] = useState(0);
+  useEffect(() => { const t = setTimeout(() => setEcart(28), 120); return () => clearTimeout(t); }, [plan]);   // à l'ouverture, les étages s'écartent comme des couches
+  const ecart = useLisse({ e: ecartCible }, 900).e;
+  const [seul, setSeul] = useState(false);
+  const S = 100, HS = 10;   // la plus grande face d'un étage mesure S ; une salle mesure HS de haut
+  const niveaux = plan.niveaux.filter(n => plan.etages[n] && (!seul || n === niv)).sort((a, b) => a - b);
+  // Chaque étage dans un même repère : son contour ramené à S, coin contre coin.
+  // Une seule échelle pour le bâtiment : un étage plus étroit (P3, P6…) le reste ; chaque étage est centré sur le plus grand.
+  const etages = useMemo(() => { const tous = plan.niveaux.map(n => plan.etages[n]).filter(e => e?.contour);
+    const f = S / Math.max(1, ...tous.map(e => Math.max(e.contour[2], e.contour[3])));
+    const W = Math.max(...tous.map(e => e.contour[2] * f)), P = Math.max(...tous.map(e => e.contour[3] * f));
+    return niveaux.map((n, r) => {
+    const e = plan.etages[n]; const [cx0, cy0, cw, ch] = e.contour;
+    // Les volumes réels (IMPLANTATION.decalages) : chaque étage à sa place sur le socle ; sinon, centré sur le plus grand.
+    const dd = decalage?.[n];
+    const cx = dd ? cx0 - dd[0] : cx0 - (W - cw * f) / 2 / f, cy = dd ? cy0 - dd[1] : cy0 - (P - ch * f) / 2 / f;
+    const z = r * (HS + 2 + ecart);
+    const boite = l => [(l[4] - cx) * f, (l[5] - cy) * f, (l[4] + l[6] - cx) * f, (l[5] + l[7] - cy) * f];
+    const loc = e.locaux.map(l => ({ l, b: boite(l), cours: indexDe(l[0]) != null || COURS.includes(l[3]) }))
+      .sort((a, b) => (a.b[0] + a.b[2] + a.b[1] + a.b[3]) - (b.b[0] + b.b[2] + b.b[1] + b.b[3]));
+    const d0 = dd ? dd[0] * f : (W - cw * f) / 2, d1 = dd ? dd[1] * f : (P - ch * f) / 2;
+    return { n, z, dalle: [d0, d1, d0 + cw * f, d1 + ch * f], loc };
+  }); }, [plan, niveaux.join(','), ecart, indexDe, decalage]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const cibles = {}; const rs = {};
+  etages.forEach(e => e.loc.forEach(o => { if (!o.cours) return; const k = `${e.n}|${o.l[0]}`; const r = remplir(o.l); rs[k] = r; cibles[k] = r.occupe ? (r.taux == null ? 1 : Math.min(r.taux, 1)) : 0; }));
+  const eau = useLisse(cibles);
+  // Le cadre : tous les coins projetés.
+  const tous = etages.flatMap(e => [[e.dalle[0], e.dalle[1]], [e.dalle[2], e.dalle[1]], [e.dalle[0], e.dalle[3]], [e.dalle[2], e.dalle[3]]].flatMap(([x, y]) => [iso(x, y, e.z - 2), iso(x, y, e.z + HS + 2)]));
+  const xs = tous.map(p => p[0]), ys = tous.map(p => p[1]);
+  const vb = tous.length ? [Math.min(...xs) - 6, Math.min(...ys) - 6, Math.max(...xs) - Math.min(...xs) + 12, Math.max(...ys) - Math.min(...ys) + 12] : [0, 0, 100, 100];
+
+  const prisme = (b, z0, z1, coul, opac = 1, trait = null) => {
+    const [x0, y0, x1, y1] = b;
+    return <>
+      <polygon points={pts([iso(x0, y1, z0), iso(x1, y1, z0), iso(x1, y1, z1), iso(x0, y1, z1)])} style={{ fill: nuance(coul, -0.18), opacity: opac, stroke: trait || 'none', strokeWidth: 0.25 }} />
+      <polygon points={pts([iso(x1, y0, z0), iso(x1, y1, z0), iso(x1, y1, z1), iso(x1, y0, z1)])} style={{ fill: nuance(coul, -0.32), opacity: opac, stroke: trait || 'none', strokeWidth: 0.25 }} />
+      <polygon points={pts([iso(x0, y0, z1), iso(x1, y0, z1), iso(x1, y1, z1), iso(x0, y1, z1)])} style={{ fill: nuance(coul, 0.12), opacity: opac, stroke: trait || 'none', strokeWidth: 0.25 }} />
+    </>;
+  };
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-3 mb-2 text-second" style={{ color: 'var(--cp-gris)' }}>
+        <label className="inline-flex items-center gap-2">Écarter les étages
+          <input type="range" min="0" max="60" step="1" value={ecartCible} onChange={ev => setEcart(Number(ev.target.value))} aria-label="Écart entre les étages" /></label>
+        <label className="inline-flex items-center gap-2"><input type="checkbox" checked={seul} onChange={ev => setSeul(ev.target.checked)} /> Seulement le niveau {niv}</label>
+        {plan.niveaux.some(n => !plan.etages[n]) && <span>Les niveaux {plan.niveaux.filter(n => !plan.etages[n]).join(', ')} ne sont pas encore redessinés.</span>}
+      </div>
+      {!etages.length ? <p className="p-8 text-center" style={{ color: 'var(--cp-gris)' }}>Aucun étage de ce bâtiment n’est encore redessiné.</p> :
+      <svg viewBox={vb.join(' ')} className="w-full h-auto max-h-[75vh] block mx-auto" role="img" aria-label={`${plan.nom} en 3D : les salles se remplissent comme de l'eau`}>
+        {etages.map(e => <g key={e.n}>
+          {prisme(e.dalle, e.z - 2, e.z, '#C9D2DE', 1, TRAIT)}
+          {(() => { const [x, y] = iso(e.dalle[0], e.dalle[3], e.z - 1); return <g><rect x={x - 9} y={y - 4} width={7} height={7} style={{ fill: COUL_NIV[e.n] || '#6B7A90' }} />
+            <text x={x - 5.5} y={y + 1.6} textAnchor="middle" style={{ fill: '#fff', fontSize: 5, fontWeight: 900 }}>{e.n}</text></g>; })()}
+          {e.loc.map(o => {
+            if (!o.cours) return null;   // vue simplifiée : la dalle, et les seules salles de cours
+            const k = `${e.n}|${o.l[0]}`, r = rs[k], zw = e.z + HS * (eau[k] || 0), coul = couleurRemplissage(r), ici = choisi === o.l[0] && e.n === niv;
+            const [x0, y0, x1, y1] = o.b; const haut = e.z + HS;
+            const [tx, ty] = iso((x0 + x1) / 2, (y0 + y1) / 2, haut);
+            return (
+              <g key={o.l[0]} role="button" tabIndex={0} className="cursor-pointer" onClick={() => onChoisir(e.n, o.l[0])}
+                onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onChoisir(e.n, o.l[0]); } }}>
+                <title>{`${o.l[0]} · ${o.l[1]} — ${r.occupe ? `${r.etudiants} étudiants / ${r.places ?? '?'} places · ${pctRemplissage(r)}${surcharge(r) ? ' (surcharge)' : ''}` : 'libre'}`}</title>
+                {/* le fond de la cuve */}
+                <polygon points={pts([iso(x0, y0, e.z), iso(x1, y0, e.z), iso(x1, y1, e.z), iso(x0, y1, e.z)])} style={{ fill: '#F7F9FC', stroke: TRAIT, strokeWidth: 0.3 }} />
+                {/* les deux parois du fond */}
+                <polygon points={pts([iso(x0, y0, e.z), iso(x1, y0, e.z), iso(x1, y0, haut), iso(x0, y0, haut)])} style={{ fill: '#EEF2F7', opacity: 0.7, stroke: TRAIT, strokeWidth: 0.25 }} />
+                <polygon points={pts([iso(x0, y0, e.z), iso(x0, y1, e.z), iso(x0, y1, haut), iso(x0, y0, haut)])} style={{ fill: '#E6EBF2', opacity: 0.7, stroke: TRAIT, strokeWidth: 0.25 }} />
+                {/* l'eau */}
+                {zw > e.z + 0.05 && prisme(o.b, e.z, zw, niveauRemplissage(r) === 'libre' ? '#FFFFFF' : coul, 0.88)}
+                {/* le verre devant */}
+                <polygon points={pts([iso(x0, y1, e.z), iso(x1, y1, e.z), iso(x1, y1, haut), iso(x0, y1, haut)])} style={{ fill: '#DCEBFA', opacity: 0.16, stroke: TRAIT, strokeWidth: 0.35 }} />
+                <polygon points={pts([iso(x1, y0, e.z), iso(x1, y1, e.z), iso(x1, y1, haut), iso(x1, y0, haut)])} style={{ fill: '#DCEBFA', opacity: 0.12, stroke: TRAIT, strokeWidth: 0.35 }} />
+                <polygon points={pts([iso(x0, y0, haut), iso(x1, y0, haut), iso(x1, y1, haut), iso(x0, y1, haut)])} style={{ fill: 'none', stroke: ici ? 'var(--cp-orange)' : TRAIT, strokeWidth: ici ? 1.4 : 0.4 }} />
+                {(x1 - x0) + (y1 - y0) > 22 && <text x={tx} y={ty + 1} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 3.6, fontWeight: 900, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 0.9 }}>
+                  {`${o.l[0].replace(/^[A-Za-z]+\.\d\./, '')} · ${r.occupe ? pctRemplissage(r) + (surcharge(r) ? ' ⚠' : '') : 'libre'}`}</text>}
+              </g>);
+          })}
+        </g>)}
+      </svg>}
+    </div>);
+}
+
+/** Le remplissage d'un étage : Σ étudiants ÷ Σ (places × créneaux) des salles occupées à effectif connu. */
+export function remplissageEtage(etage, indexDe, remplir) {
+  const r = sallesDe(etage, indexDe).map(l => remplir(l));
+  const occ = r.filter(x => x.occupe), connus = occ.filter(x => x.taux != null);
+  const etu = connus.reduce((t, x) => t + x.etudiants, 0), pl = connus.reduce((t, x) => t + (x.places || 0) * (x.creneaux || 1), 0);
+  return { occupe: occ.length > 0, etudiants: occ.reduce((t, x) => t + (x.etudiants || 0), 0), taux: pl ? etu / pl : null, salles: r.length };
+}
+
+/* ─────────────── LE CAMPUS : un parallélépipède par bâtiment, découpé en étages ───────────────
+   Chaque bâtiment est à sa place, relevée sur le plan du campus de l'ULB (IMPLANTATION, plansCampus.js), vu depuis le sud-est : le
+   Nile, carré au milieu de l'esplanade entre le P et le N (deux barres parallèles, nord-sud), est posé à la hauteur du niveau 3 (on y entre en sortant du niveau 3 du P).
+   Chaque étage garde sa forme, centrée dans l'emprise du bâtiment. Les hauteurs sont un peu exagérées pour lire les étages. */
+export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisirBat }) {
+  const HS = 10, m = implantation.metresParPixel;
+  const rects = Object.values(implantation.batiments).concat(Object.values(implantation.contexte || {}).map(c => c.rect));
+  const ox = Math.min(...rects.map(r => r[0])), oy = Math.min(...rects.map(r => r[1]));
+  // Plan du campus (x vers l'est, y vers le sud) → repère 3D (u vers le sud, v vers l'est) : on regarde depuis le sud-est.
+  const emprise = r => ({ u: (r[1] - oy) * m, v: (r[0] - ox) * m, du: r[3] * m, dv: r[2] * m });
+  const bats = Object.entries(implantation.batiments).filter(([k]) => plans[k]).map(([k, r]) => {
+    const p = plans[k], e = emprise(r); const et = Object.values(p.etages || {}).filter(x => x?.contour);
+    const ns = !!implantation.nordSud?.[k];   // la longueur des plans court du nord au sud : on tourne l'étage d'un quart de tour
+    const maxL = Math.max(1, ...et.map(x => x.contour[2])), maxH = Math.max(1, ...et.map(x => x.contour[3]));
+    const dec = implantation.decalages?.[k];
+    // Avec des décalages relevés, l'échelle suit la LONGUEUR du bâtiment (la barre garde ses vraies proportions) ; le socle est borné à l'emprise.
+    const f = dec ? (ns ? e.du / maxL : e.dv / maxL) : ns ? Math.min(e.du / maxL, e.dv / maxH) : Math.min(e.dv / maxL, e.du / maxH);
+    const boiteDe = (x, n) => {
+      if (p.niveaux.length === 1 || !x?.contour) return [e.du, e.dv, 0, 0];
+      let a = x.contour[2] * f, b = x.contour[3] * f; const [da, db] = dec?.[n] ? dec[n].map(d => d * f) : [null, null];
+      if (ns) { b = Math.min(b, e.dv); a = Math.min(a, e.du); return da == null ? [a, b, (e.du - a) / 2, (e.dv - b) / 2] : [a, b, Math.min(da, e.du - a), Math.min(db, e.dv - b)]; }
+      a = Math.min(a, e.dv); b = Math.min(b, e.du); return da == null ? [b, a, (e.du - b) / 2, (e.dv - a) / 2] : [b, a, Math.min(db, e.du - b), Math.min(da, e.dv - a)];
+    };
+    return { k, p, ...e, boiteDe };
+  });
+  const ctx = Object.entries(implantation.contexte || {}).map(([k, c]) => ({ k, nom: c.nom, niveaux: c.niveaux, ...emprise(c.rect) }));
+  const cibles = {}; const rs = {};
+  bats.forEach(b => b.p.niveaux.forEach(n => { const e = b.p.etages[n]; if (!e) return; const r = remplissageEtage(e, indexDe, remplir); rs[`${b.k}|${n}`] = r; cibles[`${b.k}|${n}`] = r.occupe ? (r.taux == null ? 1 : Math.min(r.taux, 1)) : 0; }));
+  const eau = useLisse(cibles);
+  const min = Math.min(...bats.flatMap(b => b.p.niveaux));
+  const zDe = n => (n - min) * HS;
+  const tout = [...bats.map(b => ({ ...b, haut: zDe(Math.max(...b.p.niveaux)) + HS })), ...ctx.map(c => ({ ...c, haut: c.niveaux * HS }))];
+  const coins = tout.flatMap(b => [[b.u, b.v], [b.u + b.du, b.v], [b.u, b.v + b.dv], [b.u + b.du, b.v + b.dv]].flatMap(([u, v]) => [iso(u, v, -3), iso(u, v, b.haut + 18)]));
+  const xs = coins.map(p => p[0]), ys = coins.map(p => p[1]);
+  const vb = [Math.min(...xs) - 30, Math.min(...ys) - 12, Math.max(...xs) - Math.min(...xs) + 60, Math.max(...ys) - Math.min(...ys) + 24];
+  const face = (x0, y0, x1, y1, z0, z1, coul, opac, trait) => <>
+    <polygon points={pts([iso(x0, y1, z0), iso(x1, y1, z0), iso(x1, y1, z1), iso(x0, y1, z1)])} style={{ fill: nuance(coul, -0.15), opacity: opac, stroke: trait || 'none', strokeWidth: 0.6 }} />
+    <polygon points={pts([iso(x1, y0, z0), iso(x1, y1, z0), iso(x1, y1, z1), iso(x1, y0, z1)])} style={{ fill: nuance(coul, -0.3), opacity: opac, stroke: trait || 'none', strokeWidth: 0.6 }} />
+    <polygon points={pts([iso(x0, y0, z1), iso(x1, y0, z1), iso(x1, y1, z1), iso(x0, y1, z1)])} style={{ fill: nuance(coul, 0.12), opacity: opac, stroke: trait || 'none', strokeWidth: 0.6 }} /></>;
+  const dessin = [...tout].sort((a, c) => (a.u + a.du / 2 + a.v + a.dv / 2) - (c.u + c.du / 2 + c.v + c.dv / 2));   // du plus loin au plus près
+  return (
+    <svg viewBox={vb.join(' ')} className="w-full h-auto max-h-[75vh] block mx-auto" role="img" aria-label="Le campus en 3D, à l'implantation réelle : chaque bâtiment, étage par étage, rempli selon ses salles">
+      {dessin.map(b => {
+        if (!b.p) { const [tx, ty] = iso(b.u + b.du / 2, b.v + b.dv / 2, b.haut + 6);
+          return <g key={b.k} style={{ pointerEvents: 'none' }}>{face(b.u, b.v, b.u + b.du, b.v + b.dv, 0, b.haut, '#E4E7EC', 0.12, '#B4BECB')}
+            <text x={tx} y={ty} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 11, fontWeight: 800 }}>{b.nom}</text></g>; }
+        const niv = [...b.p.niveaux].sort((a, c) => a - c), bas = zDe(niv[0]);
+        const [tx, ty] = iso(b.u + b.du / 2, b.v + b.dv / 2, b.haut + 7);
+        return (
+          <g key={b.k} role="button" tabIndex={0} className="cursor-pointer" onClick={() => onChoisirBat(b.k)}
+            onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onChoisirBat(b.k); } }}>
+            <title>{`${b.p.nom} — ouvrir ses étages en 3D`}</title>
+            {bas > 0 && face(b.u, b.v, b.u + b.du, b.v + b.dv, 0, bas - 0.4, '#D9CDB4', 1, '#A89878')}
+            {face(b.u - 1.5, b.v - 1.5, b.u + b.du + 1.5, b.v + b.dv + 1.5, bas - 2, bas, '#C9D2DE', 1, TRAIT)}
+            {niv.map(n => {
+              const [du, dv, ou, ov] = b.boiteDe(b.p.etages[n], n); const x0 = b.u + ou, y0 = b.v + ov, x1 = x0 + du, y1 = y0 + dv;
+              const z0 = zDe(n), z1 = z0 + HS - 0.8, k = `${b.k}|${n}`, r = rs[k];
+              if (!b.p.etages[n]) return <g key={n}>{face(x0, y0, x1, y1, z0, z1, '#E9EDF2', 0.95, '#B4BECB')}</g>;
+              const zw = z0 + (z1 - z0) * (eau[k] || 0);
+              return <g key={n}>
+                <polygon points={pts([iso(x0, y0, z0), iso(x1, y0, z0), iso(x1, y1, z0), iso(x0, y1, z0)])} style={{ fill: '#F7F9FC', stroke: TRAIT, strokeWidth: 0.5 }} />
+                {zw > z0 + 0.05 && face(x0, y0, x1, y1, z0, zw, r.salles ? couleurRemplissage(r) : '#E9EDF2', 0.9)}
+                {face(x0, y0, x1, y1, z0, z1, '#DCEBFA', 0.14, TRAIT)}
+                {(() => { const [lx, ly] = iso(x1, y1, (z0 + z1) / 2); return <text x={lx + 4} y={ly + 3} style={{ fill: 'var(--cp-encre)', fontSize: 9, fontWeight: 800, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 2 }}>{`${n} · ${r.salles ? (r.occupe ? pctRemplissage(r) : 'libre') : '—'}`}</text>; })()}
+              </g>;
+            })}
+            <text x={tx} y={ty} textAnchor="middle" style={{ fill: bat === b.k ? 'var(--cp-orange)' : 'var(--cp-encre)', fontSize: 17, fontWeight: 900, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 }}>{b.k}</text>
+          </g>);
+      })}
+      {(() => { const [x, y] = iso(-6, (tout.reduce((a, b) => Math.max(a, b.v + b.dv), 0)) + 10, 0); return <g transform={`translate(${x} ${y})`}>
+        <text x={0} y={0} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 10, fontWeight: 800 }}>↑ N</text></g>; })()}
+    </svg>);
+}
+
+/* ─────────────── LE PLAN DU CAMPUS, vu du ciel : on touche un bâtiment, il s'ouvre en couches ─────────────── */
+export function PlanCampus({ plans, implantation, indexDe, remplir, bat, onChoisirBat }) {
+  const rects = Object.values(implantation.batiments).concat(Object.values(implantation.contexte || {}).map(c => c.rect));
+  const x0 = Math.min(...rects.map(r => r[0])) - 30, y0 = Math.min(...rects.map(r => r[1])) - 30;
+  const x1 = Math.max(...rects.map(r => r[0] + r[2])) + 30, y1 = Math.max(...rects.map(r => r[1] + r[3])) + 30;
+  const etat = Object.fromEntries(Object.keys(implantation.batiments).filter(k => plans[k]).map(k => {
+    const p = plans[k]; const r = p.niveaux.map(n => p.etages[n]).filter(Boolean).map(e => remplissageEtage(e, indexDe, remplir));
+    const occ = r.filter(x => x.occupe && x.taux != null);
+    const salles = r.reduce((t, x) => t + x.salles, 0), etu = r.reduce((t, x) => t + (x.etudiants || 0), 0);
+    const taux = occ.length ? occ.reduce((t, x) => t + x.taux * x.etudiants, 0) / Math.max(1, occ.reduce((t, x) => t + x.etudiants, 0)) : null;
+    return [k, { occupe: r.some(x => x.occupe), taux, etudiants: etu, salles }];
+  }));
+  const px = 100 / implantation.metresParPixel;   // 100 m
+  return (
+    <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} className="w-full h-auto max-h-[70vh] block mx-auto" role="img" aria-label="Le plan du campus : touchez un bâtiment pour l'ouvrir en 3D">
+      <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} style={{ fill: '#EEF1F5' }} />
+      {Object.entries(implantation.contexte || {}).map(([k, c]) => { const [x, y, w, h] = c.rect;
+        return <g key={k}><rect x={x} y={y} width={w} height={h} style={{ fill: 'none', stroke: '#B4BECB', strokeWidth: 1, strokeDasharray: '4 3' }} />
+          <text x={x + w / 2} y={y + h / 2 + 4} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 10, fontWeight: 800 }}>{c.nom}</text></g>; })}
+      {Object.entries(implantation.batiments).filter(([k]) => plans[k]).map(([k, [x, y, w, h]]) => {
+        const r = etat[k]; const coul = r.salles ? couleurRemplissage(r) : '#FFFFFF';
+        return (
+          <g key={k} role="button" tabIndex={0} className="cursor-pointer" onClick={() => onChoisirBat(k)}
+            onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onChoisirBat(k); } }}>
+            <title>{`${plans[k].nom} — ${r.occupe ? `${r.etudiants} étudiants · ${pctRemplissage(r)}` : 'libre'} — ouvrir en 3D`}</title>
+            <rect x={x} y={y} width={w} height={h} style={{ fill: coul, stroke: bat === k ? 'var(--cp-orange)' : 'var(--cp-marine)', strokeWidth: bat === k ? 3.5 : 2, transition: 'fill .5s' }} />
+            <text x={x + w / 2} y={y + h / 2 - 2} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: w < 35 ? 11 : 15, fontWeight: 900, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 }}>{k}</text>
+            <text x={x + w / 2} y={y + h / 2 + 12} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 9, fontWeight: 800, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 2.5 }}>{r.salles ? (r.occupe ? pctRemplissage(r) : 'libre') : '—'}</text>
+          </g>);
+      })}
+      <g transform={`translate(${x0 + 14} ${y1 - 14})`}>
+        <line x1={0} x2={px} y1={0} y2={0} style={{ stroke: 'var(--cp-encre)', strokeWidth: 2 }} />
+        <text x={px / 2} y={-5} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 9, fontWeight: 700 }}>100 m</text>
+        <text x={px + 16} y={4} style={{ fill: 'var(--cp-gris)', fontSize: 10, fontWeight: 800 }}>↑ N</text>
+      </g>
+    </svg>);
+}

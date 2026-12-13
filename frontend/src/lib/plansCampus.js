@@ -79,3 +79,22 @@ export function propositionDuPlan(nom) {
   const c = codeLocal(nom);
   return c ? (CORRESPONDANCES[c] || c) : null;
 }
+
+/** L'IMPLANTATION DES BÂTIMENTS sur le campus, relevée sur le plan « Campus Erasme » de l'ULB (2025) : [x, y, largeur, hauteur] en
+   pixels du plan (nord en haut ; 100 m ≈ 72 px). Le plan dessine le P et le N accolés ; entre eux s'étend l'esplanade, au milieu de
+   laquelle l'auditoire J. Nile (MA², 2018, 325 places) est un carré, auquel on accède depuis le niveau 3 du P (Charles, 13/12/2026).
+   L'esplanade et le carré du Nile sont donc approchés : le P et le N sont un peu resserrés pour leur faire place. Le N n'est pas à
+   l'Institut : il est dessiné en transparence, sans étages, pour situer l'esplanade ; les bâtiments de l'Institut sont le P, le Nile,
+   le R et le Tc. Le P et le N sont deux barres parallèles, orientées nord-sud, face à face
+   de part et d'autre de l'esplanade (Charles, 13/12/2026) : la longueur des plans du P (leur axe x) court donc du nord au sud. */
+export const IMPLANTATION = {
+  source: 'Plan du campus Erasme (ULB, 2025)', metresParPixel: 100 / 72,
+  batiments: { P: [408, 503, 59, 81], Nile: [467, 533, 20, 20], R: [361, 525, 27, 33], Tc: [184, 394, 43, 31] },
+  nordSud: { P: true },
+  // LES VOLUMES RÉELS (relevés sur les plans, même échelle pour tous les étages ; MA² : « deux volumes sertis dans une base de béton
+  // sombre ») : le P est un SOCLE large aux niveaux 1-2, puis une BARRE aux niveaux 3-5, le long du côté ouest (la rue intérieure
+  // P.x.309 tombe au même endroit du niveau 2 au niveau 3), puis un petit volume aux niveaux 6-7 sur la rangée sud de la barre.
+  // Décalage de chaque étage dans le repère du socle, en pixels des plans [le long de l'axe x des plans, en travers] ; 0 = bord ouest.
+  decalages: { P: { 1: [0, 0], 2: [0, 0], 3: [0, 0], 4: [0, 0], 5: [0, 0], 6: [0, 430], 7: [0, 430] } },   // l'axe x des plans de ce bâtiment court du nord au sud (et non d'ouest en est)
+  contexte: { N: { rect: [487, 503, 28, 81], nom: 'N', niveaux: 4 } },   // le N, en transparence : seulement pour situer l'esplanade
+};

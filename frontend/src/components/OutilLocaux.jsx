@@ -242,6 +242,8 @@ function EtapeLocaux({ versAgenda, donnees, loc, ecriture, appel, recharger, set
           <button type="button" aria-pressed={face === 'liste'} onClick={() => setFace('liste')}>La liste</button>
           <button type="button" aria-pressed={face === 'plat'} onClick={() => setFace('plat')}>À plat : ce qui est libre</button>
           <button type="button" aria-pressed={face === 'plans'} onClick={() => setFace('plans')}>Les plans</button>
+          <button type="button" aria-pressed={face === 'elevation'} onClick={() => setFace('elevation')}>En élévation</button>
+          <button type="button" aria-pressed={face === '3d'} onClick={() => setFace('3d')}>En 3D</button>
           <button type="button" aria-pressed={face === 'rapprocher'} onClick={() => setFace('rapprocher')}>Rapprocher les salles</button>
         </div>
         {face === 'liste' && <>
@@ -257,7 +259,7 @@ function EtapeLocaux({ versAgenda, donnees, loc, ecriture, appel, recharger, set
           poser={async c => { await appel('locaux', { method: 'PUT', body: c }); await recharger(); setFiltre('tous'); setQ(c.nom); setNouveau(false); }} />}
       </div>
       {face === 'rapprocher' && <RapprocherSalles loc={loc} ecriture={ecriture} appel={appel} recharger={recharger} setErreur={setErreur} />}
-      {(face === 'plat' || face === 'plans') && <PlansCampus D={donnees} locaux={loc.locaux} onAgenda={versAgenda} vue={face} onVue={setFace} />}
+      {['plat', 'plans', 'elevation', '3d'].includes(face) && <PlansCampus D={donnees} locaux={loc.locaux} onAgenda={versAgenda} vue={face} onVue={setFace} />}
       {face === 'liste' && <div className="carte">
         <EnteteCarte titre={<>{`Les locaux (${liste.length})`} <BulleAide titre="Comment lire">Une ligne par local, au nom qu’Hyperplanning lui donne, avec ce que Lucie sait déjà (Organisation → Locaux : places, type, équipements). Une case vide ici est vide dans Lucie aussi : la remplir une fois suffit. Un local sans places ne reçoit personne dans la proposition. Chaque case s’enregistre en la quittant.</BulleAide></>} />
         <Tableau className="!border-0 !rounded-none" dense>
