@@ -259,6 +259,16 @@ const STYLES_ECRIT = `
 `;
 
 /** Le HTML de l'écrit, dans l'enveloppe commune. `user` décide de la signature : seule la direction appose la sienne. */
+/* LA FEUILLE À L'ÉCRAN PORTE LE STYLE DU PDF : les mêmes règles Campus, réécrites pour le texte de l'éditeur. Écartées : ce qui ne
+   vaut que sur papier (le saut de page invisible, le premier titre masqué des textes de la Documentation). */
+export function stylesFeuille(portee = '.feuille-ecrit .ProseMirror') {
+  return (STYLES_CAMPUS + STYLES_ECRIT).split('\n')
+    .filter(l => l.includes('{') && !/hr\.ec-saut|h1:first-child|cp-entete|ec-dest|ec-bande|ec-date|ec-ref|ec-objet|ec-signe|ec-fiche|ec-direction|ec-qr|ec-ia/.test(l))
+    .map(l => l.replace(/\.cp-corps/g, portee).replace(/^\.cp\{/, `${portee}{`))
+    .filter(l => l.startsWith(portee))
+    .join('\n');
+}
+
 export function composerEcrit(e, user) {
   const c = typeof e.champs === 'string' ? JSON.parse(e.champs || '{}') : (e.champs || {});
   /* Qui signe se lit sur la ligne enregistrée (`e._eff`, posé par la route avant le calcul des blocs), jamais sur les champs. */

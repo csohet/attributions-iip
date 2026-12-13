@@ -11,6 +11,7 @@ import { calculerBloc, remplirBlocs } from '../lib/blocsLucie.js';
 import { identiteEtablissement } from './config.js';
 import { piedBalisage } from '../lib/document.js';
 import { logoCourant } from '../lib/identite.js';
+import { stylesFeuille } from '../lib/ecrits.js';
 import { MODELES, migrerEcrits, peutEcrire, estDirection, champsInitiaux, contenuInitial, composerEcrit, noterSortie, ecritEnWord,
   estLeDirecteur, estSignataire, signataireDe, imageSignature, signatureEffective, empreinteEcrit, lienReponse, TYPES_COURRIER, blocageSortie } from '../lib/ecrits.js';
 
