@@ -673,12 +673,15 @@ export function recuperation(uid, annee) {
     }
   }
   const du = Math.round(REGLES.hebdo * (Number(p.fraction) || 1)) * (52 - REGLES.congesAnnuels);
-  const depassement = Math.max(0, total - du);
+  /* UN SEUL BILAN (Charles : « comment peut-on avoir moins de 1 404 h et des heures à récupérer ? ») : les heures comptées = les
+     heures faites + 20 % du soir et du samedi ; au-delà de l'horaire classique, c'est à récupérer ; en deçà, c'est à replacer. */
   const bonusSoir = Math.round(soir * BONUS_SOIR_SAMEDI), bonusSamedi = Math.round(samedi * BONUS_SOIR_SAMEDI);
-  const aRecuperer = depassement + bonusSoir + bonusSamedi;
+  const comptees = total + bonusSoir + bonusSamedi;
+  const depassement = Math.max(0, total - du);
+  const aRecuperer = Math.max(0, comptees - du);
   const jourType = Math.round(REGLES.hebdo * (Number(p.fraction) || 1) / 5);
   const a1 = Number(String(annee).split('-')[0]);
-  return { du, total, depassement, manque: Math.max(0, du - total), soir, bonus_soir: bonusSoir, soirs: nSoirs, samedi, bonus_samedi: bonusSamedi,
+  return { du, total, comptees, depassement, manque: Math.max(0, du - comptees), soir, bonus_soir: bonusSoir, soirs: nSoirs, samedi, bonus_samedi: bonusSamedi,
     samedis: nSamedis, a_recuperer: aRecuperer, jour_type: jourType, jours: Math.ceil((aRecuperer / jourType) * 2) / 2,
     avant: debutDAnnee(a1 + 1), pris, posees, reste: Math.max(0, aRecuperer - pris),
     jours_reste: Math.ceil((Math.max(0, aRecuperer - pris) / jourType) * 2) / 2 };

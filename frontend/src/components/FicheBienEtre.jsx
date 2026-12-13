@@ -84,17 +84,19 @@ export default function FicheBienEtre({ nom, fraction = 1, semaines, soirs = nul
         <div className="px-5 pb-5 pt-1 space-y-4 border-t border-slate-100">
           {recup && (
             <div>
-              <div className="intertitre mt-3">D’où viennent les heures à récupérer</div>
+              <div className="intertitre mt-3">Le bilan de l’année</div>
               <table className="w-full text-second">
-                <thead><tr className="tab-entete"><th className="text-left px-2 py-1">Source</th><th className="text-right px-2 py-1">Heures réelles</th><th className="text-right px-2 py-1">Comptées</th><th className="text-right px-2 py-1">À récupérer</th></tr></thead>
                 <tbody>
-                  <tr className="ligne-maison"><td className="px-2 py-1">Heures en plus de l’horaire classique ({hm(recup.du)})</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.total)}</td><td className="px-2 py-1 text-right">× 1</td><td className="px-2 py-1 text-right tabular-nums" style={{ color: violet }}>{hm(recup.depassement)}</td></tr>
-                  <tr className="ligne-maison"><td className="px-2 py-1">Après 20 h ({recup.soirs} soirée{recup.soirs > 1 ? 's' : ''})</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.soir)}</td><td className="px-2 py-1 text-right">+ 20 %</td><td className="px-2 py-1 text-right tabular-nums" style={{ color: violet }}>{hm(recup.bonus_soir)}</td></tr>
-                  <tr className="ligne-maison"><td className="px-2 py-1">Samedis ({recup.samedis})</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.samedi)}</td><td className="px-2 py-1 text-right">+ 20 %</td><td className="px-2 py-1 text-right tabular-nums" style={{ color: violet }}>{hm(recup.bonus_samedi)}</td></tr>
-                  <tr className="ligne-maison font-semibold"><td className="px-2 py-1">Total</td><td></td><td></td><td className="px-2 py-1 text-right tabular-nums" style={{ color: violet }}>{hm(recup.a_recuperer)}</td></tr>
+                  <tr className="ligne-maison"><td className="px-2 py-1">Heures faites</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.total)}</td></tr>
+                  <tr className="ligne-maison"><td className="px-2 py-1">+ 20 % des heures après 20 h ({recup.soirs} soirée{recup.soirs > 1 ? 's' : ''}, {hm(recup.soir)})</td><td className="px-2 py-1 text-right tabular-nums">+ {hm(recup.bonus_soir)}</td></tr>
+                  <tr className="ligne-maison"><td className="px-2 py-1">+ 20 % des heures du samedi ({recup.samedis} samedi{recup.samedis > 1 ? 's' : ''}, {hm(recup.samedi)})</td><td className="px-2 py-1 text-right tabular-nums">+ {hm(recup.bonus_samedi)}</td></tr>
+                  <tr className="ligne-maison font-semibold"><td className="px-2 py-1">= Heures comptées</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.comptees)}</td></tr>
+                  <tr className="ligne-maison"><td className="px-2 py-1">Horaire classique (heures dues)</td><td className="px-2 py-1 text-right tabular-nums">− {hm(recup.du)}</td></tr>
+                  <tr className="ligne-maison font-semibold"><td className="px-2 py-1">{recup.a_recuperer > 0 ? `À récupérer, avant le ${dateFr(recup.avant)}` : recup.manque > 0 ? 'À replacer' : 'Bilan'}</td>
+                    <td className="px-2 py-1 text-right tabular-nums" style={{ color: recup.a_recuperer > 0 ? violet : recup.manque > 0 ? att : undefined }}>{recup.a_recuperer > 0 ? hm(recup.a_recuperer) : recup.manque > 0 ? hm(recup.manque) : 'juste'}</td></tr>
                 </tbody>
               </table>
-              <p className="text-mention text-slate-500 mt-1">Les heures du soir et du samedi font partie de l’horaire ; seul leur supplément de 20 % va au compteur, sauf ce qui dépasse l’horaire classique, qui y va en entier. Une récupération prise avant la semaine 1 compense l’année qui se termine.</p>
+              <p className="text-mention text-slate-500 mt-1">Une heure après 20 h ou un samedi compte 1 h 12. Au-delà de l’horaire classique, l’écart se récupère avant la semaine 1 de l’année suivante ; en deçà, il reste à replacer.</p>
             </div>)}
           <div className="intertitre">Semaine par semaine</div>
           {a.periodes.map((p, k) => (
