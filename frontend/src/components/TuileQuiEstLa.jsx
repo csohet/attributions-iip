@@ -59,9 +59,11 @@ export function BoutonUrgence() {
   const ouvertSec = !!d?.secretariat_ouvert;
   return (<>
     <button type="button" onClick={async () => { setFace('maintenant'); await charger(); setOuvert(true); }}
-      className="objet-barre objet-barre-etat" style={{ '--e': ouvertSec ? 'var(--c-reussi)' : 'var(--c-attente)' }}
-      title={ouvertSec ? 'Le secrétariat est ouvert : qui est là, et l’appeler' : 'Urgence : qui est de permanence, et l’appeler'}>
-      <IconPhone size={16} /> Qui est là ?
+      className="group objet-barre objet-barre-etat" style={{ '--e': ouvertSec ? 'var(--c-reussi)' : 'var(--c-attente)' }}
+      aria-label="Qui est là ?" title={ouvertSec ? 'Le secrétariat est ouvert : qui est là, et l’appeler' : 'Urgence : qui est de permanence, et l’appeler'}>
+      {/* UNE ICÔNE, QUI S'OUVRE EN « QUI EST LÀ ? » AU SURVOL : la barre garde sa place. */}
+      <IconPhone size={16} />
+      <span className="overflow-hidden whitespace-nowrap max-w-0 group-hover:max-w-[8rem] group-focus-visible:max-w-[8rem] transition-[max-width] duration-300">&nbsp;Qui est là ?</span>
     </button>
     {ouvert && d && <FenetreQuiEstLa d={d} face={face} setFace={setFace} recharger={charger} onFermer={() => setOuvert(false)} />}
   </>);

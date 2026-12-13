@@ -48,7 +48,7 @@ import {
   IconChartBar, IconCalendarStats, IconEdit, IconSettings, IconLogout, IconMenu2, IconX,
   IconChalkboard, IconChalkboardTeacher, IconReportAnalytics,
   IconHome, IconBell, IconLibrary, IconGavel, IconSun, IconMoon,
-  IconShieldLock, IconShieldCheck, IconFlask, IconLayoutDashboard,
+  IconShieldLock, IconShieldCheck, IconFlask, IconLayoutDashboard, IconDotsVertical,
 } from '@tabler/icons-react';
 
 import Login from './pages/Login.jsx';
@@ -122,7 +122,34 @@ const shaOnly = BUILD_VER.includes('+')
   ? BUILD_VER.split('+')[1]?.slice(0,7)
   : BUILD_VER === 'dev' ? '' : BUILD_VER.slice(0,7);
 
-function BadgeVersion({ versionIsNew, versionDecalee, verServeurNum }) {
+/* LE MENU DES OUTILS : une icône « ⋯ » ; le panneau garde ses outils montés tant qu'il est ouvert (leurs fenêtres s'ouvrent
+   par-dessus) ; il se ferme d'un clic à côté, par Échap, ou d'un second clic sur l'icône. */
+function MenuOutils({ children }) {
+  const [ouvert, setOuvert] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!ouvert) return undefined;
+    const f = e => { if (ref.current && !ref.current.contains(e.target)) setOuvert(false); };
+    const k = e => { if (e.key === 'Escape' && !document.querySelector('.fixed.inset-0')) setOuvert(false); };
+    document.addEventListener('mousedown', f); document.addEventListener('keydown', k);
+    return () => { document.removeEventListener('mousedown', f); document.removeEventListener('keydown', k); };
+  }, [ouvert]);
+  return (
+    <span ref={ref} className="relative inline-flex">
+      <button type="button" onClick={() => setOuvert(o => !o)} aria-label="Outils" aria-expanded={ouvert} title="Outils"
+        className={`objet-barre objet-barre-icone ${ouvert ? 'ring-1 ring-[var(--c-principal)]' : ''}`}><IconDotsVertical size={16} /></button>
+      {ouvert && (
+        <div className="absolute right-0 top-full mt-1.5 z-50 w-72 bg-white border border-slate-200 rounded-carte shadow-flottant py-1.5">
+          {children}
+        </div>)}
+    </span>
+  );
+}
+function LigneOutil({ libelle, children }) {
+  return <div className="flex items-center gap-2 px-2 py-0.5 text-second text-slate-700"><span className="flex-none flex items-center gap-1">{children}</span><span className="min-w-0">{libelle}</span></div>;
+}
+
+function BadgeVersion({ versionIsNew, versionDecalee, verServeurNum, dev = false }) {
   const [ouvert, setOuvert] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -138,10 +165,10 @@ function BadgeVersion({ versionIsNew, versionDecalee, verServeurNum }) {
            la surface des menus. ET IL DIT LES DEUX MOITIÉS : compilé dans
            l'image du frontend, il ne parlait que de nginx ; le backend se
            déploie à part, et l'écart doit se voir sans qu'on le cherche. */
-        className={`relative objet-barre ${versionIsNew ? 'version-badge-new' : ''}
-          ${versionDecalee ? 'ring-1 ring-[#B45309]' : ''}`}
-        title={versionDecalee ? 'Écart de déploiement — cliquer pour le détail' : 'Version — cliquer pour le détail'}>
-        v{versionNum}
+        className={`relative objet-barre ${dev ? 'objet-barre-etat' : ''} ${versionIsNew ? 'version-badge-new' : ''}
+          ${versionDecalee ? 'ring-1 ring-[#B45309]' : ''}`} style={dev ? { '--e': 'var(--c-attente, #E8890C)' } : undefined}
+        title={versionDecalee ? 'Écart de déploiement — cliquer pour le détail' : dev ? 'Version de développement (données de test) — cliquer pour le détail' : 'Version — cliquer pour le détail'}>
+        {dev && <><IconFlask size={14} stroke={2} />&nbsp;DEV&nbsp;</>}v{versionNum}
         {versionDecalee && <span className="ml-1 text-[#B45309]">≠ {verServeurNum}</span>}
         {versionIsNew && (
           <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
@@ -750,17 +777,29 @@ function ProtectedLayout({ children }) {
                 pas de là où l'on se trouve. */}
             <BoutonUrgence />
             <RechercheLucie />
-            <AnnulerGestes />
-            <OutilsBarre />
-            {u?.role === 'admin' && (
-              <button onClick={basculerMiseEnPage} aria-label="Mise en page" aria-pressed={mep.actif}
-                title={mep.actif ? 'Mise en page activée — glissez les menus et les blocs ; cliquer pour terminer' : 'Mise en page — ranger les menus et les pages en les glissant (administrateur)'}
-                className={`objet-barre ${mep.actif ? 'objet-barre-etat' : 'objet-barre-icone'}`} style={mep.actif ? { '--e': 'var(--c-attente)' } : undefined}>
-                <IconLayoutDashboard size={16} />{mep.actif && ' Mise en page'}
-              </button>)}
+            {u?.role === 'admin' && mep.actif && (
+              <button onClick={basculerMiseEnPage} aria-label="Terminer la mise en page" className="objet-barre objet-barre-etat" style={{ '--e': 'var(--c-attente)' }}>
+                <IconLayoutDashboard size={16} /> Mise en page</button>)}
             {u?.role === 'admin' && mep.actif && <BoutonAnnulerReglage quoi="mise_en_page" className="objet-barre objet-barre-icone" libelle="Annuler" />}
+            {/* LES OUTILS DANS UN MENU (Charles : « on doit gagner de la place ») : annuler, taille de l'écran, une idée, mise en
+                page, thème, mon compte et la sortie. */}
             {!compacte && (
-            <ChoixTheme />)}
+              <MenuOutils>
+                <LigneOutil libelle="Annuler mes derniers gestes"><AnnulerGestes /></LigneOutil>
+                <LigneOutil libelle="Taille de l’écran · proposer une amélioration"><OutilsBarre /></LigneOutil>
+                {u?.role === 'admin' && (
+                  <LigneOutil libelle={mep.actif ? 'Terminer la mise en page' : 'Mise en page (ranger menus et blocs)'}>
+                    <button onClick={basculerMiseEnPage} aria-label="Mise en page" aria-pressed={mep.actif} className="objet-barre objet-barre-icone"><IconLayoutDashboard size={16} /></button>
+                  </LigneOutil>)}
+                <LigneOutil libelle="Thème"><ChoixTheme /></LigneOutil>
+                <hr className="my-1 border-slate-100" />
+                <LigneOutil libelle="Mon compte — vérification en deux temps">
+                  <button onClick={() => setCompteOuvert(true)} aria-label="Mon compte" className="objet-barre objet-barre-icone"><IconShieldLock size={16} /></button>
+                </LigneOutil>
+                <LigneOutil libelle="Se déconnecter">
+                  <button onClick={() => { oublierPlafonds(); api.logout(); navigate('/login'); }} aria-label="Se déconnecter" className="objet-barre objet-barre-icone"><IconLogout size={16} /></button>
+                </LigneOutil>
+              </MenuOutils>)}
             {import.meta.env.VITE_DEMO_MODE === 'true' && (
               <span className="objet-barre objet-barre-etat" style={{ '--e': 'var(--c-attente, #E8890C)' }}>
                 DÉMO
@@ -769,13 +808,7 @@ function ProtectedLayout({ children }) {
             {/* LE BADGE SEUL, L'INFO AU CLIC. */}
             {/* LA DEV SE DIT À CÔTÉ DE LA VERSION, PAS EN BANDEAU : le bandeau rayé prenait une ligne à chaque écran
                 et poussait la barre. Orange plein, le mot et l'icône. */}
-            {env === 'dev' && !compacte && (
-              <span className="inline-flex objet-barre objet-barre-etat" style={{ '--e': 'var(--c-attente, #E8890C)' }}
-                title="Version de développement — données de test">
-                <IconFlask size={16} stroke={2} /> DEV
-              </span>
-            )}
-            <BadgeVersion versionIsNew={versionIsNew} versionDecalee={versionDecalee} verServeurNum={verServeurNum} />
+            <BadgeVersion versionIsNew={versionIsNew} versionDecalee={versionDecalee} verServeurNum={verServeurNum} dev={env === 'dev'} />
             {/* LE COMPTE TIENT SUR UNE LIGNE.
                 Nom complet, rôle et « Déconnexion » s'empilaient sur trois
                 lignes et imposaient leur hauteur à toute la barre — donc au
@@ -791,16 +824,10 @@ function ProtectedLayout({ children }) {
                   C'est le seul endroit fixe de l'application : un réglage qui
                   vaut pour la personne et non pour l'écran n'a rien à faire
                   dans un rail qui change à chaque clic. */}
-              <button onClick={() => setCompteOuvert(true)}
-                title="Mon compte — vérification en deux temps" aria-label="Mon compte"
-                className="objet-barre objet-barre-icone">
-                <IconShieldLock size={16} />
-              </button>
-              <button onClick={() => { oublierPlafonds(); api.logout(); navigate('/login'); }}
-                title="Se déconnecter" aria-label="Se déconnecter"
-                className="objet-barre objet-barre-icone">
-                <IconLogout size={16} />
-              </button>
+              {compacte && (<>
+                <button onClick={() => setCompteOuvert(true)} title="Mon compte — vérification en deux temps" aria-label="Mon compte" className="objet-barre objet-barre-icone"><IconShieldLock size={16} /></button>
+                <button onClick={() => { oublierPlafonds(); api.logout(); navigate('/login'); }} title="Se déconnecter" aria-label="Se déconnecter" className="objet-barre objet-barre-icone"><IconLogout size={16} /></button>
+              </>)}
             </span>
           </div>
         </div>
