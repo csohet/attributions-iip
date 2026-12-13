@@ -12,6 +12,8 @@ import { installerNumeros } from './lib/numeros.js';
 import { installerTableauxTelephone } from './lib/tableauxTelephone.js';
 installerNumeros();
 installerTableauxTelephone();
+import { installerMenusDehors } from './lib/menusDehors.js';
+installerMenusDehors();
 import { installerNomsDemo } from './lib/nomsDemo.js';
 installerNomsDemo();
 // LA TAILLE DE L'ÉCRAN : posée avant le premier rendu, pour ne pas sauter.

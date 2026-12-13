@@ -2143,13 +2143,13 @@ function MenuParcourir({ portee, onPortee, sections, ues, annees }) {
   const champ = 'controle w-full border border-slate-300 rounded-champ bg-white text-second';
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOuvert(o => !o)}
+      <button data-menu-bouton type="button" onClick={() => setOuvert(o => !o)}
         title="Les dossiers que les flèches parcourent"
         className={`bouton bouton-compact inline-flex items-center gap-1 ${actifs ? 'border-[color:var(--c-principal)] text-iip-blue' : ''}`}>
         Parcourir{actifs ? ` · ${actifs}` : ''} <Chevron ouvert={ouvert} size={12} className="transition" />
       </button>
       {ouvert && (
-        <div className="absolute right-0 top-full mt-1 z-30 w-72 bg-white border border-slate-200 rounded-carte shadow-flottant p-3 space-y-2"
+        <div data-menu className="absolute right-0 top-full mt-1 z-30 w-72 bg-white border border-slate-200 rounded-carte shadow-flottant p-3 space-y-2"
           onMouseLeave={() => setOuvert(false)}>
           <div className="text-xs text-slate-500">Les flèches ‹ › passent d'un dossier à l'autre parmi :</div>
           <select className={champ} value={portee.section}

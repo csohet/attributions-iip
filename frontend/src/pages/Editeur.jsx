@@ -841,11 +841,11 @@ export default function Editeur() {
         <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-200 bg-white flex-shrink-0 flex-wrap">
           {/* LES MODÈLES S'OUVRENT D'UN MENU : la feuille prend toute la largeur. */}
           <div className="relative">
-            <button onClick={() => setShowModeles(v => !v)} className="bouton controle inline-flex items-center gap-1.5" title="Ouvrir un modèle enregistré">
+            <button data-menu-bouton onClick={() => setShowModeles(v => !v)} className="bouton controle inline-flex items-center gap-1.5" title="Ouvrir un modèle enregistré">
               <IconFolder size={15} /> Modèles <IconChevronDown size={12} className="opacity-60" />
             </button>
             {showModeles && (
-              <div className="absolute top-full left-0 mt-1 bg-white border border-slate-200 rounded-carte shadow-flottant p-2 z-50 w-80">
+              <div data-menu className="absolute top-full left-0 mt-1 bg-white border border-slate-200 rounded-carte shadow-flottant p-2 z-50 w-80">
                 <input value={filtreModeles} onChange={e => setFiltreModeles(e.target.value)} placeholder="Chercher un modèle…" autoFocus
                   data-reponses="non" className="controle w-full text-sm mb-1.5" />
                 <div className="max-h-[50vh] overflow-auto">
@@ -881,11 +881,11 @@ export default function Editeur() {
             <IconFileImport size={15} /> Word
           </button>}
           <div className="relative">
-            <button onClick={() => setShowMargins(v => !v)} className="bouton controle inline-flex items-center gap-1.5" title="Format et marges">
+            <button data-menu-bouton onClick={() => setShowMargins(v => !v)} className="bouton controle inline-flex items-center gap-1.5" title="Format et marges">
               <IconLayout size={15} /> Page <IconChevronDown size={12} className="opacity-60" />
             </button>
             {showMargins && (
-              <div className="absolute top-full right-0 mt-1 bg-white border border-slate-200 rounded-carte shadow-flottant p-3 z-50 w-64 space-y-3">
+              <div data-menu className="absolute top-full right-0 mt-1 bg-white border border-slate-200 rounded-carte shadow-flottant p-3 z-50 w-64 space-y-3">
                 <div>
                   <div className="intertitre mb-1.5">Format</div>
                   <div className="segments flex">
@@ -936,11 +936,11 @@ export default function Editeur() {
                 title="Composer la pièce sur les données d'exemple choisies">
                 <IconEye size={15} /> {generating ? 'Composition…' : 'Aperçu'}</button>
               <span className="w-px bg-[color:var(--c-principal)]/30 my-1.5" />
-              <button onClick={() => setShowExemple(v => !v)} className="!px-2 text-[color:var(--c-principal)] hover:bg-slate-50"
+              <button data-menu-bouton onClick={() => setShowExemple(v => !v)} className="!px-2 text-[color:var(--c-principal)] hover:bg-slate-50"
                 title="Sur quelles données composer l'aperçu"><IconChevronDown size={13} /></button>
             </div>
             {showExemple && (
-              <div className="absolute top-full right-0 mt-1 bg-white border border-slate-200 rounded-carte shadow-flottant p-3 z-50 w-80 space-y-2">
+              <div data-menu className="absolute top-full right-0 mt-1 bg-white border border-slate-200 rounded-carte shadow-flottant p-3 z-50 w-80 space-y-2">
                 <div className="intertitre">L’aperçu se compose sur…</div>
                 <select value={section} onChange={e => setSection(e.target.value)} className="controle w-full">
                   <option value="">Section — aucune</option>

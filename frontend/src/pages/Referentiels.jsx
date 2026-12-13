@@ -1360,11 +1360,11 @@ export default function Referentiels({ embedded = false }) {
                         </div>
                       </td>
                       <td className="px-2 py-2 text-right relative">
-                        <button onClick={() => setCatalogueSection(catalogueSection === sg.section ? null : sg.section)}
+                        <button data-menu-bouton onClick={() => setCatalogueSection(catalogueSection === sg.section ? null : sg.section)}
                           title={`Ajouter une UE à ${sg.section}`}
                           className="bouton px-2"><IconPlus size={14} /></button>
                         {catalogueSection === sg.section && (
-                          <div className="absolute right-2 top-full mt-1 z-30 bg-white border border-slate-200 rounded-carte shadow-dessus py-1 w-64 text-left">
+                          <div data-menu className="absolute right-2 top-full mt-1 z-30 bg-white border border-slate-200 rounded-carte shadow-dessus py-1 w-64 text-left">
                             <button onClick={() => { setCatalogueOpen(sg.section); setCatalogueSection(null); }}
                               className="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 flex items-center gap-2">
                               <IconLink size={15} className="text-slate-500" /><span>Rattacher une UE existante</span>
