@@ -58,7 +58,7 @@ async function json(url, opts = {}) {
 
 export default function MesEcrits({ nouveau = 0 }) {
   const [liste, setListe] = useState(null);
-  const [filtre, setFiltre] = useState('tous');
+  const [filtre, setFiltre] = useState(() => (new URLSearchParams(window.location.search).get('filtre') === 'a_valider' ? 'a_valider' : 'tous'));
   const [q, setQ] = useState('');
   const [modeleVu, setModeleVu] = useState('');
   const [choix, setChoix] = useState(false);
@@ -69,7 +69,8 @@ export default function MesEcrits({ nouveau = 0 }) {
   useEffect(() => { const t = setTimeout(charger, 250); return () => clearTimeout(t); }, [charger]);
   useEffect(() => { if (nouveau) setChoix(true); }, [nouveau]);
 
-  const vus = useMemo(() => (liste || []).filter(e => (filtre === 'tous' || (filtre === 'brouillons' ? e.statut === 'brouillon' : e.statut !== 'brouillon'))
+  const nbAValider = (liste || []).filter(e => e.a_valider).length;
+  const vus = useMemo(() => (liste || []).filter(e => (filtre === 'tous' || (filtre === 'a_valider' ? e.a_valider : filtre === 'brouillons' ? e.statut === 'brouillon' : e.statut !== 'brouillon'))
     && (!modeleVu || e.modele === modeleVu)), [liste, filtre, modeleVu]);
 
   async function creer(modele, depuis = null) {
@@ -86,7 +87,7 @@ export default function MesEcrits({ nouveau = 0 }) {
           <option value="">Tous les modèles</option>{MODELES.map(m => <option key={m.cle} value={m.cle}>{m.libelle}</option>)}
         </select>
         <div className="segments">
-          {[['tous', 'Tous'], ['brouillons', 'Brouillons'], ['sortis', 'Sortis']].map(([k, l]) => (
+          {[['tous', 'Tous'], ['brouillons', 'Brouillons'], ['sortis', 'Sortis'], ['a_valider', `À valider par la direction${nbAValider ? ` (${nbAValider})` : ''}`]].map(([k, l]) => (
             <button key={k} type="button" onClick={() => setFiltre(k)}
               className={`px-3 py-1.5 text-sm ${filtre === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{l}</button>))}
         </div>
@@ -104,10 +105,11 @@ export default function MesEcrits({ nouveau = 0 }) {
               <Tr key={e.id} className="cursor-pointer" onClick={() => setOuvert({ id: e.id })}>
                 <Td><b className="text-iip-blue">{e.titre || <span className="text-slate-400">(sans objet)</span>}</b>
                   <div className="text-second text-slate-500">{e.reference}{!e.mien && e.auteur_nom ? ` · ${nomDuCompte(e.auteur_nom, '')}` : ''}</div></Td>
-                <Td>{LIB[e.modele] || e.modele}</Td>
+                <Td>{LIB[e.modele] || e.modele}{e.type_courrier && <div className="text-second" style={{ color: e.emetteur === 'direction' ? '#16406A' : undefined }}>{e.type_courrier}{e.emetteur === 'direction' ? ' · direction' : ''}</div>}</Td>
                 <Td className="max-w-[20rem] truncate">{String(e.destinataire || '').split('\n')[0]}</Td>
                 <Td>{date(e.modifie_le)}</Td>
-                <Td>{e.statut === 'publie' ? <PastilleEtat etat="disponible">Publié dans la Documentation</PastilleEtat>
+                <Td>{e.a_valider ? <PastilleEtat etat="surveiller">À valider par la direction</PastilleEtat>
+                  : e.statut === 'publie' ? <PastilleEtat etat="disponible">Publié dans la Documentation</PastilleEtat>
                   : e.statut === 'produit' ? <PastilleEtat etat="reussi">Sorti · {date(e.derniere_sortie)}</PastilleEtat>
                   : <PastilleEtat etat="indisponible">Brouillon</PastilleEtat>}</Td>
               </Tr>))}
@@ -344,11 +346,35 @@ function InsererLucie({ onInserer, onFermer }) {
 }
 
 /* ── LA FENÊTRE « POUR QUI, DE QUI, QUOI » : avant d'écrire, et à tout moment par le bandeau ──────────────────── */
+/* LE TYPE DE COURRIER : il dit qui l'envoie. Un courrier de direction ne sort qu'après validation. */
+function ChoixTypeCourrier({ valeur, onChoisir }) {
+  const [types, setTypes] = useState([]);
+  useEffect(() => { json('/api/ecrits/types-courrier').then(setTypes).catch(() => {}); }, []);
+  const groupe = (em, titre) => (
+    <div>
+      <div className="text-second font-semibold mb-1" style={{ color: em === 'direction' ? '#16406A' : '#5E6B7A' }}>{titre}</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+        {types.filter(t => t.emetteur === em).map(t => (
+          <button key={t.cle} type="button" onClick={() => onChoisir(t.cle)} aria-pressed={valeur === t.cle}
+            className={`text-left rounded-champ border px-2.5 py-1.5 ${valeur === t.cle ? 'border-iip-blue bg-iip-blue/[0.06]' : 'border-slate-200 hover:border-slate-400'}`}>
+            <div className="text-sm font-medium text-iip-texte">{t.libelle}</div><div className="text-mention text-slate-500">{t.aide}</div>
+          </button>))}
+      </div>
+    </div>);
+  return (
+    <div className="space-y-2 rounded-champ border border-slate-200 p-3">
+      <div className="intertitre">Type de courrier</div>
+      {groupe('direction', 'Courrier de la direction — ne sort qu’après validation du directeur ou de la direction adjointe')}
+      {groupe('service', 'Courrier du service administratif — gestion courante')}
+    </div>);
+}
+
 function ReglagesEcrit({ modele, champs, modifier, direction, onFermer, premiere }) {
   const [cle, lib] = POUR_QUI[modele];
   return (
     <Fenetre titre={premiere ? `Nouveau ${LIB[modele].toLowerCase()} — pour qui, de qui, quoi` : 'Pour qui, de qui, quoi'} large="grande" onFermer={onFermer}
       pied={<div className="flex justify-end w-full"><button type="button" className="bouton bouton-fort" onClick={onFermer}>{premiere ? 'Écrire' : 'Revenir à la feuille'}</button></div>}>
+      {modele === 'courrier' && <div className="mb-4"><ChoixTypeCourrier valeur={champs.type_courrier || ''} onChoisir={v => modifier({ type_courrier: v })} /></div>}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div className="space-y-2">
           <div className="intertitre">{lib}</div>
@@ -427,7 +453,7 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
     sale.current = false; setEtat('enregistrement…');
     try {
       const r = await json(`/api/ecrits/${id}`, { method: 'PUT', body: JSON.stringify({ titre: champs.objet || '', champs, contenu }) });
-      if (r?.signature) setE(x => (x ? { ...x, signature: r.signature, lien_reponse: r.lien_reponse } : x));
+      if (r?.signature) setE(x => (x ? { ...x, signature: r.signature, lien_reponse: r.lien_reponse, blocage: r.blocage || null } : x));
       setEtat(`✓ Enregistré à ${heureCourte()}`); setErreur(null);
     } catch (err) { sale.current = true; setEtat(''); setErreur(err.message); }
   }, [id, champs, contenu]);
@@ -487,8 +513,14 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
   });
 
   async function avant() { if (sale.current) await enregistrer(); }
+  /* UN COURRIER DE DIRECTION NE SORT PAS SANS ELLE (le serveur refuse aussi) : on le dit avant d'essayer. */
+  const bloque = async () => {
+    try { await json(`/api/ecrits/${id}/document`, { method: 'POST', body: JSON.stringify({ controle: true }) }); return false; }
+    catch (err) { setErreur(err.message); if (/type de courrier/.test(err.message)) setReglages(true); return true; }
+  };
   async function pdf() {
     await avant();
+    if (await bloque()) return;
     try {
       const d = await composer('pdf');
       const r = await fetch('/api/impression/pdf', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
@@ -501,6 +533,7 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
   }
   async function word() {
     await avant();
+    if (await bloque()) return;
     try {
       const r = await fetch(`/api/ecrits/${id}/word`, { headers: authHeaders() });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Le document Word n’a pas pu être composé.');
@@ -527,12 +560,14 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
   }
   async function envoyer() {
     await avant();
+    if (await bloque()) return;
     const d = await composer();
     const dest = await adresseDuDestinataire();
     setEnvoi({ html: d.html, nom: d.nom, titre: d.titre, dest });
   }
   async function publier() {
     await avant();
+    if (await bloque()) return;
     const nature = NATURE_DOC[e.modele];
     if (!(await demander(`Publier « ${champs.objet || 'cet écrit'} » dans la Documentation, comme texte de nature « ${LIB[e.modele]} » ? Une version publiée ne se modifie plus ; destinataires et prise de connaissance se règlent ensuite dans Textes et procédures.`))) return;
     try {
@@ -572,6 +607,8 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
       </>}
       pied={<div className="flex items-center gap-3 w-full min-w-0">
         <span className="text-second text-slate-500 min-w-0 flex-1">On écrit sur la feuille ; un clic sur le destinataire, la date ou l’objet rouvre « Pour qui, de qui, quoi ». Fautes soulignées en rouge par le correcteur du navigateur.</span>
+        {e?.blocage?.code === 'validation' && !e.peut_valider && (
+          <span className="text-second flex-none font-semibold" style={{ color: 'var(--c-attente)' }}>Courrier de direction : à faire valider avant de sortir</span>)}
         {e?.signature && (m === 'courrier' || m === 'note') && (
           <span className="text-second flex-none inline-flex items-center gap-1.5" style={{ color: e.signature.direction ? 'var(--c-reussi)' : e.signature.perimee ? 'var(--c-attente)' : undefined }}>
             <IconSignature size={15} />
