@@ -17,6 +17,7 @@ import SessionJanvier from '../components/SessionJanvier.jsx';
 import StatsSalles from '../components/StatsSalles.jsx';
 import HoraireCampus from '../components/HoraireCampus.jsx';
 import OutilLocaux from '../components/OutilLocaux.jsx';
+import PlansCampus from '../components/PlansCampus.jsx';
 import '../components/campus.css';
 
 const C = { marine: '#23406B', orange: '#EEA83B', ciel: '#4AA8DE', vert: '#6AA843', bleu: '#3C93CE', rouge: '#D2334A', violet: '#8E3A8F' };
@@ -54,7 +55,14 @@ export default function SallesPubliques() {
   const [code, setCode] = useState('');
   const [codeOk, setCodeOk] = useState('');
   // LA PROPOSITION DE SALLES : quand l'IIP en a calculé une, elle s'ouvre d'abord ; le simulateur reste à côté.
-  const [vue, setVue] = useState('proposition');
+  const [vue, setVue] = useState('plans');
+  // Les fiches des locaux (rapprochements avec les plans), pour que le lien de la HELB voie les plans comme Lucie.
+  const [fichesLocaux, setFichesLocaux] = useState([]);
+  useEffect(() => {
+    if (!d || d.droit === 'ecriture') return;
+    fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/locaux`, { headers: codeOk ? { 'X-Code-Acces': codeOk } : {} })
+      .then(r => (r.ok ? r.json() : null)).then(j => { if (j?.locaux) setFichesLocaux(j.locaux); }).catch(() => {});
+  }, [d?.droit, jeton, codeOk]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [etape, setEtape] = useState('locaux');   // le lien de l'ASBL : l'outil en étapes
   const envoyer = async corps => {
     const r = await fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/commentaire`, {
@@ -111,10 +119,11 @@ export default function SallesPubliques() {
               autre salle, pour l’y déplacer ou échanger les deux ; ou laissez proposer une meilleure répartition. C’est une simulation : rien n’est modifié dans Hyperplanning.</p>
           </div>
           <div className="flex gap-5" role="tablist" aria-label="Proposition, impact ou simulateur">
-            {[['horaire', 'L’horaire du campus'], ...(d.attribution?.lignes?.length > 0 ? [['proposition', 'La proposition de salles']] : []), ['impact', 'Ce que cela aurait changé'], ...(d.donnees?.examens ? [['janvier', 'La session de janvier']] : []), ['stats', 'Les statistiques'], ['simuler', 'Le simulateur']].map(([v, l]) => (
+            {[['plans', 'Les plans et ce qui est libre'], ['horaire', 'L’horaire du campus'], ...(d.attribution?.lignes?.length > 0 ? [['proposition', 'La proposition de salles']] : []), ['impact', 'Ce que cela aurait changé'], ...(d.donnees?.examens ? [['janvier', 'La session de janvier']] : []), ['stats', 'Les statistiques'], ['simuler', 'Le simulateur']].map(([v, l]) => (
               <button key={v} type="button" role="tab" aria-selected={vueVue === v} onClick={() => setVue(v)} className={vueVue === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
           </div>
-          {vueVue === 'horaire' ? <HoraireCampus jeton={jeton} code={codeOk} donnees={d.donnees} onDonnees={x => setD(y => ({ ...y, donnees: x }))} />
+          {vueVue === 'plans' ? <PlansCampus D={d.donnees} locaux={fichesLocaux} />
+            : vueVue === 'horaire' ? <HoraireCampus jeton={jeton} code={codeOk} donnees={d.donnees} onDonnees={x => setD(y => ({ ...y, donnees: x }))} />
             : vueVue === 'proposition' ? <PropositionHelb attribution={d.attribution} donnees={d.donnees} envoyer={envoyer} />
             : vueVue === 'impact' ? <ImpactQ1 donnees={d.donnees} />
             : vueVue === 'janvier' ? <SessionJanvier donnees={d.donnees} />
