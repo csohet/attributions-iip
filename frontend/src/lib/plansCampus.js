@@ -1,0 +1,53 @@
+// Lucie © 2026 Charles Sohet — tous droits réservés. Protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+//
+// LES PLANS DU CAMPUS, redessinés d'après les plans des bâtiments (bâtiment R : mise à jour du 05/11/2016).
+// Un étage = son contour, son cœur (escaliers, ascenseurs, sanitaires, techniques) et ses locaux, dans le repère du plan d'origine.
+// Un local : [code, usage, m², type, x, y, largeur, hauteur, places (auditoires et classes), porte [côté b|h|g|d, position 0..1]].
+// Les autres étages se dessinent de la même façon, au fur et à mesure.
+
+export const TYPES_LOCAL = { salle: 'Classe', aud: 'Auditoire', bur: 'Bureau', arch: 'Archives, réserve', labo: 'Salle informatique' };
+export const COULEUR_TYPE = { salle: 'var(--cp-ciel)', aud: 'var(--cp-marine)', bur: '#D3DBE6', arch: '#EADFCB', labo: 'var(--cp-bleu)' };
+export const TYPE_FONCE = { salle: 1, aud: 1, labo: 1 };
+
+export const PLANS = {
+  R: {
+    nom: 'Bâtiment R', niveaux: [1, 2, 3, 4, 5],
+    etages: {
+      1: {
+        vue: '70 120 570 690', contour: [97, 145, 511, 635],
+        coeur: [
+          { x: 222, y: 283, l: 233, h: 337, t: ['Escaliers', 'ascenseur', 'sanitaires'] },
+          { x: 268, y: 620, l: 167, h: 160, t: ['Techniques'] }],
+        locaux: [
+          ['R.1.127', 'Archives', 29, 'arch', 97, 145, 125, 138, 0, ['d', .5]], ['R.1.101', 'Archives', 92, 'arch', 222, 145, 386, 125, 0, ['b', .1]],
+          ['R.1.126', 'Archives', 15, 'arch', 97, 283, 125, 75, 0, ['d', .5]], ['R.1.125', 'Archives', 15, 'arch', 97, 358, 125, 102, 0, ['d', .5]],
+          ['R.1.105', 'Réserve', 3, 'arch', 455, 270, 65, 48], ['R.1.106', 'Archives', 28, 'arch', 455, 318, 153, 82, 0, ['g', .6]],
+          ['R.1.123', 'Auditoire', 95, 'aud', 97, 460, 171, 320, 120, ['h', .8]], ['R.1.109', 'Auditoire', 74, 'aud', 435, 525, 173, 255, 86, ['h', .1]]],
+      },
+      3: {
+        vue: '60 125 580 745', contour: [90, 192, 522, 648], terrasse: [222, 140, 252, 52],
+        coeur: [{ x: 265, y: 370, l: 205, h: 320, t: [] }],
+        escaliers: [[295, 378, 95, 58], [305, 600, 90, 62]], ascenseur: [405, 540, 52, 50], sanitaires: [270, 445, 125, 62],
+        locaux: [
+          ['R.3.130', 'Classe', 64, 'salle', 90, 192, 195, 198, 40, ['b', .75]], ['R.3.101a', 'Cyber — 24 PC', 55, 'labo', 285, 192, 190, 140, 25, ['b', .3]],
+          ['R.3.101b', 'Conseil Étudiants', 42, 'bur', 475, 192, 137, 198, 0, ['b', .25]],
+          ['R.3.125', 'Bureau', 13, 'bur', 90, 390, 130, 65, 0, ['d', .5]], ['R.3.124', 'Bureau', 13, 'bur', 90, 455, 130, 62, 0, ['d', .5]],
+          ['R.3.123', 'Bureau', 13, 'bur', 90, 517, 130, 63, 0, ['d', .5]], ['R.3.122', 'Bureau', 13, 'bur', 90, 580, 130, 65, 0, ['d', .5]],
+          ['R.3.107', 'Salle des Profs', 42, 'bur', 475, 390, 137, 190, 0, ['g', .5]], ['R.3.109', 'Bureau', 13, 'bur', 475, 580, 137, 65, 0, ['g', .5]],
+          ['R.3.121', 'Classe', 42, 'salle', 90, 645, 130, 195, 26, ['d', .25]], ['R.3.117', 'Bureau', 13, 'bur', 220, 710, 65, 130, 0, ['h', .5]],
+          ['R.3.116', 'Bureau', 13, 'bur', 285, 710, 63, 130, 0, ['h', .5]], ['R.3.115', 'Bureau', 13, 'bur', 348, 710, 64, 130, 0, ['h', .5]],
+          ['R.3.114', 'Bureau', 13, 'bur', 412, 710, 63, 130, 0, ['h', .5]], ['R.3.110', 'Classe', 42, 'salle', 475, 645, 137, 195, 26, ['g', .25]]],
+      },
+    },
+  },
+  P: { nom: 'Bâtiment P', niveaux: [1, 2, 3, 4, 5, 6, 7], etages: {} },
+  Tc: { nom: 'Bâtiment Tc (Wybran)', niveaux: [1], etages: {} },
+};
+
+/** Le code d'un local, quelle que soit son écriture : « R.3.110 », « R3.110 Classe », « r 3.110 » → « R3.110 ». */
+export function codeLocal(nom) {
+  const m = /^\s*(P|R|Tc)\s*\.?\s*(\d)\s*\.\s*(\d{1,3}[a-z]?)\b/i.exec(String(nom || ''));
+  if (!m) return null;
+  const b = m[1].toLowerCase() === 'tc' ? 'Tc' : m[1].toUpperCase();
+  return `${b}${m[2]}.${m[3].toLowerCase().replace(/^0+(?=\d)/, '')}`;
+}
