@@ -13,11 +13,13 @@ import { migrerAttributionSalles, attributionDe, enregistrerProposition, decider
 import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
 import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier } from '../lib/retouchesJanvier.js';
-import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR } from '../lib/simulateurSalles.js';
+import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
+import { migrerHoraireCampus, changementsActifs, appliquerChangements, horaireServi, poserChangement, retirerChangement, validerHoraire, rouvrirHoraire, classeurChangements } from '../lib/horaireCampus.js';
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
 try { migrerRetouchesJanvier(); } catch (e) { console.error('[migration] session de janvier :', e.message); }
 try { migrerAttributionSalles(); } catch (e) { console.error('[migration] attribution des salles :', e.message); }
+try { migrerHoraireCampus(); } catch (e) { console.error('[migration] horaire du campus :', e.message); }
 
 const r = Router();
 const base = () => (process.env.LUCIE_URL || 'https://www.lucie-iip.be').replace(/\/+$/, '');
@@ -43,15 +45,78 @@ function parLeLien(req, res) {
   if (v.refus === 'code_faux') { res.status(401).json({ code_requis: true, error: 'Ce code n’est pas le bon.' }); return null; }
   if (v.refus === 'trop') { res.status(429).json({ code_requis: true, error: 'Trop d’essais. Réessayez dans un quart d’heure.' }); return null; }
   if (!v.simulation) { res.status(404).json({ error: 'Ce lien n’existe pas ou a été remplacé. Demandez le nouveau lien à l’Institut Ilya Prigogine.' }); return null; }
+  req.droitLien = v.droit;
   return v.simulation.id;
 }
+
+/* ─── L'horaire des locaux du campus : les changements posés sur l'export (`lib/horaireCampus.js`) ─── */
+async function horaireDe(id) {
+  const s = db.prepare('SELECT id, fichier_export FROM salles_simulation WHERE id = ?').get(id);
+  if (!s) { const e = new Error('Simulation introuvable.'); e.status = 404; throw e; }
+  if (!s.fichier_export) { const e = new Error('Cette simulation a été composée avant que Lucie garde l’export : composez-en une nouvelle.'); e.status = 409; throw e; }
+  const pieces = appliquerChangements(await lireExport(s.fichier_export), changementsActifs(id));
+  return { pieces, servi: horaireServi(id, pieces, { salles: capacites(), physiques }) };
+}
+/** Après un changement : la simulation se recompose sur l'horaire modifié ; l'écran reçoit l'horaire et les données à jour. */
+async function recomposer(id) {
+  const s = db.prepare('SELECT * FROM salles_simulation WHERE id = ?').get(id);
+  const { resume, donnees } = await composerSimulation({ exportBuf: s.fichier_export, helbBuf: s.fichier_helb || null, annee: s.annee_scolaire, changements: changementsActifs(id) });
+  db.prepare("UPDATE salles_simulation SET resume = ?, donnees = ?, moteur = ?, compose_le = datetime('now') WHERE id = ?").run(JSON.stringify(resume), JSON.stringify(donnees), MOTEUR, id);
+  return { horaire: (await horaireDe(id)).servi, donnees: donneesServies(db.prepare('SELECT * FROM salles_simulation WHERE id = ?').get(id)) };
+}
+/** Un geste sur l'horaire : `f(id, pieces, req)` écrit, puis la simulation se recompose. */
+const gesteHoraire = (f, auteur) => async (req, res, id) => {
+  try { const { pieces } = await horaireDe(id); f(id, pieces, req, auteur(req)); res.json(await recomposer(id)); }
+  catch (e) { res.status(e.status || 400).json({ error: e.message }); }
+};
+const GESTES = {
+  poser: (id, pieces, req, a) => poserChangement(id, req.body || {}, pieces, a),
+  retirer: (id, _p, req, a) => retirerChangement(id, Number(req.params.cid), { ...a, motif: req.body?.motif }),
+  valider: (id, _p, _req, a) => validerHoraire(id, a),
+  rouvrir: (id, _p, req, a) => rouvrirHoraire(id, { ...a, motif: req.body?.motif }),
+};
+const envoyerClasseur = async (res, id) => {
+  const buf = await classeurChangements(id);
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="Horaire_campus_changements_${id}.xlsx"`);
+  res.send(Buffer.from(buf));
+};
+// Par le lien en écriture : le nom se donne une fois (en-tête X-Auteur) ; il signe chaque geste, « (lien de l'ASBL) ».
+const auteurLien = req => {
+  let n = ''; try { n = decodeURIComponent(req.get('X-Auteur') || ''); } catch { n = ''; }
+  n = n.trim().slice(0, 60);
+  if (n.length < 2) { const e = new Error('Donnez votre nom : il signe chaque changement.'); e.status = 400; throw e; }
+  return { par: `${n} (lien de l’ASBL)`, lien: true };
+};
+const ecritureParLien = (req, res) => {
+  const id = parLeLien(req, res); if (id == null) return null;
+  if (req.droitLien !== 'ecriture') { res.status(403).json({ error: 'Ce lien permet de lire, pas de modifier.' }); return null; }
+  return id;
+};
+r.get('/public/:jeton/horaire', async (req, res) => {
+  const id = parLeLien(req, res); if (id == null) return;
+  try { res.setHeader('Cache-Control', 'private, no-store'); res.json({ ...(await horaireDe(id)).servi, ecriture: req.droitLien === 'ecriture' }); }
+  catch (e) { res.status(e.status || 400).json({ error: e.message }); }
+});
+const auteurSur = req => { try { return auteurLien(req); } catch (e) { req.erreurAuteur = e; return null; } };
+for (const [chemin, geste, verbe] of [['/horaire/changement', 'poser', 'post'], ['/horaire/changement/:cid', 'retirer', 'delete'], ['/horaire/valider', 'valider', 'post'], ['/horaire/rouvrir', 'rouvrir', 'post']]) {
+  r[verbe](`/public/:jeton${chemin}`, (req, res) => {
+    const id = ecritureParLien(req, res); if (id == null) return;
+    const a = auteurSur(req); if (!a) return res.status(400).json({ error: req.erreurAuteur.message });
+    return gesteHoraire(GESTES[geste], () => a)(req, res, id);
+  });
+}
+r.get('/public/:jeton/horaire.xlsx', async (req, res) => {
+  const id = ecritureParLien(req, res); if (id == null) return;
+  try { await envoyerClasseur(res, id); } catch (e) { res.status(400).json({ error: e.message }); }
+});
 r.get('/public/:jeton', async (req, res) => {
   const id = parLeLien(req, res); if (id == null) return;
   const s = await simulationAJour(id);
   if (!s) return res.status(404).json({ error: 'Ce lien n’existe pas ou a été remplacé. Demandez le nouveau lien à l’Institut Ilya Prigogine.' });
   res.setHeader('Cache-Control', 'private, no-store');
   // LA PROPOSITION DE SALLES : la HELB la lit et la commente par le même lien.
-  res.json({ nom: s.nom, cree_le: s.cree_le, donnees: donneesServies(s), attribution: pourLaHelb(id) });
+  res.json({ nom: s.nom, cree_le: s.cree_le, donnees: donneesServies(s), attribution: pourLaHelb(id), droit: req.droitLien || 'lecture' });
 });
 r.post('/public/:jeton/commentaire', (req, res) => {
   const id = parLeLien(req, res); if (id == null) return;
@@ -61,7 +126,7 @@ r.post('/public/:jeton/commentaire', (req, res) => {
 
 r.get('/', ...gerer, (req, res) => {
   const l = db.prepare(`SELECT id, nom, annee_scolaire, resume, cree_par, cree_le, compose_le, fichier_export IS NOT NULL AS garde, json_extract(stages, '$.nJours') AS stages_jours, json_array_length(json_extract(examens, '$.lignes')) AS examens_lignes FROM salles_simulation ORDER BY id DESC`).all();
-  res.json(l.map(x => ({ ...x, resume: x.resume ? JSON.parse(x.resume) : null, lien: lienActifSalles(x.id) })));
+  res.json(l.map(x => ({ ...x, resume: x.resume ? JSON.parse(x.resume) : null, lien: lienActifSalles(x.id), lien_ecriture: lienActifSalles(x.id, 'ecriture') })));
 });
 
 r.post('/import', ...gerer, async (req, res) => {
@@ -181,6 +246,19 @@ r.get('/:id/attribution/hyperplanning.xlsx', ...gerer, async (req, res) => {
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
+/* ─── L'horaire du campus, dans Lucie : direction et secrétariat ─── */
+const auteurLucie = req => ({ par: qui(req), lien: false });
+r.get('/:id/horaire', ...gerer, async (req, res) => {
+  try { res.json({ ...(await horaireDe(Number(req.params.id))).servi, ecriture: true }); } catch (e) { res.status(e.status || 400).json({ error: e.message }); }
+});
+r.post('/:id/horaire/changement', ...gerer, (req, res) => gesteHoraire(GESTES.poser, auteurLucie)(req, res, Number(req.params.id)));
+r.delete('/:id/horaire/changement/:cid', ...gerer, (req, res) => gesteHoraire(GESTES.retirer, auteurLucie)(req, res, Number(req.params.id)));
+r.post('/:id/horaire/valider', ...gerer, (req, res) => gesteHoraire(GESTES.valider, auteurLucie)(req, res, Number(req.params.id)));
+r.post('/:id/horaire/rouvrir', ...gerer, (req, res) => gesteHoraire(GESTES.rouvrir, auteurLucie)(req, res, Number(req.params.id)));
+r.get('/:id/horaire.xlsx', ...gerer, async (req, res) => {
+  try { await envoyerClasseur(res, Number(req.params.id)); } catch (e) { res.status(400).json({ error: e.message }); }
+});
+
 r.get('/:id', ...gerer, async (req, res) => {
   const s = await simulationAJour(Number(req.params.id));
   if (!s) return res.status(404).json({ error: 'Simulation introuvable.' });
@@ -191,12 +269,15 @@ r.post('/:id/lien', ...gerer, (req, res) => {
   const id = Number(req.params.id);
   if (!db.prepare('SELECT 1 FROM salles_simulation WHERE id = ?').get(id)) return res.status(404).json({ error: 'Simulation introuvable.' });
   const code = String(req.body?.code || '').trim();
+  const droit = req.body?.droit === 'ecriture' ? 'ecriture' : 'lecture';
   if (code && code.replace(/[\s./\-_]/g, '').length < 4) return res.status(400).json({ error: 'Le code d’accès doit compter au moins 4 caractères.' });
-  const jeton = nouveauLienSalles(id, qui(req), code);
+  // Le lien qui MODIFIE l'horaire (l'ASBL) porte toujours un code.
+  if (droit === 'ecriture' && !code) return res.status(400).json({ error: 'Un lien qui permet de modifier l’horaire demande un code d’accès.' });
+  const jeton = nouveauLienSalles(id, qui(req), code, droit);
   res.json({ ok: true, url: `${base()}/salles/${jeton}`, code: !!code });
 });
 
-r.delete('/:id/lien', ...gerer, (req, res) => res.json({ ok: true, coupes: revoquerLienSalles(Number(req.params.id)) }));
+r.delete('/:id/lien', ...gerer, (req, res) => res.json({ ok: true, coupes: revoquerLienSalles(Number(req.params.id), req.query.droit === 'ecriture' ? 'ecriture' : 'lecture') }));
 
 r.delete('/:id', ...gerer, (req, res) => {
   const id = Number(req.params.id);

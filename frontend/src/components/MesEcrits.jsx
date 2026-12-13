@@ -5,7 +5,7 @@
    par le serveur, au modèle Campus). Les sorties sont au bandeau : aperçu, PDF, Word, envoyer, publier. Le correcteur est celui
    du navigateur, en français (main.jsx) ; la grammaire viendra de LanguageTool installé sur le serveur. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconEye, IconFileTypePdf, IconFileTypeDocx, IconSend, IconBooks, IconTrash, IconCopy, IconPlus,
+import { IconAdjustmentsHorizontal, IconEye, IconFileTypePdf, IconFileTypeDocx, IconSend, IconBooks, IconTrash, IconCopy, IconPlus,
   IconMail, IconNote, IconSpeakerphone, IconListNumbers } from '@tabler/icons-react';
 import { authHeaders, getUser } from '../lib/api.js';
 import { Fenetre, OutilFenetre, Tableau, Th, Td, Tr, PastilleEtat, PageHeader } from './ui.jsx';
@@ -15,6 +15,7 @@ import { ouvrirApercu } from '../lib/apercu.js';
 import { useEnregistrementAuto, heureCourte } from '../lib/enregistrementAuto.js';
 import { demander, informer } from '../lib/dialogue.jsx';
 import { nomDuCompte } from '../lib/nom.js';
+import { useIdentite } from '../lib/identite.js';
 
 export const ROLES_ECRITS = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'coordination', 'conseiller_qualite'];
 const PEUT_PUBLIER = ['admin', 'directeur', 'directeur_adjoint'];
@@ -64,7 +65,7 @@ export default function MesEcrits({ nouveau = 0 }) {
     && (!q.trim() || `${e.titre} ${e.destinataire} ${e.reference}`.toLowerCase().includes(q.trim().toLowerCase()))), [liste, filtre, q]);
 
   async function creer(modele, depuis = null) {
-    try { const j = await json('/api/ecrits', { method: 'POST', body: JSON.stringify({ modele, depuis }) }); setChoix(false); await charger(); setOuvert(j.id); }
+    try { const j = await json('/api/ecrits', { method: 'POST', body: JSON.stringify({ modele, depuis }) }); setChoix(false); await charger(); setOuvert({ id: j.id, regler: true }); }
     catch (e) { informer(`⚠ ${e.message}`); }
   }
 
@@ -89,7 +90,7 @@ export default function MesEcrits({ nouveau = 0 }) {
             {liste === null && <tr><Td colSpan={5} ton="secondaire">Chargement…</Td></tr>}
             {liste && !vus.length && <tr><Td colSpan={5} ton="secondaire">{liste.length ? 'Aucun écrit ne correspond.' : 'Aucun écrit pour l’instant : « Nouvel écrit » pour commencer.'}</Td></tr>}
             {vus.map(e => (
-              <Tr key={e.id} className="cursor-pointer" onClick={() => setOuvert(e.id)}>
+              <Tr key={e.id} className="cursor-pointer" onClick={() => setOuvert({ id: e.id })}>
                 <Td><b className="text-iip-blue">{e.titre || <span className="text-slate-400">(sans objet)</span>}</b>
                   <div className="text-second text-slate-500">{e.reference}{!e.mien && e.auteur_nom ? ` · ${nomDuCompte(e.auteur_nom, '')}` : ''}</div></Td>
                 <Td>{LIB[e.modele] || e.modele}</Td>
@@ -118,41 +119,160 @@ export default function MesEcrits({ nouveau = 0 }) {
             <p className="text-second text-slate-500 mt-3">Pour repartir d’un écrit existant : ouvrez-le, puis « Dupliquer » (icône du bandeau).</p>)}
         </Fenetre>
       )}
-      {ouvert && <EditeurEcrit id={ouvert} onFermer={() => { setOuvert(null); charger(); }} onDupliquer={(m, id) => { setOuvert(null); creer(m, id); }} />}
+      {ouvert && <EditeurEcrit key={ouvert.id} id={ouvert.id} regler={ouvert.regler} onFermer={() => { setOuvert(null); charger(); }} onDupliquer={(m, id) => { setOuvert(null); creer(m, id); }} />}
     </div>
   );
 }
 
 const CHAMPS = {
-  courrier: [['objet', 'Objet'], ['destinataire', 'Destinataire et adresse', 4], ['lieu', 'Lieu'], ['date', 'Date', 'date'], ['reference', 'Référence'],
+  courrier: [['objet', 'Objet'], ['lieu', 'Lieu'], ['date', 'Date', 'date'], ['reference', 'Référence'],
     ['appel', 'Formule d’appel'], ['salutation', 'Formule de salutation', 3], ['signataire', 'Signataire'], ['qualite', 'Qualité']],
-  note: [['objet', 'Objet'], ['destinataire', 'Destinataire', 2], ['de', 'De'], ['date', 'Date', 'date'], ['reference', 'Référence']],
-  circulaire: [['objet', 'Titre'], ['numero', 'Numéro'], ['public', 'Public visé'], ['date', 'Date', 'date'], ['reference', 'Référence']],
-  procedure: [['objet', 'Titre'], ['public', 'Pour qui'], ['date', 'Date', 'date'], ['reference', 'Référence']],
+  note: [['objet', 'Objet'], ['de', 'De'], ['date', 'Date', 'date'], ['reference', 'Référence']],
+  circulaire: [['objet', 'Titre'], ['numero', 'Numéro'], ['date', 'Date', 'date'], ['reference', 'Référence']],
+  procedure: [['objet', 'Titre'], ['date', 'Date', 'date'], ['reference', 'Référence']],
 };
+/* Le champ « pour qui » de chaque modèle : un destinataire (courrier, note), un public (circulaire, procédure). */
+const POUR_QUI = { courrier: ['destinataire', 'Destinataire et adresse'], note: ['destinataire', 'Destinataire'], circulaire: ['public', 'Public visé'], procedure: ['public', 'Pour qui'] };
+const dateLongue = iso => (/^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? new Date(`${iso}T12:00:00`).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' }) : String(iso || ''));
 
-function EditeurEcrit({ id, onFermer, onDupliquer }) {
+/* ── POUR QUI : chercher dans Lucie, dans son carnet, ou choisir un public ─────────────────────────────────────── */
+function ChoixDestinataire({ modele, valeur, onChoisir }) {
+  const [onglet, setOnglet] = useState(POUR_QUI[modele][0] === 'public' ? 'publics' : 'chercher');
+  const [q, setQ] = useState('');
+  const [res, setRes] = useState([]);
+  const [publics, setPublics] = useState([]);
+  const [carnet, setCarnet] = useState([]);
+  const [nouveau, setNouveau] = useState(null);
+  const [imp, setImp] = useState(null);
+  const lireCarnet = () => json('/api/ecrits/carnet').then(setCarnet).catch(() => {});
+  useEffect(() => { json('/api/ecrits/publics').then(setPublics).catch(() => {}); lireCarnet(); }, []);
+  useEffect(() => {
+    if (q.trim().length < 2) { setRes([]); return undefined; }
+    const t = setTimeout(() => json(`/api/ecrits/destinataires?q=${encodeURIComponent(q.trim())}`).then(setRes).catch(() => setRes([])), 250);
+    return () => clearTimeout(t);
+  }, [q]);
+  const poser = d => onChoisir([d.nom, d.adresse].filter(Boolean).join('\n'));
+  async function importer(f) {
+    if (!f) return;
+    const csv = await f.text();
+    try { const j = await json('/api/ecrits/carnet/outlook', { method: 'POST', body: JSON.stringify({ csv }) }); setImp({ ...j, csv }); }
+    catch (e) { informer(`⚠ ${e.message}`); }
+  }
+  async function confirmerImport() {
+    try { const j = await json('/api/ecrits/carnet/outlook', { method: 'POST', body: JSON.stringify({ csv: imp.csv, ecrire: true }) }); setImp(null); lireCarnet(); informer(`✓ ${j.nouveaux} contact(s) ajouté(s) à votre carnet.`); }
+    catch (e) { informer(`⚠ ${e.message}`); }
+  }
+  async function ajouter() {
+    try { await json('/api/ecrits/carnet', { method: 'POST', body: JSON.stringify(nouveau) }); poser({ nom: [nouveau.nom, nouveau.organisation].filter(Boolean).join('\n'), adresse: nouveau.adresse }); setNouveau(null); lireCarnet(); }
+    catch (e) { informer(`⚠ ${e.message}`); }
+  }
+  const ligne = (d, droite = null, k = undefined) => (
+    <div key={k} className="flex items-start gap-2 px-2 py-1.5 border-b border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => poser(d)}>
+      <div className="min-w-0 flex-1"><div className="text-sm text-iip-blue font-medium whitespace-pre-line">{d.nom}</div>
+        {d.adresse && <div className="text-second text-slate-500 whitespace-pre-line">{d.adresse}</div>}</div>
+      {d.source && <span className="text-mention text-slate-400 flex-none">{d.source}</span>}{droite}
+    </div>);
+  return (
+    <div className="space-y-2">
+      <div className="segments">
+        {[['chercher', 'Dans Lucie'], ['carnet', `Mon carnet (${carnet.length})`], ['publics', 'Un public']].map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setOnglet(k)} className={`px-3 py-1.5 text-sm ${onglet === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{l}</button>))}
+      </div>
+      {onglet === 'chercher' && <>
+        <input className="controle w-full" value={q} onChange={e => setQ(e.target.value)} placeholder="Un nom : membre du personnel, étudiant, lieu de stage, contact de mon carnet…" data-reponses="non" autoFocus />
+        <div className="max-h-56 overflow-auto rounded-champ border border-slate-200">
+          {res.map((d, k) => ligne(d, null, k))}
+          {!res.length && <p className="text-second text-slate-500 m-0 p-2">{q.trim().length < 2 ? 'Tapez au moins deux lettres.' : 'Personne trouvé.'}</p>}
+        </div></>}
+      {onglet === 'carnet' && <>
+        <div className="flex gap-2 flex-nowrap">
+          <button type="button" className="bouton" onClick={() => setNouveau({ nom: '', organisation: '', adresse: '', email: '' })}><IconPlus size={14} /> Ajouter un contact</button>
+          <label className="bouton cursor-pointer">Importer d’Outlook (CSV)<input type="file" accept=".csv,text/csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} /></label>
+        </div>
+        {imp && (
+          <div className="rounded-champ border border-slate-200 p-2 text-second">
+            <b>{imp.nouveaux}</b> contact(s) à ajouter{imp.doublons ? `, ${imp.doublons} déjà dans le carnet` : ''}.
+            {imp.apercu?.length > 0 && <span className="text-slate-500"> Par exemple : {imp.apercu.map(c => c.nom).join(', ')}.</span>}
+            <div className="flex gap-2 mt-2"><button type="button" className="bouton bouton-fort" disabled={!imp.nouveaux} onClick={confirmerImport}>Ajouter au carnet</button>
+              <button type="button" className="bouton" onClick={() => setImp(null)}>Annuler</button></div>
+          </div>)}
+        {nouveau && (
+          <div className="rounded-champ border border-slate-200 p-2 space-y-1.5">
+            <input className="controle w-full" placeholder="Nom (Madame Anne Dupont)" value={nouveau.nom} onChange={e => setNouveau(n => ({ ...n, nom: e.target.value }))} />
+            <input className="controle w-full" placeholder="Organisation, service" value={nouveau.organisation} onChange={e => setNouveau(n => ({ ...n, organisation: e.target.value }))} />
+            <textarea rows={3} className="controle w-full !h-auto py-1.5" placeholder="Adresse (rue, code postal, commune)" value={nouveau.adresse} onChange={e => setNouveau(n => ({ ...n, adresse: e.target.value }))} data-reponses="non" />
+            <input className="controle w-full" placeholder="Adresse électronique" value={nouveau.email} onChange={e => setNouveau(n => ({ ...n, email: e.target.value }))} />
+            <div className="flex gap-2"><button type="button" className="bouton bouton-fort" disabled={!nouveau.nom.trim()} onClick={ajouter}>Ajouter et choisir</button>
+              <button type="button" className="bouton" onClick={() => setNouveau(null)}>Annuler</button></div>
+          </div>)}
+        <div className="max-h-56 overflow-auto rounded-champ border border-slate-200">
+          {carnet.map(c => ligne({ nom: [c.nom, c.organisation].filter(Boolean).join('\n'), adresse: c.adresse },
+            (<button type="button" className="text-slate-400 hover:text-rose-700 flex-none" title="Retirer du carnet"
+              onClick={async ev => { ev.stopPropagation(); await json(`/api/ecrits/carnet/${c.id}`, { method: 'DELETE' }).catch(() => {}); lireCarnet(); }}><IconTrash size={14} /></button>), c.id))}
+          {!carnet.length && <p className="text-second text-slate-500 m-0 p-2">Votre carnet est vide : ajoutez un contact, ou importez ceux d’Outlook.</p>}
+        </div></>}
+      {onglet === 'publics' && (
+        <div className="max-h-56 overflow-auto rounded-champ border border-slate-200">
+          {publics.map(p => ligne({ nom: p }, null, p))}
+        </div>)}
+      {valeur && <p className="text-mention text-slate-500 m-0">Le choix remplace le texte du champ, qui reste modifiable.</p>}
+    </div>
+  );
+}
+
+/* ── LA FENÊTRE « POUR QUI, DE QUI, QUOI » : avant d'écrire, et à tout moment par le bandeau ──────────────────── */
+function ReglagesEcrit({ modele, champs, modifier, direction, onFermer, premiere }) {
+  const [cle, lib] = POUR_QUI[modele];
+  return (
+    <Fenetre titre={premiere ? `Nouveau ${LIB[modele].toLowerCase()} — pour qui, de qui, quoi` : 'Pour qui, de qui, quoi'} large="grande" onFermer={onFermer}
+      pied={<div className="flex justify-end w-full"><button type="button" className="bouton bouton-fort" onClick={onFermer}>{premiere ? 'Écrire' : 'Revenir à la feuille'}</button></div>}>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="space-y-2">
+          <div className="intertitre">{lib}</div>
+          <textarea rows={modele === 'courrier' ? 4 : 2} className="controle w-full !h-auto py-1.5" value={champs[cle] || ''} onChange={e => modifier({ [cle]: e.target.value })} data-reponses="non"
+            placeholder={modele === 'courrier' ? 'Nom, puis l’adresse sur les lignes suivantes' : ''} />
+          <ChoixDestinataire modele={modele} valeur={champs[cle]} onChoisir={v => modifier({ [cle]: v })} />
+        </div>
+        <div className="space-y-2">
+          <div className="intertitre">De qui, quoi</div>
+          {CHAMPS[modele].map(([k, l, t]) => (
+            <label key={k} className="block">
+              <span className="text-second text-slate-500">{l}</span>
+              {t === 'date' ? <input type="date" className="controle w-full" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} />
+                : typeof t === 'number' ? <textarea rows={t} className="controle w-full !h-auto py-1.5" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} data-reponses={`ecrit.${k}`} />
+                : <input className="controle w-full" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} />}
+            </label>))}
+          {modele === 'courrier' && direction && <>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.signature} onChange={ev => modifier({ signature: ev.target.checked })} /> Signature de la direction</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.cachet} onChange={ev => modifier({ cachet: ev.target.checked })} /> Cachet de l’établissement</label>
+          </>}
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.mention_ia} onChange={ev => modifier({ mention_ia: ev.target.checked })} /> Mention « préparé avec l’aide d’une IA »</label>
+        </div>
+      </div>
+    </Fenetre>
+  );
+}
+
+/* ── LA FEUILLE : on écrit sur la page telle qu'elle sortira ─────────────────────────────────────────────────── */
+function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
   const u = getUser();
+  const ident = useIdentite();
   const [e, setE] = useState(null);
   const [champs, setChamps] = useState({});
   const [contenu, setContenu] = useState('');
   const [etat, setEtat] = useState('');
   const [trace, setTrace] = useState(0);
-  const [feuille, setFeuille] = useState('');
+  const [reglages, setReglages] = useState(regler);
+  const [premiere, setPremiere] = useState(regler);   // à la création : « Écrire » ferme la fenêtre et ouvre la feuille
   const [envoi, setEnvoi] = useState(null);
   const [erreur, setErreur] = useState(null);
   const sale = useRef(false);
   const editeur = useRef(null);
 
-  const composer = useCallback(async (sortie = null) => {
-    const d = await json(`/api/ecrits/${id}/document`, { method: 'POST', body: JSON.stringify({ sortie }) });
-    if (!sortie) setFeuille(d.html);
-    return d;
-  }, [id]);
+  const composer = useCallback(sortie => json(`/api/ecrits/${id}/document`, { method: 'POST', body: JSON.stringify({ sortie: sortie || null }) }), [id]);
   useEffect(() => {
-    json(`/api/ecrits/${id}`).then(x => { setE(x); setChamps(x.champs || {}); setContenu(x.contenu || ''); composer(); })
-      .catch(err => setErreur(err.message));
-  }, [id, composer]);
+    json(`/api/ecrits/${id}`).then(x => { setE(x); setChamps(x.champs || {}); setContenu(x.contenu || ''); }).catch(err => setErreur(err.message));
+  }, [id]);
 
   const modifier = patch => { setChamps(c => ({ ...c, ...patch })); sale.current = true; setEtat('à enregistrer'); setTrace(t => t + 1); };
   const enregistrer = useCallback(async () => {
@@ -161,9 +281,8 @@ function EditeurEcrit({ id, onFermer, onDupliquer }) {
     try {
       await json(`/api/ecrits/${id}`, { method: 'PUT', body: JSON.stringify({ titre: champs.objet || '', champs, contenu }) });
       setEtat(`✓ Enregistré à ${heureCourte()}`); setErreur(null);
-      composer().catch(() => {});
     } catch (err) { sale.current = true; setEtat(''); setErreur(err.message); }
-  }, [id, champs, contenu, composer]);
+  }, [id, champs, contenu]);
   useEnregistrementAuto(trace, { pret: !!e, enregistrer, delai: 1200 });
 
   async function avant() { if (sale.current) await enregistrer(); }
@@ -217,73 +336,90 @@ function EditeurEcrit({ id, onFermer, onDupliquer }) {
   }
 
   const direction = PEUT_PUBLIER.includes(u?.role);
-  const liste = CHAMPS[e?.modele] || [];
+  const m = e?.modele;
+  const zone = 'cursor-pointer rounded-sm hover:outline hover:outline-1 hover:outline-dashed hover:outline-slate-400';
+  const vide = t => <span className="text-slate-400 italic">{t}</span>;
+  const fiche = l => (
+    <table className="w-full text-[12px] mb-4 cursor-pointer" onClick={() => setReglages(true)}><tbody>
+      {l.map(([k, v]) => <tr key={k} className="border-b border-slate-100"><td className="py-1 pr-3 w-28 text-[10px] uppercase tracking-wider align-top" style={{ color: '#5B7FA6' }}>{k}</td>
+        <td className="py-1 whitespace-pre-line">{v || vide('à compléter')}</td></tr>)}
+    </tbody></table>);
   return (
-    <Fenetre titre={champs.objet || (e ? LIB[e.modele] : 'Écrit')} sous={e ? `${LIB[e.modele]} · ${champs.reference || ''}` : ''} large="ecran" hauteurFixe pleinCorps
+    <Fenetre titre={champs.objet || (e ? LIB[m] : 'Écrit')} sous={e ? `${LIB[m]} · ${champs.reference || ''}` : ''} large="ecran" hauteurFixe pleinCorps
       onFermer={async () => { await avant(); onFermer(); }}
       outils={e && <>
+        <OutilFenetre Icone={IconAdjustmentsHorizontal} titre="Pour qui, de qui, quoi" onClick={() => setReglages(true)} />
         <OutilFenetre Icone={IconEye} titre="Aperçu" onClick={apercu} />
         <OutilFenetre Icone={IconFileTypePdf} titre="Télécharger le PDF" onClick={pdf} />
         <OutilFenetre Icone={IconFileTypeDocx} titre="Télécharger en Word" onClick={word} />
         <OutilFenetre Icone={IconSend} titre="Envoyer par courriel" onClick={envoyer} />
-        {direction && NATURE_DOC[e.modele] && !e.corpus_cle && <OutilFenetre Icone={IconBooks} titre="Publier dans la Documentation" onClick={publier} />}
-        <OutilFenetre Icone={IconCopy} titre="Dupliquer (nouvelle référence)" onClick={async () => { await avant(); onDupliquer(e.modele, id); }} />
+        {direction && NATURE_DOC[m] && !e.corpus_cle && <OutilFenetre Icone={IconBooks} titre="Publier dans la Documentation" onClick={publier} />}
+        <OutilFenetre Icone={IconCopy} titre="Dupliquer (nouvelle référence)" onClick={async () => { await avant(); onDupliquer(m, id); }} />
         <OutilFenetre Icone={IconTrash} titre="Retirer de la liste" onClick={retirer} />
       </>}
       pied={<div className="flex items-center gap-3 w-full min-w-0">
-        <span className="text-second text-slate-500 min-w-0 flex-1">Soulignés rouges : le correcteur du navigateur, en français. La grammaire (LanguageTool, installé sur le serveur de l’école) viendra ensuite.</span>
+        <span className="text-second text-slate-500 min-w-0 flex-1">On écrit sur la feuille ; un clic sur le destinataire, la date ou l’objet rouvre « Pour qui, de qui, quoi ». Fautes soulignées en rouge par le correcteur du navigateur.</span>
         {erreur && <span className="text-second" style={{ color: 'var(--c-refuse)' }}>{erreur}</span>}
         <span className="text-second flex-none" style={{ color: etat.startsWith('✓') ? 'var(--c-reussi)' : undefined }}>{etat}</span>
       </div>}>
       {!e ? <div className="p-4 text-slate-500">{erreur || 'Chargement…'}</div> : (
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_minmax(0,34rem)]">
-          <div className="border-r border-slate-200 p-3 space-y-2 overflow-auto">
-            {liste.map(([k, l, t]) => (
-              <label key={k} className="block">
-                <span className="text-second text-slate-500">{l}</span>
-                {t === 'date' ? <input type="date" className="controle w-full" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} />
-                  : typeof t === 'number' ? <textarea rows={t} className="controle w-full !h-auto py-1.5" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} data-reponses={`ecrit.${k}`} />
-                  : <input className="controle w-full" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} />}
-              </label>))}
-            {e.modele === 'courrier' && direction && <>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.signature} onChange={ev => modifier({ signature: ev.target.checked })} /> Signature de la direction</label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.cachet} onChange={ev => modifier({ cachet: ev.target.checked })} /> Cachet de l’établissement</label>
-            </>}
-            <div className="pt-2 border-t border-slate-200">
-              <div className="intertitre">Éléments Campus</div>
-              <p className="text-mention text-slate-500 m-0 mb-1.5">Glissez-les dans le texte, ou touchez-les pour les poser au curseur.</p>
-              <div className="grid grid-cols-2 gap-1.5">
-                {ELEMENTS.map(el => (
-                  <button key={el.cle} type="button" draggable
-                    onDragStart={ev => { ev.dataTransfer.setData('text/html', el.html); ev.dataTransfer.setData('text/plain', el.libelle); ev.dataTransfer.effectAllowed = 'copy'; }}
-                    onClick={() => editeur.current?.chain().focus().insertContent(el.html).run()}
-                    className="text-left rounded-champ border border-slate-200 bg-white px-2 py-1.5 hover:border-iip-blue cursor-grab active:cursor-grabbing"
-                    title={`${el.libelle} — glisser dans le texte ou toucher pour l’insérer`}>
-                    <div className="text-second font-semibold text-iip-blue">{el.libelle}</div>
-                    <div className="text-mention text-slate-500">{el.quoi}</div>
-                  </button>))}
+        <div className="flex-1 min-h-0 flex flex-col">
+          {/* LES ÉLÉMENTS CAMPUS, au-dessus de la feuille : on les glisse dans le texte, ou un toucher les pose au curseur. */}
+          <div className="flex flex-nowrap items-center gap-2 px-3 py-2 border-b border-slate-200 overflow-x-auto">
+            <span className="text-second text-slate-500 flex-none">Éléments Campus :</span>
+            {ELEMENTS.map(el => (
+              <button key={el.cle} type="button" draggable
+                onDragStart={ev => { ev.dataTransfer.setData('text/html', el.html); ev.dataTransfer.setData('text/plain', el.libelle); ev.dataTransfer.effectAllowed = 'copy'; }}
+                onClick={() => editeur.current?.chain().focus().insertContent(el.html).run()}
+                className="flex-none rounded-champ border border-slate-200 bg-white px-2.5 py-1 text-second text-iip-blue font-semibold hover:border-iip-blue cursor-grab active:cursor-grabbing"
+                title={`${el.quoi} — glisser dans le texte ou toucher pour l’insérer`}>{el.libelle}</button>))}
+          </div>
+          <div className="flex-1 min-h-0 overflow-auto bg-slate-100 py-6 px-3">
+            <div className="feuille-ecrit mx-auto bg-white shadow-pose" style={{ width: 'min(210mm, 100%)', minHeight: '297mm', padding: '16mm 18mm', color: '#1E2D3D' }}>
+              <div className="flex items-center justify-between mb-8">
+                {ident.logo ? <img src={ident.logo} alt="" style={{ height: '15mm' }} /> : <span />}
+                <div className="text-right text-[9px] font-bold uppercase leading-relaxed" style={{ letterSpacing: '1.6px', color: '#5B6B82' }}>Communauté française de Belgique<br />Enseignement pour adultes</div>
               </div>
+              {m === 'courrier' ? <>
+                <div className={`ml-auto w-[48%] mb-8 text-[13px] whitespace-pre-line ${zone}`} onClick={() => setReglages(true)}>{champs.destinataire || vide('Destinataire — cliquez pour le choisir')}</div>
+                <div className={`text-right text-[13px] mb-4 ${zone}`} onClick={() => setReglages(true)}>{champs.lieu}{champs.lieu && champs.date ? ', le ' : ''}{dateLongue(champs.date)}</div>
+                {champs.reference && <div className={`text-[13px] text-slate-500 ${zone}`} onClick={() => setReglages(true)}>Réf. : {champs.reference}</div>}
+                <div className={`text-[13px] font-bold mb-4 ${zone}`} style={{ color: '#002855' }} onClick={() => setReglages(true)}>Objet : {champs.objet || vide('à compléter')}</div>
+                <input className="w-full text-[13px] mb-1 bg-transparent outline-none border-0 p-0" value={champs.appel || ''} onChange={ev => modifier({ appel: ev.target.value })} placeholder="Madame, Monsieur," />
+              </> : <>
+                <div className={`relative mb-5 ${zone}`} style={{ background: '#EEF4FA', borderLeft: '2px solid #002855', padding: '18px 20px 16px' }} onClick={() => setReglages(true)}>
+                  <span className="absolute left-[-2px] top-0 w-24" style={{ borderTop: '2px solid #002855' }} />
+                  <div className="text-[9px] font-bold uppercase" style={{ letterSpacing: '.25em', color: '#0E7EC8' }}>{m === 'circulaire' && champs.numero ? `Circulaire n° ${champs.numero}` : LIB[m]}</div>
+                  <div className="text-[26px] font-bold leading-tight my-1" style={{ color: '#002855' }}>{champs.objet || vide('Titre — à compléter')}</div>
+                  <div className="text-[13px] text-slate-500">Institut Ilya Prigogine{champs.reference ? ` · réf. ${champs.reference}` : ''}{champs.date ? ` · ${dateLongue(champs.date)}` : ''}</div>
+                </div>
+                {m === 'note' ? fiche([['Destinataire', champs.destinataire], ['De', champs.de]]) : fiche([['Public', champs.public]])}
+              </>}
+              <div className="feuille-texte -mx-4"><EditeurTexte valeur={contenu} importer={false} onEditeur={ed => { editeur.current = ed; }}
+                onChange={h => { setContenu(h); sale.current = true; setEtat('à enregistrer'); setTrace(t => t + 1); }} /></div>
+              {m === 'courrier' && <>
+                <textarea rows={2} className="w-full text-[13px] mt-2 bg-transparent outline-none border-0 p-0 resize-none" value={champs.salutation || ''} onChange={ev => modifier({ salutation: ev.target.value })}
+                  placeholder="Formule de salutation" data-reponses="ecrit.salutation" />
+                <div className={`flex justify-end items-end gap-4 mt-6 ${zone}`} onClick={() => setReglages(true)}>
+                  {champs.cachet && direction && ident.cachet && <img src={ident.cachet} alt="" style={{ height: '26mm' }} />}
+                  <div className="text-center text-[13px] min-w-[55mm]">
+                    {champs.signature && direction && ident.signature ? <img src={ident.signature} alt="" className="mx-auto" style={{ height: '20mm' }} /> : <div style={{ height: '16mm' }} />}
+                    <b>{champs.signataire}</b>{champs.qualite && <><br />{champs.qualite}</>}
+                  </div>
+                </div>
+              </>}
+              {champs.mention_ia && <div className="text-right text-[10px] text-slate-400 mt-8">Document préparé avec l’aide d’une intelligence artificielle (rédaction et mise en page), relu et validé par son auteur.</div>}
+              {e.sorties?.length > 0 && (
+                <div className="mt-10 pt-2 border-t border-slate-100 text-mention text-slate-400">Déjà sorti : {e.sorties.slice(0, 6).map(s => `${date(s.le)} ${({ pdf: 'PDF', docx: 'Word', envoi: 'envoyé', publie: 'publié', imprime: 'imprimé' })[s.sortie] || s.sortie}`).join(' · ')}</div>)}
             </div>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.mention_ia} onChange={ev => modifier({ mention_ia: ev.target.checked })} /> Mention « préparé avec l’aide d’une IA »</label>
-            {e.sorties?.length > 0 && (
-              <div className="pt-2 border-t border-slate-200">
-                <div className="intertitre">Ce qui est sorti</div>
-                {e.sorties.slice(0, 8).map(s => (
-                  <div key={s.id} className="text-second text-slate-600">{date(s.le)} · {({ pdf: 'PDF', docx: 'Word', envoi: 'envoyé', publie: 'publié', imprime: 'imprimé' })[s.sortie] || s.sortie}{s.par_nom ? ` · ${nomDuCompte(s.par_nom, '')}` : ''}</div>))}
-              </div>)}
-          </div>
-          <div className="min-w-0 overflow-auto p-3">
-            <EditeurTexte valeur={contenu} importer={false} onEditeur={ed => { editeur.current = ed; }} onChange={h => { setContenu(h); sale.current = true; setEtat('à enregistrer'); setTrace(t => t + 1); }} />
-          </div>
-          <div className="hidden xl:block border-l border-slate-200 bg-slate-100 overflow-hidden">
-            <iframe title="La feuille" srcDoc={feuille} className="border-0 bg-white origin-top-left"
-              style={{ width: '210mm', height: '400%', transform: 'scale(0.62)', marginLeft: '0.8rem', marginTop: '0.8rem' }} />
           </div>
         </div>
       )}
+      {reglages && e && <ReglagesEcrit modele={m} champs={champs} modifier={modifier} direction={direction} premiere={premiere}
+        onFermer={() => { setReglages(false); setPremiere(false); }} />}
       {envoi && (
-        <EnvoiMailModal typeDoc="ecrit" sujet={envoi.titre} contenu={`${LIB[e.modele]} — ${envoi.titre}`}
-          pieces={[{ html: envoi.html, nom_fichier: envoi.nom, destinataire: { nom: String(champs.destinataire || '').split('\n')[0] || envoi.titre } }]}
+        <EnvoiMailModal typeDoc="ecrit" sujet={envoi.titre} contenu={`${LIB[m]} — ${envoi.titre}`}
+          pieces={[{ html: envoi.html, nom_fichier: envoi.nom, destinataire: { nom: String(champs.destinataire || champs.public || '').split('\n')[0] || envoi.titre } }]}
           onEnvoye={() => { composer('envoi').catch(() => {}); }}
           onClose={() => setEnvoi(null)} />)}
     </Fenetre>
