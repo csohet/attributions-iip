@@ -12,7 +12,7 @@ import { authHeaders } from '../lib/api.js';
 import { demander, saisir } from '../lib/dialogue.jsx';
 import { TrainEtapes } from './graphiques.jsx';
 import { EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide } from './ui.jsx';
-import { IconChevronRight, IconChevronDown } from '@tabler/icons-react';
+import { IconChevronRight, IconChevronDown, IconLink } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 import StatsSalles from './StatsSalles.jsx';
@@ -35,12 +35,17 @@ function rangement(c, ues) {
     .filter(x => /[a-zàâçéèêëîïôûù]{3,}/i.test(x.sec) && !/^(gr|groupe|labo)\b/i.test(x.sec));
   const secs = [...new Set(lues.map(x => x.sec))];
   const etab = s => /^(TIM|Psychomotricit|Optom|Orthopt|Tronc commun|ATNUP|Opticien)/i.test(s) ? 'IIP' : 'HELB';
-  let sec = secs.length === 1 ? `${secs[0]} · ${etab(secs[0])}` : secs.length > 1 ? `En commun : ${secs.join(' + ')}` : null;
-  if (!sec && u) sec = `${u.s || 'Section à préciser'} · IIP`;
-  if (!sec) return { sec: 'À rapprocher (formation illisible dans l’export)', kue: c.mat.split(/[\s(]/)[0] || '—' };
-  const blocs = [...new Set(lues.map(x => x.bloc).filter(Boolean))].sort();
-  return { sec, kue: u ? `UE ${num} — ${u.n}` : blocs.length ? `Bloc ${blocs.join(' et ')}` : 'Sans bloc' };
+  // Chaque section a SON cours : un cours que l'export partage entre plusieurs sections paraît dans chacune, marqué comme le même.
+  if (secs.length) return secs.map(s0 => {
+    const blocs = [...new Set(lues.filter(x => x.sec === s0).map(x => x.bloc).filter(Boolean))].sort();
+    return { sec: `${s0} · ${etab(s0)}`, kue: u ? `UE ${num} — ${u.n}` : blocs.length ? `Bloc ${blocs.join(' et ')}` : 'Sans bloc',
+      avec: secs.filter(x => x !== s0) };
+  });
+  if (u) return [{ sec: `${u.s || 'Section à préciser'} · IIP`, kue: `UE ${num} — ${u.n}`, avec: [] }];
+  return [{ sec: 'À rapprocher (formation illisible dans l’export)', kue: c.mat.split(/[\s(]/)[0] || '—', avec: [] }];
 }
+/** L'intitulé sans ses répétitions : l'export répète le nom du cours pour chaque formation (« Anatomie, Anatomie »). */
+const intitule = m => [...new Set(String(m || '').split(/,\s*/).map(x => x.trim()).filter(Boolean))].join(', ');
 /** La section d'une formation : son nom sans le bloc (« TIM bloc 2 » → TIM, « AS HD B1 » → AS HD). */
 const sectionDe = dip => String(dip || 'Sans formation').replace(/[\s-]*\b(bloc|b|ba|bac)\s*\d+\b.*$/i, '').replace(/\s+\d+$/, '').trim() || 'Sans formation';
 const enBase64 = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(new Error('Fichier illisible.')); r.readAsDataURL(f); });
@@ -207,11 +212,12 @@ function EtapeCours({ h, ues, formations, bes, setBes, effectifs, presents, ecri
   const groupes = useMemo(() => {
     const g = new Map();
     for (const c of liste) {
-      const { sec, kue } = rangement(c, ues);
-      const sg = g.get(sec) || g.set(sec, new Map()).get(sec);
-      (sg.get(kue) || sg.set(kue, []).get(kue)).push(c);
+      for (const { sec, kue, avec } of rangement(c, ues)) {
+        const sg = g.get(sec) || g.set(sec, new Map()).get(sec);
+        (sg.get(kue) || sg.set(kue, []).get(kue)).push({ ...c, avec });
+      }
     }
-    const rang = k => k.endsWith('IIP') ? 0 : k.endsWith('HELB') ? 1 : k.startsWith('En commun') ? 2 : 3;
+    const rang = k => k.endsWith('IIP') ? 0 : k.endsWith('HELB') ? 1 : 2;
     return [...g.entries()].sort((a, b) => rang(a[0]) - rang(b[0]) || a[0].localeCompare(b[0], 'fr'))
       .map(([sec, m]) => [sec, [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fr', { numeric: true }))]);
   }, [liste]);
@@ -281,7 +287,9 @@ function LigneCours({ c, b, presents, types, ecriture, poser }) {
   const garder = (k, v) => { const n = { ...f, [k]: v }; setF(n); if (String((b || vide)[k] ?? '') !== String(v ?? '')) poser({ ...n, mat: c.mat, dip: c.dip }); };
   return (
     <Tr>
-      <Td className="max-w-[300px] truncate !pl-14" title={c.mat}>{c.mat}</Td>
+      <Td className="max-w-[300px] truncate !pl-14" title={intitule(c.mat)}>
+        {c.avec?.length > 0 && <span title={`Le même cours qu’en ${c.avec.join(', ')} : un besoin posé ici vaut aussi là-bas`} aria-label={`Cours commun avec ${c.avec.join(', ')}`}><IconLink size={14} className="inline mr-1.5 -mt-0.5" style={{ color: 'var(--c-disponible)' }} /></span>}
+        {intitule(c.mat)}</Td>
       <Td className="whitespace-nowrap text-slate-500">{c.dip}</Td>
       <Td className="text-slate-500 max-w-[160px] truncate" title={[...c.salles].join(', ')}>{[...c.salles].join(', ')}</Td>
       <Td align="droite" className="tabular-nums">{c.eff ?? '—'}</Td>
