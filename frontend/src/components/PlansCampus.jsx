@@ -258,7 +258,7 @@ function APlat({ D, locaux, w, j, b, occupant, choisi, onChoisir, onAgenda }) {
     const vus = new Set(l.map(s => codeLocal(s.nom)).filter(Boolean));
     Object.values(PLANS).forEach(pl => Object.values(pl.etages || {}).forEach(e => (e?.locaux || []).forEach(x => {
       if (!['salle', 'aud', 'labo'].includes(x[3]) || vus.has(codeLocal(x[0]))) return;
-      vus.add(codeLocal(x[0])); l.push({ nom: x[0], places: x[8] || null, cours: false, hors: true, i: null, usage: x[1] });
+      vus.add(codeLocal(x[0])); l.push({ nom: x[0], places: x[8] || null, cours: true, hors: true, i: null, usage: x[1] });
     })));
     const g = new Map();
     l.forEach(s => { const p = placeDe(s.nom); const k = `${p.bat}|${p.niv}`; (g.get(k) || g.set(k, { bat: p.bat, niv: p.niv, l: [] }).get(k)).l.push(s); });
@@ -266,8 +266,8 @@ function APlat({ D, locaux, w, j, b, occupant, choisi, onChoisir, onAgenda }) {
     return [...g.values()].sort((a, c) => ordre.indexOf(a.bat) - ordre.indexOf(c.bat) || c.niv - a.niv)
       .map(x => ({ ...x, l: x.l.sort((a, c) => a.nom.localeCompare(c.nom, 'fr', { numeric: true })) }));
   }, [D, locaux]);
-  const tous = salles.flatMap(x => x.l).filter(s => s.cours && s.i != null);
-  const libres = tous.filter(s => !occupant(s.i, w, j, b));
+  const tous = salles.flatMap(x => x.l).filter(s => s.cours);
+  const libres = tous.filter(s => s.i == null || !occupant(s.i, w, j, b));
   const sel = choisi != null ? salles.flatMap(x => x.l).find(s => s.nom === choisi) : null;
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] items-start">
@@ -282,10 +282,10 @@ function APlat({ D, locaux, w, j, b, occupant, choisi, onChoisir, onAgenda }) {
             <div className="flex flex-wrap gap-1">
               {g.l.map(s => {
                 const o = s.i != null ? occupant(s.i, w, j, b) : null;
-                const fond = !s.cours || s.i == null ? 'var(--cp-pale)' : o ? 'var(--cp-rouge)' : 'var(--cp-vert)';
-                const encre = !s.cours || s.i == null ? 'var(--cp-encre)' : '#fff';
+                const fond = !s.cours ? 'var(--cp-pale)' : o ? 'var(--cp-rouge)' : 'var(--cp-vert)';
+                const encre = !s.cours ? 'var(--cp-encre)' : '#fff';
                 const nom = s.nom.replace(/\s+(Aud\.|Cl\.|Auditoire|Classe)$/i, '');
-                return <button key={s.nom} type="button" onClick={() => onChoisir(s.nom)} title={`${s.nom}${s.places ? ` · ${s.places} places` : ''}${o ? ` — ${D.noms[o[1]]} (${D.noms[o[2]]})` : s.cours && s.i != null ? ' — libre' : ''}`}
+                return <button key={s.nom} type="button" onClick={() => onChoisir(s.nom)} title={`${s.nom}${s.places ? ` · ${s.places} places` : ''}${o ? ` — ${D.noms[o[1]]} (${D.noms[o[2]]})` : s.cours ? ' — libre' : ''}`}
                   className="px-1.5 py-1 text-mention font-bold leading-tight text-left min-w-[4.5rem]"
                   style={{ background: fond, color: encre, outline: choisi === s.nom ? '3px solid var(--cp-orange)' : undefined, outlineOffset: 1 }}>
                   {nom}<span className="block font-normal opacity-90">{s.places ? `${s.places} pl.` : '— pl.'}</span></button>;
@@ -295,7 +295,7 @@ function APlat({ D, locaux, w, j, b, occupant, choisi, onChoisir, onAgenda }) {
         <div className="flex flex-wrap gap-x-4 pt-2 text-mention" style={{ color: 'var(--cp-gris)' }}>
           <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5" style={{ background: 'var(--cp-vert)' }} />libre</span>
           <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5" style={{ background: 'var(--cp-rouge)' }} />occupé</span>
-          <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5" style={{ background: 'var(--cp-pale)' }} />hors de l’horaire, ou pas une salle de cours</span>
+          <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5" style={{ background: 'var(--cp-pale)' }} />pas une salle de cours</span>
           <span>Une salle dont le plan est dessiné ouvre son plan.</span>
         </div>
       </div>
