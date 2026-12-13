@@ -608,6 +608,7 @@ export const ajouts = {
         "Chacun voit ses écrits ; la direction voit tous ceux de l'école. Ce qui est sorti (PDF, Word, envoi, publication) se garde tel qu'il est parti ; « Retirer » ne l'efface pas.",
         "La signature et le cachet de la direction ne se posent que par la direction.",
         "« Dupliquer » repart d'un écrit existant avec une nouvelle référence et la date du jour.",
+        "La palette « Éléments Campus » (sous les champs) pose un encadré, des chiffres clés, un tableau à bande ou des étapes numérotées : on la glisse dans le texte, ou un toucher la pose au curseur.",
       ],
     },
     {

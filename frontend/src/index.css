@@ -2036,3 +2036,13 @@ tr.repere-employeur > td:first-child::after { content: ""; position: absolute; l
 /* Une unité ouverte : les autres passent sous un voile blanc flou ; le survol les rend lisibles. */
 .voile-autres { filter: blur(1.5px); opacity: 0.4; transition: filter .2s ease, opacity .2s ease; }
 .voile-autres:hover { filter: none; opacity: 1; }
+
+/* Les éléments Campus de Mes écrits, tels qu'ils se lisent dans l'éditeur (le document a les siens, lib/ecrits.js). */
+.texte-corpus table.ec-chiffres { border-collapse: separate; border-spacing: 10px 0; }
+.texte-corpus table.ec-chiffres td { border: 0 !important; border-left: 3px solid var(--c-principal) !important; background: none !important; padding: 4px 0 4px 10px; vertical-align: top; }
+.texte-corpus table.ec-chiffres td p:first-child { font-size: 22px; font-weight: 700; color: var(--c-principal); line-height: 1.2; margin: 0; }
+.texte-corpus table.ec-chiffres td p + p { color: rgb(var(--gris-500)); font-size: 12px; margin: 0; }
+.texte-corpus ol.ec-etapes { list-style: none; padding-left: 0; counter-reset: etape; }
+.texte-corpus ol.ec-etapes > li { position: relative; padding-left: 34px; margin-bottom: 8px; counter-increment: etape; }
+.texte-corpus ol.ec-etapes > li::before { content: counter(etape); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--c-principal); color: #fff; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; }

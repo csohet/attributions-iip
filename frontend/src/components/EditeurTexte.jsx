@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { Table } from '@tiptap/extension-table';
+import { Table, TableView } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
 import { TextAlign } from '@tiptap/extension-text-align';
 import { Underline } from '@tiptap/extension-underline';
@@ -11,6 +11,7 @@ import Highlight from '@tiptap/extension-highlight';
 import { Link } from '@tiptap/extension-link';
 import { Subscript } from '@tiptap/extension-subscript';
 import { Superscript } from '@tiptap/extension-superscript';
+import { OrderedList } from '@tiptap/extension-list';
 import { IconFileImport, IconAlertTriangle } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { Toolbar, CustomTableCell, CustomTableHeader } from '../pages/Editeur.jsx';
@@ -32,7 +33,26 @@ import { demander } from '../lib/dialogue.jsx';
  * texte. Coller une circulaire au bout d'une autre ferait un document qu'aucun
  * des deux auteurs n'a écrit.
  */
-export default function EditeurTexte({ valeur, onChange, importer = true }) {
+/* LES ÉLÉMENTS CAMPUS (Mes écrits) : un tableau ou une liste numérotée peut porter une classe de la liste fermée — chiffres
+   clés, étapes numérotées. La classe survit à l'éditeur et à l'assainissement du serveur. */
+const CLASSES_TABLEAU = ['ec-chiffres'];
+const CLASSES_LISTE = ['ec-etapes'];
+const avecClasse = (Base, permises) => Base.extend({
+  addAttributes() {
+    return { ...this.parent?.(), class: { default: null,
+      parseHTML: el => (permises.includes(el.getAttribute('class')) ? el.getAttribute('class') : null),
+      renderHTML: a => (a.class ? { class: a.class } : {}) } };
+  },
+});
+/* L'éditeur dessine le tableau lui-même (TableView) : la classe y est reportée, pour qu'on voie les chiffres clés en écrivant. */
+class VueTableauCampus extends TableView {
+  constructor(node, ...r) { super(node, ...r); this.table.className = node.attrs.class || ''; }
+  update(node) { const ok = super.update(node); if (ok) this.table.className = node.attrs.class || ''; return ok; }
+}
+const TableauCampus = avecClasse(Table, CLASSES_TABLEAU);
+const ListeCampus = avecClasse(OrderedList, CLASSES_LISTE);
+
+export default function EditeurTexte({ valeur, onChange, importer = true, onEditeur = null }) {
   const [analyse, setAnalyse] = useState(null);   // { avertissements, origine, nom }
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState(null);
@@ -41,12 +61,13 @@ export default function EditeurTexte({ valeur, onChange, importer = true }) {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3, 4] }, link: false,
-                             underline: false, codeBlock: false }),
+                             underline: false, codeBlock: false, orderedList: false }),
+      ListeCampus,
       Underline, TextStyle, Color, Highlight.configure({ multicolor: true }),
       Link.configure({ openOnClick: false, autolink: true }),
       Subscript, Superscript,
       TextAlign.configure({ types: ['heading', 'paragraph', 'tableCell', 'tableHeader'] }),
-      Table.configure({ resizable: false }), TableRow, CustomTableHeader, CustomTableCell,
+      TableauCampus.configure({ resizable: false, View: VueTableauCampus }), TableRow, CustomTableHeader, CustomTableCell,
     ],
     content: valeur || '',
     editorProps: { attributes: { class: 'texte-corpus px-4 py-3' } },
@@ -56,6 +77,7 @@ export default function EditeurTexte({ valeur, onChange, importer = true }) {
   // Un contenu posé de l'extérieur (une version qu'on reprend) remplace celui
   // de l'éditeur ; celui qu'on vient de taper, non — sans quoi chaque frappe
   // ferait sauter le curseur au début.
+  useEffect(() => { if (editor) onEditeur?.(editor); }, [editor]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (editor && valeur !== undefined && valeur !== editor.getHTML()) {
       editor.commands.setContent(valeur || '', { emitUpdate: false });
