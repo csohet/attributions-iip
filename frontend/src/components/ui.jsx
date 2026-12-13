@@ -1400,7 +1400,7 @@ export function Fenetre({ icone: Ic, titre, sous, large = 'moyenne',
          descendre, et le bouton qu'on visait n'était plus là où on l'avait
          laissé. Elle s'ancre donc en haut, à une distance fixe, et c'est son
          CONTENU qui défile — la dynamique est la même dans toute l'appli. */
-      className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[6vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[calc(6vh/var(--zoom-ecran,1))]"
       onClick={e => e.target === e.currentTarget && onFermer?.()}>
       {/* LE VOILE EST UNE COUCHE À PART, ET C'EST VOLONTAIRE.
           Porté par le conteneur, son flou faisait de lui le cadre de référence
@@ -1426,7 +1426,7 @@ export function Fenetre({ icone: Ic, titre, sous, large = 'moyenne',
        * les autres. */}
       <div style={{ background: 'var(--c-fenetre_corps, #fff)' }} className={`fenetre-lucie relative rounded-fenetre shadow-dessus overflow-hidden
                        flex flex-col max-w-full
-                       ${hauteurFixe ? 'h-[88vh]' : 'max-h-[88vh]'}
+                       ${hauteurFixe ? 'h-[calc(88vh/var(--zoom-ecran,1))]' : 'max-h-[calc(88vh/var(--zoom-ecran,1))]'}
                        ${largeurs[large] || largeurs.moyenne}`}>
         <div className="flex items-center gap-3 px-5 py-3 flex-shrink-0"
           style={{ background: ton === 'alerte' ? 'var(--c-refuse)' : 'var(--c-fenetre_bandeau, var(--c-principal))', color: 'var(--c-fenetre_titre, #fff)' }}>

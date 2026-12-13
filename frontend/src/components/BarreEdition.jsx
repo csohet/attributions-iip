@@ -35,7 +35,7 @@ const PALETTE = [
   ['Vert', 'var(--c-reussi, #3E7D5E)'], ['Ocre', 'var(--c-attente, #B45309)'], ['Brique', 'var(--c-refuse, #9D4A38)'], ['Violet', 'var(--c-faveur, #6B46C1)'],
   ['Gris', 'rgb(var(--gris-500))'], ['Noir', '#000000'],
 ];
-const SURLIGNAGE = [['Jaune', '#FEF3C7'], ['Vert', '#DCFCE7'], ['Bleu', '#DBEAFE'], ['Rose', '#FCE7F3'], ['Gris', 'rgb(var(--gris-100))']];
+const SURLIGNAGE = [['Jaune', '#FEF3C7'], ['Vert', '#DCFCE7'], ['Bleu', '#DBEAFE'], ['Rose', '#FCE7F3'], ['Gris', '#F1F5F9']];
 const POLICES = [['Police', ''], ['Arial', 'Arial, sans-serif'], ['Calibri', 'Calibri, sans-serif'],
   ['Georgia', 'Georgia, serif'], ['Times New Roman', "'Times New Roman', serif"], ['Verdana', 'Verdana, sans-serif']];
 const TAILLES = ['8pt', '9pt', '10pt', '11pt', '12pt', '14pt', '16pt', '18pt', '24pt'];
@@ -80,15 +80,19 @@ const Ligne = ({ icone: I, children, onClick, danger }) => (
     {I && <I size={15} className="text-slate-500 flex-none" />}<span>{children}</span>
   </button>
 );
+/* LES PASTILLES DE COULEUR : un menu à sa propre largeur (le menu ancré sous un bouton étroit les écrasait en colonne), une
+   pastille ronde par couleur, la couleur choisie nommée au survol, et « sans couleur » sur une ligne, sous un filet. */
 function Pastilles({ couleurs, onChoisir, onRetirer, libelleRetirer }) {
   return (
-    <div className="p-1">
-      <div className="grid grid-cols-5 gap-1.5">
+    <div className="w-max p-1">
+      <div className="flex gap-1.5">
         {couleurs.map(([n, c]) => (
-          <button key={c} type="button" title={n} onClick={() => onChoisir(c)}
-            className="w-6 h-6 rounded-full border border-slate-300" style={{ background: c }} />))}
+          <button key={c} type="button" title={n} aria-label={n} onClick={() => onChoisir(c)}
+            className="flex-none w-7 h-7 rounded-full border border-slate-300 hover:ring-2 hover:ring-[var(--c-disponible)] hover:ring-offset-1 transition" style={{ background: c }} />))}
       </div>
-      <button type="button" onClick={onRetirer} className="mt-1.5 w-full text-second text-slate-500 hover:text-slate-800 text-left px-0.5">{libelleRetirer}</button>
+      <button type="button" onClick={onRetirer}
+        className="mt-2 pt-1.5 w-full border-t border-slate-100 inline-flex items-center gap-2 whitespace-nowrap text-second text-slate-600 hover:text-slate-900 text-left px-0.5">
+        <span className="flex-none w-4 h-4 rounded-full border border-slate-300 bg-white relative overflow-hidden"><span className="absolute left-1/2 top-[-2px] h-5 w-px bg-rose-500 rotate-45" /></span>{libelleRetirer}</button>
     </div>
   );
 }
