@@ -11,7 +11,8 @@ import { IconUpload } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { demander, saisir } from '../lib/dialogue.jsx';
 import { TrainEtapes } from './graphiques.jsx';
-import { EnteteCarte, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TableauVide } from './ui.jsx';
+import { EnteteCarte, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide } from './ui.jsx';
+import { IconChevronRight, IconChevronDown } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 import StatsSalles from './StatsSalles.jsx';
@@ -21,6 +22,10 @@ import { cleCours, effectifsParLigne, controler, proposer, NATURES } from '../li
 
 const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const periode = ws => { const s = [...new Set(ws)].sort((a, b) => a - b), o = []; for (let i = 0; i < s.length; i++) { let k = i; while (k + 1 < s.length && s[k + 1] === s[k] + 1) k++; o.push(k > i ? `${s[i]}-${s[k]}` : `${s[i]}`); i = k; } return o.join(', '); };
+// Les lignes sans cours précis (« ..... », « Matière à préciser », réservations, réunions) n'ont pas de besoin à poser.
+const SANS_COURS = /Matière à préciser|Réservation|^\s*\.+\s*$|Réunion/i;
+/** La section d'une formation : son nom sans le bloc (« TIM bloc 2 » → TIM, « AS HD B1 » → AS HD). */
+const sectionDe = dip => String(dip || 'Sans formation').replace(/[\s-]*\b(bloc|b|ba|bac)\s*\d+\b.*$/i, '').replace(/\s+\d+$/, '').trim() || 'Sans formation';
 const enBase64 = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(new Error('Fichier illisible.')); r.readAsDataURL(f); });
 
 export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonnees, etapePeriode = null, etape, setEtape }) {
@@ -166,7 +171,7 @@ function EtapeCours({ h, bes, setBes, effectifs, presents, ecriture, appel, setE
   const cours = useMemo(() => {
     const m = new Map();
     for (const l of h.lignes) {
-      if (l.ri == null || l.p) continue;
+      if (l.ri == null || l.p || SANS_COURS.test(l.mat)) continue;
       const k = cleCours(l.mat, l.dip);
       const c = m.get(k) || m.set(k, { cle: k, mat: l.mat, dip: l.dip, seances: 0, salles: new Set(), eff: null }).get(k);
       c.seances++; l.sal.forEach(s => c.salles.add(s));
@@ -177,6 +182,22 @@ function EtapeCours({ h, bes, setBes, effectifs, presents, ecriture, appel, setE
   const t = q.trim().toLowerCase();
   const liste = cours.filter(c => (!t || `${c.mat} ${c.dip}`.toLowerCase().includes(t))
     && (filtre === 'tous' || (filtre === 'besoin' ? bes.has(c.cle) : c.eff == null && bes.get(c.cle)?.places == null)));
+  // LES VOLETS : par section (la formation sans son bloc), puis par UE (le numéro qui ouvre l'intitulé) ou, sans numéro, par bloc.
+  const [ouverts, setOuverts] = useState(() => new Set());
+  const basculer = k => setOuverts(o => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const groupes = useMemo(() => {
+    const g = new Map();
+    for (const c of liste) {
+      const sec = sectionDe(c.dip), ue = /^(\d{2,4})[.\s]/.exec(c.mat)?.[1];
+      const sg = g.get(sec) || g.set(sec, new Map()).get(sec);
+      const kue = ue ? `UE ${ue}` : (c.dip || 'Sans formation');
+      (sg.get(kue) || sg.set(kue, []).get(kue)).push(c);
+    }
+    return [...g.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fr'))
+      .map(([sec, m]) => [sec, [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fr', { numeric: true }))]);
+  }, [liste]);
+  const cherche = !!t;   // une recherche ouvre tout ce qu'elle trouve
+  const ouvert = k => cherche || ouverts.has(k);
   const poser = async c => {
     try { await appel('besoins', { method: 'PUT', body: c }); setBes(m => new Map(m).set(cleCours(c.mat, c.dip), { ...c, cle: cleCours(c.mat, c.dip), places: c.places === '' ? null : c.places })); }
     catch (e) { setErreur(e.message); }
@@ -208,10 +229,27 @@ function EtapeCours({ h, bes, setBes, effectifs, presents, ecriture, appel, setE
           <TableauEntete><Th>Cours</Th><Th>Formation</Th><Th>Salle(s)</Th><Th align="droite">Effectif</Th><Th align="droite">Places</Th><Th>Type de local</Th><Th>Équipements</Th><Th>Même salle</Th><Th>Bât.</Th><Th>PMR</Th></TableauEntete>
           <tbody>
             {!liste.length && <TableauVide colonnes={10}>Aucun cours ici.</TableauVide>}
-            {liste.slice(0, 250).map(c => <LigneCours key={c.cle} c={c} b={bes.get(c.cle)} presents={presents} types={types} ecriture={ecriture} poser={poser} />)}
+            {groupes.map(([sec, ues]) => {
+              const n = ues.reduce((t2, [, l]) => t2 + l.length, 0), nb = ues.reduce((t2, [, l]) => t2 + l.filter(c => bes.has(c.cle)).length, 0);
+              return [
+                <TrGroupe key={`s-${sec}`} className="cursor-pointer" onClick={() => basculer(sec)}>
+                  <td colSpan={10} className="px-3 py-2 font-semibold">{ouvert(sec) ? <IconChevronDown size={15} className="inline mr-1" /> : <IconChevronRight size={15} className="inline mr-1" />}{sec}
+                    <span className="font-normal text-slate-500"> · {ues.length} UE ou blocs · {n} cours{nb ? ` · ${nb} avec un besoin` : ''}</span></td>
+                </TrGroupe>,
+                ...(ouvert(sec) ? ues.flatMap(([ue, l]) => {
+                  const k = `${sec}|${ue}`;
+                  return [
+                    <tr key={`u-${k}`} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50" onClick={() => basculer(k)}>
+                      <td colSpan={10} className="pl-8 pr-3 py-1.5 text-sm">{ouvert(k) ? <IconChevronDown size={14} className="inline mr-1" /> : <IconChevronRight size={14} className="inline mr-1" />}<b>{ue}</b>
+                        <span className="text-slate-500"> · {l.length} cours</span></td>
+                    </tr>,
+                    ...(ouvert(k) ? l.map(c => <LigneCours key={c.cle} c={c} b={bes.get(c.cle)} presents={presents} types={types} ecriture={ecriture} poser={poser} />) : []),
+                  ];
+                }) : []),
+              ];
+            })}
           </tbody>
         </Tableau>
-        {liste.length > 250 && <p className="px-4 py-2 text-second text-slate-500">Les 250 premiers : affinez la recherche.</p>}
       </div>
       <p className="text-mention text-slate-500">Importer : un classeur ou un CSV avec une colonne « Cours » (et Formation) ; puis, au choix, Places, Type, Équipements, Même salle, Bâtiment, PMR.</p>
     </div>
@@ -224,7 +262,7 @@ function LigneCours({ c, b, presents, types, ecriture, poser }) {
   const garder = (k, v) => { const n = { ...f, [k]: v }; setF(n); if (String((b || vide)[k] ?? '') !== String(v ?? '')) poser({ ...n, mat: c.mat, dip: c.dip }); };
   return (
     <Tr>
-      <Td className="max-w-[260px] truncate" title={c.mat}>{c.mat}</Td>
+      <Td className="max-w-[300px] truncate !pl-14" title={c.mat}>{c.mat}</Td>
       <Td className="whitespace-nowrap text-slate-500">{c.dip}</Td>
       <Td className="text-slate-500 max-w-[160px] truncate" title={[...c.salles].join(', ')}>{[...c.salles].join(', ')}</Td>
       <Td align="droite" className="tabular-nums">{c.eff ?? '—'}</Td>
