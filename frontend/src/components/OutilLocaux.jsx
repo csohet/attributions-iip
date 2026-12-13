@@ -27,12 +27,24 @@ const SANS_COURS = /Matière à préciser|Réservation|^\s*\.+\s*$|Réunion/i;
 /** Où ranger un cours. La formation en clair que compose la simulation (« Soins infirmiers bloc 1 + Sage-femme bloc 1 ») donne la
  *  section — un cours partagé va dans « En commun : … » — et le bloc ; un numéro d'UE de Lucie en tête de l'intitulé range le cours sous
  *  son UE (et donne la section si la formation ne la dit pas). Ce qui ne se lit d'aucune façon est « à rapprocher ». */
-function rangement(c, ues) {
+const normF = l => String(l || '').trim().toLowerCase().replace(/\s+/g, ' ');
+const estGroupeSeul = l => /^(gr\.?\s*)?[a-z]{0,2}\d*$/i.test(l.trim()) && !/[a-z]{3,}/i.test(l);
+/** Les formations brutes d'une ligne de l'export (« SI 1, SF 1 » → SI 1, SF 1), sans les simples numéros de groupe. */
+const formationsBrutes = dip => String(dip || '').split(',').map(x => x.trim()).filter(x => x && !estGroupeSeul(x));
+const blocDuLibelle = l => /(?:\bbloc\s*|\bb|\bba|\bm|\s)(\d)\s*$/i.exec(l)?.[1] || /^\D*(\d)\b/.exec(l)?.[1] || null;
+function rangement(c, ues, ratt = {}) {
   const num = /^\s*(\d{2,4})(?:[.\s,_-]|$)/.exec(c.mat)?.[1];
   const u = num && ues[num];
+  // Les rattachements posés à la main dans l'éditeur l'emportent ; ce qui n'en a pas se lit comme avant.
+  const brutes = formationsBrutes(c.dip);
+  const posees = brutes.filter(b => ratt[normF(b)]).map(b => ({ sec: ratt[normF(b)], bloc: +blocDuLibelle(b) || null }));
   const parts = String(c.form && c.form !== '—' ? c.form : c.dip || '').split(/ \+ |,\s*(?=[A-Za-zÀ-ÿ])/).map(x => x.split(' · ')[0].replace(/\s*\(avec opticien\)/, '').trim()).filter(x => x && x !== '—');
-  const lues = parts.map(x => { const m = /^(.*?)\s+bloc\s*(\d)/i.exec(x); return { sec: (m ? m[1] : x).trim(), bloc: m ? +m[2] : null }; })
+  let lues = parts.map(x => { const m = /^(.*?)\s+bloc\s*(\d)/i.exec(x); return { sec: (m ? m[1] : x).trim(), bloc: m ? +m[2] : null }; })
     .filter(x => /[a-zàâçéèêëîïôûù]{3,}/i.test(x.sec) && !/^(gr|groupe|labo)\b/i.test(x.sec));
+  if (posees.length) {
+    const reste = brutes.length > posees.length ? lues.filter(x => !posees.some(p0 => p0.sec === x.sec)) : [];
+    lues.length = 0; lues.push(...posees, ...reste);
+  }
   const secs = [...new Set(lues.map(x => x.sec))];
   const etab = s => /^(TIM|Psychomotricit|Optom|Orthopt|Tronc commun|ATNUP|Opticien)/i.test(s) ? 'IIP' : 'HELB';
   // Chaque section a SON cours : un cours que l'export partage entre plusieurs sections paraît dans chacune, marqué comme le même.
@@ -72,6 +84,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const [loc, setLoc] = useState(null);         // { types, locaux }
   const [bes, setBes] = useState(new Map());
   const [ues, setUes] = useState({});
+  const [ratt, setRatt] = useState({});
   const [erreur, setErreur] = useState(null);
   const [presents, setPresents] = useState(0.8);
   const [faceH, setFaceH] = useState('grille');
@@ -79,7 +92,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   useEffect(() => {
     setH(null); setErreur(null);
     if (!simulationId && !jeton) return;   // aucune période encore : l'étape 1 seule
-    Promise.all([appel('horaire').then(setH), chargerLocaux(), appel('besoins').then(r => { setBes(new Map(r.besoins.map(b => [b.cle, b]))); setUes(r.ues || {}); })])
+    Promise.all([appel('horaire').then(setH), chargerLocaux(), appel('besoins').then(r => { setBes(new Map(r.besoins.map(b => [b.cle, b]))); setUes(r.ues || {}); setRatt(r.rattachements || {}); })])
       .catch(e => setErreur(e.message));
   }, [simulationId, jeton]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -111,7 +124,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {etape === 'periode' && etapePeriode}
       {etape !== 'periode' && !h && !erreur && <p className="text-sm text-slate-500">Chargement de l’horaire…</p>}
       {h && loc && etape === 'locaux' && <EtapeLocaux loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
-      {h && loc && etape === 'cours' && <EtapeCours h={h} ues={ues} formations={formations} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
+      {h && loc && etape === 'cours' && <EtapeCours h={h} ues={ues} ratt={ratt} setRatt={setRatt} formations={formations} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
       {h && loc && etape === 'controler' && <EtapeControler defauts={defauts} presents={presents} setPresents={setPresents} donnees={donnees} simulationId={simulationId} allerA={setEtape} />}
       {h && loc && etape === 'placer' && <EtapePlacer h={h} loc={loc} bes={bes} effectifs={effectifs} presents={presents} defauts={defauts} ecriture={ecriture && !valide} valide={valide}
         poser={async l => { setErreur(null); try { majHoraire(await appel('horaire/changements', { method: 'POST', body: { changements: l } })); setEtape('valider'); } catch (e) { setErreur(e.message); } }} />}
@@ -230,7 +243,96 @@ function LigneLocal({ x, types, ecriture, poser }) {
 }
 
 /* ─── 3. Les cours : places et besoins pédagogiques ─── */
-function EtapeCours({ h, ues, formations, bes, setBes, effectifs, presents, ecriture, appel, setErreur, types }) {
+/** L'ÉDITEUR VISUEL DES RATTACHEMENTS (Charles, 13 décembre 2026 : « ERGO BA, ERGO B2, je dois les glisser dans Ergothérapie »). À
+ *  gauche, chaque formation telle que l'export l'écrit ; à droite, les sections. On glisse une formation sur sa section (ou on la touche,
+ *  puis on touche la section : au doigt, le glisser n'existe pas). Un rattachement l'emporte sur la lecture des sigles ; × le retire. */
+function EditeurRattachements({ cours, ues, ratt, setRatt, appel, setErreur, onFermer }) {
+  const [choisies, setChoisies] = useState(() => new Set());
+  const [voir, setVoir] = useState('a_ranger');
+  const [survol, setSurvol] = useState(null);
+  const sans = s => s.replace(/ · (IIP|HELB)$/, '');
+  const formations = useMemo(() => {
+    const m = new Map();
+    for (const c of cours) {
+      const br = formationsBrutes(c.dip);
+      for (const b of br) {
+        const k = normF(b);
+        const f = m.get(k) || m.set(k, { k, libelle: b, n: 0, auto: null }).get(k); f.n++;
+        // La lecture automatique d'une formation : celle d'un cours qui n'a qu'elle (le nom en clair que compose la simulation).
+        if (br.length === 1 && !f.auto) f.auto = sans(rangement(c, ues, {})[0].sec);
+      }
+    }
+    for (const f of m.values()) {
+      f.posee = ratt[f.k] || null;
+      if (!f.auto) f.auto = sans(rangement({ mat: '', dip: f.libelle, form: '' }, {}, {})[0].sec);
+    }
+    return [...m.values()].sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr', { numeric: true }));
+  }, [cours, ratt, ues]);
+  const sections = useMemo(() => {
+    const s0 = new Set();
+    formations.forEach(f => { if (f.posee) s0.add(f.posee); else if (!/^À rapprocher/.test(f.auto)) s0.add(f.auto); });
+    Object.values(ues).forEach(u => { if (u.s) s0.add(u.s); });
+    return [...s0].sort((a, b) => a.localeCompare(b, 'fr'));
+  }, [formations, ues]);
+  const aRanger = f => !f.posee && (/^À rapprocher/.test(f.auto) || f.auto.toLowerCase() === f.libelle.toLowerCase());
+  const visibles = formations.filter(f => voir === 'toutes' || (voir === 'posees' ? !!f.posee : aRanger(f)));
+  const rattacher = async (libelles, section) => {
+    if (!libelles.length) return;
+    try { const r = await appel('formations', { method: 'PUT', body: { libelles, section } }); setRatt(r.rattachements || {}); setChoisies(new Set()); }
+    catch (e) { setErreur(e.message); }
+  };
+  const deposer = async (section, e) => {
+    e?.preventDefault(); setSurvol(null);
+    const glisse = e?.dataTransfer?.getData('text/plain');
+    const l = glisse ? (choisies.has(glisse) ? [...choisies] : [glisse]) : [...choisies];
+    let sec = section;
+    if (sec === '+') { sec = await saisir('Le nom de la section (ex. Ergothérapie)'); if (!sec?.trim()) return; }
+    rattacher(l.map(k => formations.find(f => f.k === k)?.libelle).filter(Boolean), sec.trim());
+  };
+  const basculer = k => setChoisies(x => { const n = new Set(x); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const zone = (sec, contenu) => (
+    <div key={sec} onDragOver={e => { e.preventDefault(); setSurvol(sec); }} onDragLeave={() => setSurvol(v => (v === sec ? null : v))} onDrop={e => deposer(sec, e)}
+      onClick={() => choisies.size && deposer(sec)} role="button" tabIndex={0}
+      className={`rounded-carte border px-3 py-2 min-h-[3rem] transition-colors ${choisies.size ? 'cursor-pointer' : ''}`}
+      style={{ borderColor: survol === sec ? 'var(--c-principal)' : 'rgb(var(--gris-200))', background: survol === sec ? 'color-mix(in srgb, var(--c-principal) 8%, white)' : 'white' }}>
+      {contenu}
+    </div>);
+  return (
+    <div className="carte">
+      <EnteteCarte titre={<>Rattacher les formations de l’export à leur section <BulleAide titre="Comment faire">Glissez une formation (à gauche) sur sa section (à droite). Au doigt : touchez une ou plusieurs formations, puis la section. Ce rattachement remplace la lecture automatique des sigles, pour toutes les périodes ; × le retire.</BulleAide></>}
+      ><button type="button" className="bouton" onClick={onFermer}>Fermer</button></EnteteCarte>
+      <div className="grid grid-cols-[minmax(16rem,1fr)_2fr] gap-4 p-4">
+        <div className="space-y-2">
+          <div className="segments" role="group" aria-label="Quelles formations">
+            {[['a_ranger', 'À ranger'], ['posees', 'Rattachées'], ['toutes', 'Toutes']].map(([v, l]) => <button key={v} type="button" aria-pressed={voir === v} onClick={() => setVoir(v)}>{l}</button>)}
+          </div>
+          <div className="flex flex-wrap gap-1.5 max-h-[28rem] overflow-y-auto">
+            {visibles.map(f => (
+              <button key={f.k} type="button" draggable onDragStart={e => e.dataTransfer.setData('text/plain', f.k)} onClick={() => basculer(f.k)}
+                aria-pressed={choisies.has(f.k)} title={f.posee ? `Rattachée à ${f.posee}` : `Lue automatiquement : ${f.auto}`}
+                className="px-2 py-1 rounded-champ border text-second cursor-grab"
+                style={{ borderColor: choisies.has(f.k) ? 'var(--c-principal)' : 'rgb(var(--gris-200))', background: choisies.has(f.k) ? 'color-mix(in srgb, var(--c-principal) 10%, white)' : 'white' }}>
+                <b>{f.libelle}</b> <span className="text-slate-500">· {f.n} cours{f.posee ? '' : ` · ${f.auto}`}</span>
+              </button>))}
+            {!visibles.length && <p className="text-second text-slate-500">Rien à ranger : toutes les formations ont leur section.</p>}
+          </div>
+          {choisies.size > 0 && <p className="text-second text-slate-600">{choisies.size} choisie(s) : touchez la section qui les reçoit.</p>}
+        </div>
+        <div className="grid grid-cols-2 xl:grid-cols-3 gap-2 content-start max-h-[32rem] overflow-y-auto">
+          {sections.map(sec => zone(sec, <>
+            <div className="font-semibold text-[rgb(var(--gris-900))]">{sec}</div>
+            <div className="flex flex-wrap gap-1 mt-1">
+              {formations.filter(f => f.posee === sec).map(f => (
+                <span key={f.k} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-champ text-mention" style={{ background: 'color-mix(in srgb, var(--c-principal) 10%, white)' }}>
+                  {f.libelle}<button type="button" aria-label={`Retirer ${f.libelle}`} onClick={e => { e.stopPropagation(); rattacher([f.libelle], ''); }}>×</button></span>))}
+            </div></>))}
+          {zone('+', <div className="text-slate-500 flex items-center gap-1"><IconPlus size={15} /> Nouvelle section</div>)}
+        </div>
+      </div>
+    </div>);
+}
+
+function EtapeCours({ h, ues, ratt, setRatt, formations, bes, setBes, effectifs, presents, ecriture, appel, setErreur, types }) {
   const [q, setQ] = useState('');
   const [filtre, setFiltre] = useState('tous');
   const fichier = useRef(null);
@@ -254,7 +356,7 @@ function EtapeCours({ h, ues, formations, bes, setBes, effectifs, presents, ecri
   const groupes = useMemo(() => {
     const g = new Map();
     for (const c of liste) {
-      for (const { sec, kue, avec } of rangement(c, ues)) {
+      for (const { sec, kue, avec } of rangement(c, ues, ratt)) {
         const sg = g.get(sec) || g.set(sec, new Map()).get(sec);
         (sg.get(kue) || sg.set(kue, []).get(kue)).push({ ...c, avec });
       }
@@ -262,7 +364,8 @@ function EtapeCours({ h, ues, formations, bes, setBes, effectifs, presents, ecri
     const rang = k => k.endsWith('IIP') ? 0 : k.endsWith('HELB') ? 1 : 2;
     return [...g.entries()].sort((a, b) => rang(a[0]) - rang(b[0]) || a[0].localeCompare(b[0], 'fr'))
       .map(([sec, m]) => [sec, [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fr', { numeric: true }))]);
-  }, [liste]);
+  }, [liste, ues, ratt]);
+  const [editeur, setEditeur] = useState(false);
   const cherche = !!t;   // une recherche ouvre tout ce qu'elle trouve
   const ouvert = k => cherche || ouverts.has(k);
   const poser = async c => {
@@ -288,8 +391,10 @@ function EtapeCours({ h, ues, formations, bes, setBes, effectifs, presents, ecri
         <input className="controle w-72" placeholder="Chercher un cours, une formation…" value={q} onChange={e => setQ(e.target.value)} aria-label="Chercher un cours" />
         <span className="flex-1" />
         {ecriture && <><input ref={fichier} type="file" accept=".xlsx,.csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} />
+          <button type="button" className="bouton controle flex-none" aria-pressed={editeur} onClick={() => setEditeur(x => !x)}><IconLink size={15} /> Rattacher les formations</button>
           <button type="button" className="bouton controle flex-none" onClick={() => fichier.current?.click()}><IconUpload size={15} /> Importer des besoins</button></>}
       </div>
+      {editeur && <EditeurRattachements cours={cours} ues={ues} ratt={ratt} setRatt={setRatt} appel={appel} setErreur={setErreur} onFermer={() => setEditeur(false)} />}
       <div className="carte">
         <EnteteCarte titre={<>{`Les cours de l’horaire (${liste.length})`} <BulleAide titre="Comment lire">{`Effectif calculé : inscrits de l’IIP (Lucie) et de la HELB (fichier). « Places » remplace le calcul (vide = ${Math.round(presents * 100)} % de l’effectif). Les besoins valent pour toutes les périodes ; chaque case s’enregistre en la quittant.`}</BulleAide></>} />
         <Tableau className="!border-0 !rounded-none" dense>
