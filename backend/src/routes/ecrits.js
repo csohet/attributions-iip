@@ -2,7 +2,8 @@
 /* (CS) /api/ecrits — Documentation → Mes écrits. Le personnel administratif rédige ses courriers, notes, circulaires et
    procédures ; chacun voit les siens, la direction tous. Rien ne s'efface de ce qui est sorti : un écrit se RETIRE de la
    liste, ses sorties restent (`ecrit_sortie`, en ajout seul). */
-import { Router } from 'express';
+import express, { Router } from 'express';
+const express_json_large = express.json({ limit: '15mb' });
 import db from '../db/index.js';
 import { authRequired } from '../middleware/auth.js';
 import { assainir } from '../lib/texteCorpus.js';
@@ -25,6 +26,122 @@ function ecritDe(req) {
 const nomDe = u => db.prepare('SELECT nom_complet FROM utilisateur WHERE id = ?').get(u?.id)?.nom_complet || u?.email || null;
 
 r.get('/modeles', (req, res) => res.json(Object.entries(MODELES).map(([cle, m]) => ({ cle, libelle: m.libelle }))));
+
+/* ── LES DESTINATAIRES ────────────────────────────────────────────────────────────────────────────────────────────
+   Quatre sources : les personnes de Lucie (personnel, étudiants, lieux de stage), le carnet d'adresses de chacun (à la main
+   ou importé d'Outlook), et les publics des textes (pour une note ou une circulaire à plusieurs). L'adresse postale d'une
+   personne de Lucie ne sort que pour la direction et le secrétariat ; les autres reçoivent le nom et l'adresse d'école. */
+db.exec(`CREATE TABLE IF NOT EXISTS ecrit_contact (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    proprietaire_id INTEGER NOT NULL,
+    nom TEXT NOT NULL,
+    organisation TEXT,
+    adresse TEXT,
+    email TEXT,
+    source TEXT NOT NULL DEFAULT 'main',
+    cree_le TEXT DEFAULT (datetime('now')))`);
+const VOIT_ADRESSES = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'];
+const lignesAdresse = (...l) => l.map(x => String(x || '').trim()).filter(Boolean).join('\n');
+const essayer = f => { try { return f(); } catch { return []; } };
+
+r.get('/destinataires', (req, res) => {
+  const q = String(req.query.q || '').trim();
+  if (q.length < 2) return res.json([]);
+  const like = `%${q.replace(/[%_]/g, '')}%`;
+  const adr = VOIT_ADRESSES.includes(req.user.role);
+  const out = [];
+  essayer(() => db.prepare(`SELECT id, nom, prenom, adresse_mail, adresse_rue, code_postal, commune FROM professeur
+      WHERE (nom || ' ' || COALESCE(prenom, '')) LIKE ? OR (COALESCE(prenom, '') || ' ' || nom) LIKE ? ORDER BY nom LIMIT 8`).all(like, like))
+    .forEach(p => out.push({ source: 'Personnel', nom: [p.prenom, String(p.nom || '').toUpperCase()].filter(Boolean).join(' '),
+      adresse: adr ? lignesAdresse(p.adresse_rue, [p.code_postal, p.commune].filter(Boolean).join(' ')) : '', email: p.adresse_mail || '' }));
+  essayer(() => db.prepare(`SELECT id, nom, prenom, email_ecole, adresse, cp, localite FROM etudiant
+      WHERE COALESCE(actif, 1) = 1 AND ((nom || ' ' || COALESCE(prenom, '')) LIKE ? OR (COALESCE(prenom, '') || ' ' || nom) LIKE ?) ORDER BY nom LIMIT 8`).all(like, like))
+    .forEach(e => out.push({ source: 'Étudiant', nom: [e.prenom, String(e.nom || '').toUpperCase()].filter(Boolean).join(' '),
+      adresse: adr ? lignesAdresse(e.adresse, [e.cp, e.localite].filter(Boolean).join(' ')) : '', email: e.email_ecole || '' }));
+  essayer(() => db.prepare(`SELECT nom, service, adresse, cp, localite, contact_nom, contact_email FROM stage_lieu
+      WHERE COALESCE(actif, 1) = 1 AND (nom LIKE ? OR COALESCE(contact_nom, '') LIKE ?) ORDER BY nom LIMIT 8`).all(like, like))
+    .forEach(l => out.push({ source: 'Lieu de stage', nom: lignesAdresse(l.contact_nom, l.nom, l.service),
+      adresse: lignesAdresse(l.adresse, [l.cp, l.localite].filter(Boolean).join(' ')), email: l.contact_email || '' }));
+  essayer(() => db.prepare(`SELECT * FROM ecrit_contact WHERE proprietaire_id = ? AND (nom LIKE ? OR COALESCE(organisation, '') LIKE ? OR COALESCE(email, '') LIKE ?)
+      ORDER BY nom LIMIT 12`).all(req.user.id, like, like, like))
+    .forEach(c => out.push({ source: 'Mon carnet', id: c.id, nom: lignesAdresse(c.nom, c.organisation), adresse: c.adresse || '', email: c.email || '' }));
+  res.json(out);
+});
+
+r.get('/publics', (req, res) => {
+  const l = ['Tout le personnel', 'Les enseignants', 'Le secrétariat', 'Les coordinations', 'La direction', 'Tous les étudiants'];
+  for (const s of essayer(() => db.prepare('SELECT code, libelle FROM section ORDER BY libelle').all())) {
+    const nom = s.libelle || s.code;
+    l.push(`Les enseignants de la section ${nom}`, `Les étudiants de la section ${nom}`);
+  }
+  res.json(l);
+});
+
+r.get('/carnet', (req, res) => res.json(db.prepare('SELECT id, nom, organisation, adresse, email, source FROM ecrit_contact WHERE proprietaire_id = ? ORDER BY nom').all(req.user.id)));
+r.post('/carnet', (req, res) => {
+  const nom = String(req.body?.nom || '').trim().slice(0, 200);
+  if (!nom) return res.status(400).json({ error: 'Le nom est obligatoire.' });
+  const t = k => String(req.body?.[k] || '').trim().slice(0, 1000) || null;
+  const info = db.prepare('INSERT INTO ecrit_contact (proprietaire_id, nom, organisation, adresse, email, source) VALUES (?,?,?,?,?,?)')
+    .run(req.user.id, nom, t('organisation'), t('adresse'), t('email'), 'main');
+  res.status(201).json({ id: info.lastInsertRowid });
+});
+r.delete('/carnet/:cid', (req, res) => {
+  db.prepare('DELETE FROM ecrit_contact WHERE id = ? AND proprietaire_id = ?').run(req.params.cid, req.user.id);
+  res.json({ ok: true });
+});
+
+/* L'EXPORT DES CONTACTS D'OUTLOOK (CSV, français ou anglais) : les colonnes se reconnaissent à leur intitulé. Un contact déjà
+   au carnet (même nom et même adresse électronique) n'entre pas deux fois. `ecrire` absent : on compte seulement. */
+export function lireCsv(texte) {
+  const t = String(texte || '').replace(/^﻿/, '');
+  const premiere = t.split(/\r?\n/)[0] || '';
+  const sep = (premiere.match(/;/g) || []).length > (premiere.match(/,/g) || []).length ? ';' : (premiere.includes('\t') ? '\t' : ',');
+  const lignes = []; let ligne = [], champ = '', guil = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (guil) { if (ch === '"') { if (t[i + 1] === '"') { champ += '"'; i++; } else guil = false; } else champ += ch; continue; }
+    if (ch === '"') guil = true;
+    else if (ch === sep) { ligne.push(champ); champ = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; ligne.push(champ); lignes.push(ligne); ligne = []; champ = ''; }
+    else champ += ch;
+  }
+  if (champ || ligne.length) { ligne.push(champ); lignes.push(ligne); }
+  return lignes.filter(l => l.some(x => x.trim()));
+}
+const COLONNES = {
+  prenom: /^(first name|prénom|prenom)$/i, nom: /^(last name|nom)$/i, complet: /^(name|nom complet|display name|nom complet affiché)$/i,
+  societe: /^(company|société|societe|entreprise)$/i, email: /^(e-?mail( address)?|adresse de messagerie|adresse e-?mail|courrier électronique)$/i,
+  rue: /^(business street|rue \(bureau\)|rue \(professionnelle\)|adresse \(bureau\))$/i, ville: /^(business city|ville \(bureau\)|ville \(professionnelle\))$/i,
+  cp: /^(business postal code|code postal \(bureau\)|code postal \(professionnel\))$/i, pays: /^(business country\/region|pays\/région \(bureau\)|pays \(bureau\))$/i,
+  rueP: /^(home street|rue \(domicile\))$/i, villeP: /^(home city|ville \(domicile\))$/i, cpP: /^(home postal code|code postal \(domicile\))$/i,
+};
+r.post('/carnet/outlook', express_json_large, (req, res) => {
+  const lignes = lireCsv(req.body?.csv);
+  if (lignes.length < 2) return res.status(400).json({ error: 'Le fichier ne contient aucun contact : il faut l’export « valeurs séparées par des virgules » d’Outlook.' });
+  const tete = lignes[0].map(x => x.trim());
+  const col = {}; for (const [k, re] of Object.entries(COLONNES)) { const i = tete.findIndex(h => re.test(h)); if (i >= 0) col[k] = i; }
+  if (col.nom == null && col.complet == null && col.email == null) return res.status(400).json({ error: 'Colonnes introuvables : ni nom, ni adresse électronique. Exportez les contacts d’Outlook au format CSV.' });
+  const v = (l, k) => (col[k] != null ? String(l[col[k]] || '').trim() : '');
+  const existants = new Set(db.prepare('SELECT lower(nom) || \'|\' || lower(COALESCE(email, \'\')) k FROM ecrit_contact WHERE proprietaire_id = ?').all(req.user.id).map(x => x.k));
+  const nouveaux = []; let doublons = 0;
+  for (const l of lignes.slice(1)) {
+    const nom = [v(l, 'prenom'), v(l, 'nom')].filter(Boolean).join(' ') || v(l, 'complet') || v(l, 'email');
+    if (!nom) continue;
+    const email = v(l, 'email');
+    const k = `${nom.toLowerCase()}|${email.toLowerCase()}`;
+    if (existants.has(k)) { doublons++; continue; }
+    existants.add(k);
+    const rue = v(l, 'rue') || v(l, 'rueP'), cp = v(l, 'cp') || v(l, 'cpP'), ville = v(l, 'ville') || v(l, 'villeP');
+    nouveaux.push({ nom: nom.slice(0, 200), organisation: v(l, 'societe') || null, email: email || null,
+      adresse: lignesAdresse(rue, [cp, ville].filter(Boolean).join(' '), v(l, 'pays') && !/belgi/i.test(v(l, 'pays')) ? v(l, 'pays') : '') || null });
+  }
+  if (req.body?.ecrire) {
+    const ins = db.prepare('INSERT INTO ecrit_contact (proprietaire_id, nom, organisation, adresse, email, source) VALUES (?,?,?,?,?,?)');
+    db.transaction(() => { for (const c of nouveaux) ins.run(req.user.id, c.nom, c.organisation, c.adresse, c.email, 'outlook'); })();
+  }
+  res.json({ nouveaux: nouveaux.length, doublons, apercu: nouveaux.slice(0, 5), ecrit: !!req.body?.ecrire });
+});
 
 r.get('/', (req, res) => {
   const tous = estDirection(req.user);

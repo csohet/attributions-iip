@@ -3176,6 +3176,7 @@ app.use('/api/reunions/importer', express.json({ limit: '30mb' }));   // compte 
 app.use('/api/nominations/import', express.json({ limit: '20mb' }));   // Word des définitifs
 app.use('/api/due/', (req, res, next) => (/\/importer-word$/.test(req.path) ? express.json({ limit: '25mb' })(req, res, next) : next()));   // DUE Word de la section
 app.use('/api/communication', express.json({ limit: '30mb' }));
+app.use('/api/ecrits/carnet/outlook', express.json({ limit: '15mb' }));   // l'export des contacts d'Outlook
 app.use('/api/simulateur-salles/import', express.json({ limit: '30mb' }));   // export Hyperplanning et inscrits HELB
 app.use(/^\/api\/simulateur-salles\/\d+\/(helb|stages|examens|examens\/fichier)$/, express.json({ limit: '30mb' }));   // le fichier de la HELB ajouté à une simulation
 app.use('/api/dossier-etudiant', express.json({ limit: '30mb' }));   // décisions de la FWB en data URL
