@@ -9,6 +9,8 @@ import { authRequired } from '../middleware/auth.js';
 import { assainir } from '../lib/texteCorpus.js';
 import { calculerBloc, remplirBlocs } from '../lib/blocsLucie.js';
 import { identiteEtablissement } from './config.js';
+import { piedBalisage } from '../lib/document.js';
+import { logoCourant } from '../lib/identite.js';
 import { MODELES, migrerEcrits, peutEcrire, estDirection, champsInitiaux, contenuInitial, composerEcrit, noterSortie, ecritEnWord } from '../lib/ecrits.js';
 
 migrerEcrits(db);
@@ -226,7 +228,8 @@ r.get('/:id', (req, res) => {
   const sorties = db.prepare('SELECT id, sortie, reference, par_nom, le FROM ecrit_sortie WHERE ecrit_id = ? ORDER BY id DESC').all(e.id);
   const id = identiteEtablissement();
   res.json({ ...e, champs: JSON.parse(e.champs || '{}'), sorties, direction: estDirection(req.user),
-    pied: [id.nom || 'Institut Ilya Prigogine', String(id.adresse || '').replace(/\n/g, ', ')].filter(Boolean).join(' · ') });
+    pied: [id.nom || 'Institut Ilya Prigogine', String(id.adresse || '').replace(/\n/g, ', ')].filter(Boolean).join(' · '),
+    pied_html: piedBalisage(logoCourant()) });
 });
 
 /* L'ENREGISTREMENT AU CLIC : titre, champs, texte. Le texte passe la même liste fermée que la Documentation. */

@@ -546,8 +546,11 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
               {/* LES PAGES SE VOIENT : le pied de chaque page et l'endroit où elle se coupe (repère ; la coupe exacte est celle du PDF). */}
               {Array.from({ length: pages }, (_, k) => (
                 <div key={k} aria-hidden className="pointer-events-none absolute inset-x-0" style={{ top: `${(k + 1) * 297}mm`, height: 0, zIndex: 6 }}>
-                  <div className="absolute text-[8px] text-slate-500 flex justify-between gap-4" style={{ left: '18mm', right: '18mm', top: '-14mm', borderTop: '0.3mm solid #C9A84C', paddingTop: '1.5mm' }}>
-                    <span className="truncate bg-white/90 px-1 -mx-1">{e.pied}</span><span className="flex-none bg-white/90 px-1">Page {k + 1} / {pages}</span></div>
+                  {/* LE PIED OFFICIEL, celui du PDF (logo, filet doré, établissement, trace), à sa place : 18 mm au-dessus du bord. */}
+                  <div className="pied-ecran absolute" style={{ left: '18mm', right: '18mm', top: '-18mm' }}>
+                    {e.pied_html ? <div dangerouslySetInnerHTML={{ __html: e.pied_html }} /> : <div className="pied-lucie"><div className="pied-filet"><span /><div className="pied-txt">{e.pied}</div><span /></div></div>}
+                    <span className="pied-num">{k + 1} / {pages}</span>
+                  </div>
                   {k < pages - 1 && <div className="absolute inset-x-[-12px] flex items-center justify-center" style={{ top: '-2.5mm', height: '5mm', background: 'rgba(195,204,216,.88)' }}>
                     <span className="text-[9px] uppercase tracking-widest text-slate-600">Saut de page · page {k + 2}</span></div>}
                 </div>))}
