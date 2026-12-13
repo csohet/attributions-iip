@@ -21,6 +21,13 @@ export function effectifsParLigne(donnees) {
   return m;
 }
 
+/** Le nom en clair de la formation de chaque ligne de l'export (celui que compose la simulation : sigles « SI 1, SF 1 » → « Soins
+ *  infirmiers bloc 1 + Sage-femme bloc 1 », sous-groupes de la HELB rendus à leur formation). */
+export function formationsParLigne(donnees) {
+  const m = new Map(), noms = donnees?.noms || [];
+  Object.values(donnees?.slots || {}).forEach(l => l.forEach(x => { if (x[5] != null && !m.has(x[5]) && noms[x[2]]) m.set(x[5], noms[x[2]]); }));
+  return m;
+}
 /** Les places qu'une séance demande : celles posées pour le cours, sinon l'effectif calculé × le taux de présents. */
 export function besoinDe(l, besoins, effectifs, presents) {
   const b = besoins.get(cleCours(l.mat, l.dip)) || null;
