@@ -182,7 +182,7 @@ export function planHeures(annee, { uids = [], lundis = [], delta = 0, exclure =
    ({ debut, fin, pause_debut, pause_fin } ou null). Si le total change, Lucie remet la différence dans les semaines calmes à venir
    (l'assistant de la ligne du temps), pour que l'année garde ses heures ; la semaine retouchée garde EXACTEMENT ce qui a été posé.
    Simulation d'abord ; `ecrire` applique directement (la direction approuve seule), avec la trace d'une modulation acceptée. */
-const totalJ = jours => (jours || []).reduce((t, j) => t + (j && !j.recup ? dureeJour(j) : 0), 0);
+const totalJ = jours => (jours || []).reduce((t, j) => t + (j && (!j.recup || j.recup_annee) ? dureeJour(j) : 0), 0);
 export function retoucherSemaine(uid, annee, lundi, jours, { ecrire = false, user = null, nomUser = '', compenser = false } = {}) {
   lundi = lundiDe(String(lundi || ''));
   const p = db.prepare('SELECT * FROM tt_personne WHERE utilisateur_id = ?').get(uid);

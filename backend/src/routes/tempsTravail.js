@@ -10,10 +10,10 @@ import { envelopperDocument } from '../lib/document.js';
 import { anneeDeTravail } from '../helpers/annee.js';
 import {
   migrerTempsTravail, recalerAnnees, reglage, ecrireReglage, genererAnnee, anneeDe, modifierSemaine, releve, ecrireEcart, ficheConges,
-  signer, planningEquipe, anneeEquipe, semaineEquipe, periodesDeConge, fixerConges, FORMULES, ABSENCES, REGLES, hm, semainesDeLAnnee, semainesDeConge, JOURS, plusJours,
+  signer, planningEquipe, anneeEquipe, poserRecuperations, semaineEquipe, periodesDeConge, fixerConges, FORMULES, ABSENCES, REGLES, hm, semainesDeLAnnee, semainesDeConge, JOURS, plusJours,
 } from '../lib/tempsTravail.js';
 import { migrerAgenda, fermetures } from '../lib/agendaEcole.js';
-import { besoins, relais, relaisAnnee } from '../lib/besoinsEcole.js';
+import { besoins, relais, relaisAnnee, joursExamen } from '../lib/besoinsEcole.js';
 import { monTemps, deposerDemande, notifierReponse, planHeures, retoucherSemaine, semaineType, poserSemaineType, migrerDerogation } from '../lib/monTemps.js';
 import { migrerLigneTemps, ligne, moments as momentsDe, ecrireMoment, retirerMoment, forcerChaleur, assistant, proposer, modulations, valider, refuser } from '../lib/ligneTemps.js';
 
@@ -218,6 +218,17 @@ r.get('/relais', authRequired, (req, res) => {
   try { res.json(relais(annee(req), String(req.query.date || ''))); } catch (e) { faute(res, e); }
 });
 // TOUS LES RELAIS DE L'ANNÉE : simulation (rien n'est écrit), puis `ecrire` ; `exclus` = les jours écartés.
+/* Les jours de récupération posés avant la semaine 1 (simulation, puis écriture ; ou retirés). */
+r.post('/recuperation/poser', authRequired, (req, res) => {
+  if (!gere(req.user)) return res.status(403).json({ error: 'Réservé à la direction.' });
+  try {
+    const a = annee(req);
+    res.json(poserRecuperations(a, { ecrire: req.body?.ecrire === true, retirer: req.body?.retirer === true,
+      uids: Array.isArray(req.body?.uids) && req.body.uids.length ? req.body.uids.map(Number) : null, par: nomDe(req.user),
+      examens: new Set(joursExamen(a).keys()) }));
+  } catch (e) { faute(res, e); }
+});
+
 r.post('/relais-annee', authRequired, (req, res) => {
   if (!gere(req.user)) return res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' });
   try { res.json(relaisAnnee(annee(req), { ecrire: req.body?.ecrire === true, exclus: Array.isArray(req.body?.exclus) ? req.body.exclus : [], strategie: req.body?.strategie === 'B' ? 'B' : 'A', user: req.user, nomUser: nomDe(req.user) })); }

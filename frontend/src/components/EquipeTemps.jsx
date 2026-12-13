@@ -1,6 +1,6 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useEffect, useRef, useState } from 'react';
-import { EnteteCarte, ListeEtats, LigneEtat, Encadre, PastilleEtat } from './ui.jsx';
+import { EnteteCarte, ListeEtats, LigneEtat, Encadre, PastilleEtat, Fenetre } from './ui.jsx';
 import { informer, saisir } from '../lib/dialogue.jsx';
 import SemaineTemps from './SemaineTemps.jsx';
 import { nomDuCompte } from '../lib/nom.js';
@@ -25,6 +25,18 @@ const joursEnMots = j => { const n = Number(j) || 0; const e = Math.floor(n), d 
   if (!e) return d ? 'une demi-journée' : '0 jour'; return `${e} jour${e > 1 ? 's' : ''}${d ? ' et demi' : ''}`; };
 export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
   const [eq, setEq] = useState(null);
+  const [poser, setPoser] = useState(null);       // la simulation des jours de récupération
+  const [poseEnCours, setPoseEnCours] = useState(false);
+  const simulerRecup = async retirer => {
+    setPoseEnCours(true);
+    try { setPoser({ ...(await api('/recuperation/poser', { method: 'POST', body: JSON.stringify({ retirer }) })), retirer }); }
+    catch (e) { informer({ message: e.message }); } finally { setPoseEnCours(false); }
+  };
+  const appliquerRecup = async () => {
+    setPoseEnCours(true);
+    try { await api('/recuperation/poser', { method: 'POST', body: JSON.stringify({ retirer: poser.retirer, ecrire: true }) }); setPoser(null); await charger(); }
+    catch (e) { informer({ message: e.message }); } finally { setPoseEnCours(false); }
+  };
   const [mods, setMods] = useState([]);
   const [suivi, setSuivi] = useState([]);
   const [aCouvrir, setACouvrir] = useState([]);    // les jours d'examen à venir sans personne à un moment
@@ -151,7 +163,9 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
       }} />
 
       <section className="carte overflow-hidden">
-        <EnteteCarte titre="L’équipe et l’année de chacun" sous="Une case = une semaine : touchez-la pour ouvrir la semaine de la personne ; glissez sur des semaines pour donner plus ou moins d’heures. Le nom ouvre le détail de la personne." />
+        <EnteteCarte titre="L’équipe et l’année de chacun" sous="Une case = une semaine : touchez-la pour ouvrir la semaine de la personne ; glissez sur des semaines pour donner plus ou moins d’heures. Le nom ouvre le détail de la personne.">
+          <button type="button" className="bouton" onClick={() => simulerRecup(false)}>Poser les jours de récupération</button>
+        </EnteteCarte>
         <div className="px-4 py-3 select-none">
           {/* LES 52 SEMAINES TIENNENT EN LARGEUR : chaque case prend sa part de la ligne, quelle que soit la largeur de l'écran. */}
           <div className="grid items-center gap-x-3 gap-y-1.5" style={{ gridTemplateColumns: '1.1rem minmax(8rem, 11rem) minmax(0, 1fr) auto auto' }}>
@@ -173,7 +187,7 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
                 <div key={`f${p.id}`} className="flex gap-[2px] h-5">
                   {p.semaines.map((s, i) => {
                     const vaut = apercu.get(`${p.id}|${s.lundi}`) ?? s.reel ?? s.prevu;
-                    const fond = s.statut === 'travail' ? (vaut > modele ? FOND.forte : vaut < modele ? FOND.legere : FOND.travail) : s.statut ? FOND.conge : FOND.vide;
+                    const fond = s.recup ? VIOLET : s.statut === 'travail' ? (vaut > modele ? FOND.forte : vaut < modele ? FOND.legere : FOND.travail) : s.statut ? FOND.conge : FOND.vide;
                     const change = apercu.has(`${p.id}|${s.lundi}`);
                     return (
                       <span key={s.lundi} title={`Semaine du ${court(s.lundi)} — ${s.statut === 'travail' ? hm(vaut) : s.statut ? 'congé' : '—'}${s.reel != null && s.prevu != null && s.reel !== s.prevu ? ` (prévu ${hm(s.prevu)})` : ''}`}
@@ -184,7 +198,7 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
                 </div>,
                 <span key={`r${p.id}`} className="text-second tabular-nums text-right whitespace-nowrap leading-tight">
                   {!p.genere ? '' : recup?.a_recuperer > 0
-                    ? <><b style={{ color: VIOLET }}>{hm(recup.a_recuperer)}</b><br /><span className="text-mention text-slate-500">soit {joursEnMots(recup.jours)}</span></>
+                    ? <><b style={{ color: VIOLET }}>{hm(recup.a_recuperer)}</b><br /><span className="text-mention text-slate-500">{recup.pris > 0 ? (recup.reste > 0 ? `posé en partie · reste ${joursEnMots(recup.jours_reste)}` : `posé : ${recup.posees.length} jour(s)`) : `soit ${joursEnMots(recup.jours)}`}</span></>
                     : <span className="text-slate-400">rien</span>}
                 </span>,
                 <span key={`a${p.id}`} className="text-second tabular-nums text-right whitespace-nowrap leading-tight">
@@ -214,6 +228,36 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
             <span key={k}><i className="inline-block w-3.5 h-3 rounded-sm align-[-1px] mr-1" style={{ background: FOND[k] }} />{l}</span>))}
           <span><i className="inline-block w-3.5 h-3 rounded-sm align-[-1px] mr-1" style={{ background: VIOLET }} />à récupérer (avant la semaine 1 suivante)</span>
         </div>
+
+        {poser && (
+          <Fenetre large="grande" titre={poser.retirer ? 'Retirer les jours de récupération posés' : 'Poser les jours de récupération avant la semaine 1'}
+            sous={`Simulation : rien n’est encore écrit. La semaine 1 de l’année suivante commence le ${poser.avant.split('-').reverse().join('/')} ; les jours se posent dans les dernières semaines de travail, en partant de la fin, jamais un jour d’examen ni un mois signé.`}
+            onFermer={() => setPoser(null)}
+            pied={<>
+              {!poser.retirer && <button type="button" className="bouton" disabled={poseEnCours} onClick={() => simulerRecup(true)}>Retirer les jours déjà posés…</button>}
+              <span className="flex-1" />
+              <button type="button" className="bouton" onClick={() => setPoser(null)}>Annuler</button>
+              <button type="button" className="bouton bouton-fort" disabled={poseEnCours || !poser.personnes.some(p => p.changes.length)} onClick={appliquerRecup}>
+                {poser.retirer ? 'Retirer' : 'Poser'} {poser.personnes.reduce((t, p) => t + p.changes.length, 0)} jour(s)</button>
+            </>}>
+            <table className="w-full text-second">
+              <thead><tr className="tab-entete"><th className="text-left px-2 py-1.5">Personne</th><th className="text-right px-2 py-1.5">À récupérer</th><th className="text-left px-2 py-1.5">{poser.retirer ? 'Jours rendus' : 'Jours posés'}</th></tr></thead>
+              <tbody>
+                {poser.personnes.map(p => (
+                  <tr key={p.uid} className="ligne-maison align-top">
+                    <td className="px-2 py-1.5 whitespace-nowrap">{p.nom}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums whitespace-nowrap" style={{ color: VIOLET }}>{p.a_recuperer != null ? hm(p.a_recuperer) : ''}{p.deja > 0 && <div className="text-mention text-slate-500">déjà posé : {hm(p.deja)}</div>}</td>
+                    <td className="px-2 py-1.5">
+                      {!p.changes.length ? <span className="text-slate-400">{poser.retirer ? 'rien de posé' : p.a_recuperer > 0 ? 'déjà posé' : 'rien à récupérer'}</span>
+                        : p.changes.map(c => {
+                          const jj = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][new Date(`${c.jour}T00:00:00Z`).getUTCDay()];
+                          return <div key={c.jour}>{jj} {court(c.jour)} — {poser.retirer ? 'la journée revient' : c.entier ? <>journée de récupération <span className="text-slate-500">({hm(c.minutes)})</span></> : <>demi-journée : travail de {c.de} à {c.a} <span className="text-slate-500">({hm(c.minutes)} récupérées)</span></>}</div>;
+                        })}
+                    </td>
+                  </tr>))}
+              </tbody>
+            </table>
+          </Fenetre>)}
 
         {menu && bornes && (
           <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-t" style={{ borderColor: 'var(--c-filet, rgb(var(--gris-200)))', background: 'color-mix(in srgb, var(--c-attente) 7%, white)' }}>
