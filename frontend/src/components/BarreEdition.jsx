@@ -30,10 +30,11 @@ import { saisir, informer } from '../lib/dialogue.jsx';
  *     par `useEditorState`, et seulement quand il change.
  */
 
+/* LES COULEURS DU TEXTE : celles de la charte, en valeurs réelles (une variable d'écran ne sort ni dans le PDF ni dans Word),
+   toutes différentes, et montrées comme une lettre « A » dans sa couleur. */
 const PALETTE = [
-  ['Encre', 'var(--c-principal, #1B2B4B)'], ['Bleu', 'var(--c-principal, #16406A)'], ['Logo', 'var(--c-iip_bleu, #19537E)'], ['Or', 'var(--c-epreuve, #C9A84C)'],
-  ['Vert', 'var(--c-reussi, #3E7D5E)'], ['Ocre', 'var(--c-attente, #B45309)'], ['Brique', 'var(--c-refuse, #9D4A38)'], ['Violet', 'var(--c-faveur, #6B46C1)'],
-  ['Gris', 'rgb(var(--gris-500))'], ['Noir', '#000000'],
+  ['Encre', '#1E2D3D'], ['Marine', '#002855'], ['Bleu', '#0E7EC8'], ['Ciel', '#3AA3E6'],
+  ['Vert', '#3E7D5E'], ['Orange', '#E39A3F'], ['Brique', '#9D4A38'], ['Gris', '#5E6B7A'],
 ];
 const SURLIGNAGE = [['Jaune', '#FEF3C7'], ['Vert', '#DCFCE7'], ['Bleu', '#DBEAFE'], ['Rose', '#FCE7F3'], ['Gris', '#F1F5F9']];
 const POLICES = [['Police', ''], ['Arial', 'Arial, sans-serif'], ['Calibri', 'Calibri, sans-serif'],
@@ -82,13 +83,17 @@ const Ligne = ({ icone: I, children, onClick, danger }) => (
 );
 /* LES PASTILLES DE COULEUR : un menu à sa propre largeur (le menu ancré sous un bouton étroit les écrasait en colonne), une
    pastille ronde par couleur, la couleur choisie nommée au survol, et « sans couleur » sur une ligne, sous un filet. */
-function Pastilles({ couleurs, onChoisir, onRetirer, libelleRetirer }) {
+function Pastilles({ couleurs, onChoisir, onRetirer, libelleRetirer, lettre = false }) {
   return (
     <div className="w-max p-1">
       <div className="flex gap-1.5">
         {couleurs.map(([n, c]) => (
-          <button key={c} type="button" title={n} aria-label={n} onClick={() => onChoisir(c)}
-            className="flex-none w-7 h-7 rounded-full border border-slate-300 hover:ring-2 hover:ring-[var(--c-disponible)] hover:ring-offset-1 transition" style={{ background: c }} />))}
+          lettre
+            ? <button key={c} type="button" title={n} aria-label={n} onClick={() => onChoisir(c)}
+                className="flex-none w-8 h-9 rounded-champ border border-slate-200 bg-white hover:border-slate-400 flex flex-col items-center justify-center gap-0.5 transition">
+                <span className="text-base font-bold leading-none" style={{ color: c }}>A</span><span className="w-5 h-1 rounded-full" style={{ background: c }} /></button>
+            : <button key={c} type="button" title={n} aria-label={n} onClick={() => onChoisir(c)}
+                className="flex-none w-7 h-7 rounded-full border border-slate-300 hover:ring-2 hover:ring-[var(--c-disponible)] hover:ring-offset-1 transition" style={{ background: c }} />))}
       </div>
       <button type="button" onClick={onRetirer}
         className="mt-2 pt-1.5 w-full border-t border-slate-100 inline-flex items-center gap-2 whitespace-nowrap text-second text-slate-600 hover:text-slate-900 text-left px-0.5">
@@ -159,7 +164,7 @@ export function BarreEdition({ editor, sobre = false, aplatirLogo = null }) {
         <B titre="Souligné (⌘U)" actif={e.underline} onClick={() => c().toggleUnderline().run()}><IconUnderline size={16} /></B>
         <B titre="Barré" actif={e.strike} onClick={() => c().toggleStrike().run()}><IconStrikethrough size={16} /></B>
         <Menu titre="Couleur du texte" bouton={<IconTextColor size={16} />}>
-          <Pastilles couleurs={PALETTE} onChoisir={v => c().setColor(v).run()} onRetirer={() => c().unsetColor().run()} libelleRetirer="Couleur par défaut" />
+          <Pastilles lettre couleurs={PALETTE} onChoisir={v => c().setColor(v).run()} onRetirer={() => c().unsetColor().run()} libelleRetirer="Couleur par défaut" />
         </Menu>
         <Menu titre="Surligner" bouton={<IconHighlight size={16} />}>
           <Pastilles couleurs={SURLIGNAGE} onChoisir={v => c().toggleHighlight({ color: v }).run()} onRetirer={() => c().unsetHighlight().run()} libelleRetirer="Sans surlignage" />
@@ -185,6 +190,7 @@ export function BarreEdition({ editor, sobre = false, aplatirLogo = null }) {
           <Ligne icone={IconSeparatorHorizontal} onClick={() => c().setHorizontalRule().run()}>Ligne de séparation</Ligne>
           <Ligne icone={IconSubscript} onClick={() => c().toggleSubscript().run()}>Indice</Ligne>
           <Ligne icone={IconSuperscript} onClick={() => c().toggleSuperscript().run()}>Exposant</Ligne>
+          {sobre && editor.commands.setPageBreak && <Ligne icone={IconPageBreak} onClick={() => c().setPageBreak().run()}>Saut de page (⌘ Entrée)</Ligne>}
           {!sobre && <>
             <div className="h-px bg-slate-100 my-1" />
             <Ligne icone={IconPageBreak} onClick={() => c().setPageBreak().run()}>Saut de page</Ligne>
@@ -267,7 +273,7 @@ export function BulleSelection({ editor }) {
         <B titre="Souligné" actif={e.underline} onClick={() => c().toggleUnderline().run()}><IconUnderline size={15} /></B>
         <B titre="Lien" actif={e.link} onClick={() => demanderLien(editor)}><IconLink size={15} /></B>
         <Menu titre="Couleur" bouton={<IconTextColor size={15} />}>
-          <Pastilles couleurs={PALETTE} onChoisir={v => c().setColor(v).run()} onRetirer={() => c().unsetColor().run()} libelleRetirer="Couleur par défaut" />
+          <Pastilles lettre couleurs={PALETTE} onChoisir={v => c().setColor(v).run()} onRetirer={() => c().unsetColor().run()} libelleRetirer="Couleur par défaut" />
         </Menu>
       </div>
     </BubbleMenu>

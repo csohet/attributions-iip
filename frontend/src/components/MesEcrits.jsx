@@ -443,6 +443,14 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
   const poserZoom = z => { setZoom(z); localStorage.setItem('lucie.ecrits.zoom', String(z)); };
   const pas = d => poserZoom(Math.min(200, Math.max(50, Math.round((echelle * 100 + d) / 10) * 10)));   // l'éditeur, pour la barre de mise en forme posée en haut de la fenêtre
 
+  /* LA FEUILLE PORTE LE STYLE CAMPUS DU PDF : les règles viennent du serveur, qui compose le PDF avec elles. */
+  useEffect(() => {
+    if (document.getElementById('styles-feuille-ecrit')) return;
+    json('/api/ecrits/styles').then(r => {
+      if (!r?.css || document.getElementById('styles-feuille-ecrit')) return;
+      const st = document.createElement('style'); st.id = 'styles-feuille-ecrit'; st.textContent = r.css; document.head.appendChild(st);
+    }).catch(() => {});
+  }, []);
   const composer = useCallback(sortie => json(`/api/ecrits/${id}/document`, { method: 'POST', body: JSON.stringify({ sortie: sortie || null }) }), [id]);
   useEffect(() => {
     json(`/api/ecrits/${id}`).then(x => { setE(x); setChamps(x.champs || {}); setContenu(x.contenu || ''); }).catch(err => setErreur(err.message));
@@ -651,7 +659,7 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
                     <button key={el.cle} type="button" draggable
                       onDragStart={ev => { ev.dataTransfer.setData('text/html', el.html); ev.dataTransfer.setData('text/plain', el.libelle); ev.dataTransfer.effectAllowed = 'copy'; }}
                       onDragEnd={() => setCampus(false)}
-                      onClick={() => { editeur.current?.chain().focus().insertContent(el.html).run(); setCampus(false); }}
+                      onClick={() => { const x = editeur.current; if (!x) return; if (el.cle === 'saut') x.commands.setPageBreak(); else x.chain().focus().insertContent(el.html).run(); setCampus(false); }}
                       className="w-full text-left px-2 py-1.5 rounded-champ hover:bg-slate-50 cursor-grab active:cursor-grabbing">
                       <div className="text-sm text-iip-blue font-semibold">{el.libelle}</div><div className="text-mention text-slate-500">{el.quoi}</div></button>))}
                   <div className="text-mention text-slate-400 px-2 pt-1">Glisser dans le texte, ou cliquer pour poser au curseur.</div>

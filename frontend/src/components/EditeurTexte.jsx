@@ -53,7 +53,15 @@ class VueTableauCampus extends TableView {
 }
 const TableauCampus = avecClasse(Table, CLASSES_TABLEAU);
 const ListeCampus = avecClasse(OrderedList, CLASSES_LISTE);
-const FiletCampus = avecClasse(HorizontalRule, ['ec-saut']);   // le saut de page : un filet qui porte la classe ec-saut
+/* LE SAUT DE PAGE : un filet qui porte la classe ec-saut, suivi d'un paragraphe où l'on continue d'écrire. ⌘ Entrée (Ctrl Entrée)
+   le pose au curseur, comme dans Word ; « Saut de page » des menus aussi. */
+const FiletCampus = avecClasse(HorizontalRule, ['ec-saut']).extend({
+  addCommands() {
+    return { ...this.parent?.(),
+      setPageBreak: () => ({ chain }) => chain().focus().insertContent([{ type: this.name, attrs: { class: 'ec-saut' } }, { type: 'paragraph' }]).run() };
+  },
+  addKeyboardShortcuts() { return { 'Mod-Enter': () => this.editor.commands.setPageBreak() }; },
+});
 
 /* UN BLOC DE DONNÉES DE LUCIE (Mes écrits). Le texte ne garde que la question (data-lucie) ; la feuille montre la réponse du
    moment, demandée au serveur, et chaque sortie la recalcule. */
