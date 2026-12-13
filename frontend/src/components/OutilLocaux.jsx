@@ -11,7 +11,7 @@ import { IconUpload } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { demander, saisir } from '../lib/dialogue.jsx';
 import { TrainEtapes } from './graphiques.jsx';
-import { EnteteCarte, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide } from './ui.jsx';
+import { EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide } from './ui.jsx';
 import { IconChevronRight, IconChevronDown } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
@@ -128,7 +128,7 @@ function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
           <button type="button" className="bouton controle flex-none" onClick={() => fichier.current?.click()}><IconUpload size={15} /> Importer des locaux</button></>}
       </div>
       <div className="carte">
-        <EnteteCarte titre={`Les locaux (${liste.length})`} sous="Une ligne par local, au nom qu’Hyperplanning lui donne, avec ce que Lucie sait déjà (Organisation → Locaux : places, type, équipements). Une case vide ici est vide dans Lucie aussi : la remplir une fois suffit. Un local sans places ne reçoit personne dans la proposition. Chaque case s’enregistre en la quittant." />
+        <EnteteCarte titre={<>{`Les locaux (${liste.length})`} <BulleAide titre="Comment lire">Une ligne par local, au nom qu’Hyperplanning lui donne, avec ce que Lucie sait déjà (Organisation → Locaux : places, type, équipements). Une case vide ici est vide dans Lucie aussi : la remplir une fois suffit. Un local sans places ne reçoit personne dans la proposition. Chaque case s’enregistre en la quittant.</BulleAide></>} />
         <Tableau className="!border-0 !rounded-none" dense>
           <TableauEntete><Th>Local</Th><Th>Bât.</Th><Th>Étage</Th><Th align="droite">Places</Th><Th>Type</Th><Th>Équipements</Th><Th>PMR</Th><Th>Actif</Th></TableauEntete>
           <tbody>
@@ -224,7 +224,7 @@ function EtapeCours({ h, bes, setBes, effectifs, presents, ecriture, appel, setE
           <button type="button" className="bouton controle flex-none" onClick={() => fichier.current?.click()}><IconUpload size={15} /> Importer des besoins</button></>}
       </div>
       <div className="carte">
-        <EnteteCarte titre={`Les cours de l’horaire (${liste.length})`} sous={`Effectif calculé : inscrits de l’IIP (Lucie) et de la HELB (fichier). « Places » remplace le calcul (vide = ${Math.round(presents * 100)} % de l’effectif). Les besoins valent pour toutes les périodes ; chaque case s’enregistre en la quittant.`} />
+        <EnteteCarte titre={<>{`Les cours de l’horaire (${liste.length})`} <BulleAide titre="Comment lire">{`Effectif calculé : inscrits de l’IIP (Lucie) et de la HELB (fichier). « Places » remplace le calcul (vide = ${Math.round(presents * 100)} % de l’effectif). Les besoins valent pour toutes les périodes ; chaque case s’enregistre en la quittant.`}</BulleAide></>} />
         <Tableau className="!border-0 !rounded-none" dense>
           <TableauEntete><Th>Cours</Th><Th>Formation</Th><Th>Salle(s)</Th><Th align="droite">Effectif</Th><Th align="droite">Places</Th><Th>Type de local</Th><Th>Équipements</Th><Th>Même salle</Th><Th>Bât.</Th><Th>PMR</Th></TableauEntete>
           <tbody>
@@ -305,7 +305,7 @@ function EtapeControler({ defauts, presents, setPresents, donnees, simulationId,
           {['places', 'conflit', 'type', 'equipement', 'pmr', 'batiment'].map(c => <TuileEtat key={c} taille="compacte" etat={compte(c) ? NATURES[c].etat : 'reussi'} valeur={compte(c)} libelle={NATURES[c].libelle} />)}
         </div>
         <div className="carte">
-          <EnteteCarte titre={`Les séances en défaut (${new Set(liste.map(d => d.l.k)).size})`} sous="Toutes les semaines de la période. « Placer » propose un local pour chacune ; « Retoucher » ouvre la grille pour le faire à la main.">
+          <EnteteCarte titre={<>{`Les séances en défaut (${new Set(liste.map(d => d.l.k)).size})`} <BulleAide titre="Comment lire">Toutes les semaines de la période. « Placer » propose un local pour chacune ; « Retoucher » ouvre la grille pour le faire à la main.</BulleAide></>}>
             <label className="text-second flex items-center gap-1.5"><input type="checkbox" checked={inconnus} onChange={e => setInconnus(e.target.checked)} /> Locaux sans places connues</label>
             <button type="button" className="bouton bouton-fort" onClick={() => allerA('placer')}>Placer →</button>
           </EnteteCarte>
@@ -352,7 +352,7 @@ function EtapePlacer({ h, loc, bes, effectifs, presents, defauts, ecriture, vali
         <TuileEtat etat={sansSolution.length ? 'corriger' : 'reussi'} valeur={sansSolution.length} libelle="sans local qui convienne" precision="à régler à la main : un horaire, un groupe, un local de plus" />
       </div>
       <div className="carte">
-        <EnteteCarte titre="La proposition" sous={`Les plus grands groupes d’abord, vers le plus petit local libre toutes leurs semaines, qui a les places (${Math.round(presents * 100)} % de présents ou les places posées), le type, les équipements, l’accès PMR et le bâtiment demandés.`}>
+        <EnteteCarte titre={<>La proposition <BulleAide titre="Comment lire">{`Les plus grands groupes d’abord, vers le plus petit local libre toutes leurs semaines, qui a les places (${Math.round(presents * 100)} % de présents ou les places posées), le type, les équipements, l’accès PMR et le bâtiment demandés.`}</BulleAide></>}>
           {ecriture && <button type="button" className="bouton bouton-fort" disabled={occupe || !choisies.length} onClick={appliquer}>{occupe ? 'Lucie recompose…' : `Poser les ${choisies.length} changements`}</button>}
         </EnteteCarte>
         <Tableau className="!border-0 !rounded-none" dense>
@@ -374,7 +374,7 @@ function EtapePlacer({ h, loc, bes, effectifs, presents, defauts, ecriture, vali
         </Tableau>
       </div>
       {sansSolution.length > 0 && <div className="carte">
-        <EnteteCarte titre={`Sans solution (${sansSolution.length})`} sous="Aucun local libre ne remplit toutes les conditions sur toutes les semaines : à régler dans « Retoucher » (un autre jour, une autre heure, une partie des semaines)." />
+        <EnteteCarte titre={<>{`Sans solution (${sansSolution.length})`} <BulleAide titre="Comment lire">Aucun local libre ne remplit toutes les conditions sur toutes les semaines : à régler dans « Retoucher » (un autre jour, une autre heure, une partie des semaines).</BulleAide></>} />
         <div className="divide-y divide-slate-100 text-sm">
           {sansSolution.map(s => <div key={s.l.k} className="px-4 py-2"><b>{JOURS[s.l.j]} {hm(s.l.h1)}</b> — {s.l.mat} · {s.l.dip} en {s.de} : {s.raison}</div>)}
         </div>
