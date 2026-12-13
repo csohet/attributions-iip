@@ -52,7 +52,7 @@ class VueTableauCampus extends TableView {
 const TableauCampus = avecClasse(Table, CLASSES_TABLEAU);
 const ListeCampus = avecClasse(OrderedList, CLASSES_LISTE);
 
-export default function EditeurTexte({ valeur, onChange, importer = true, onEditeur = null }) {
+export default function EditeurTexte({ valeur, onChange, importer = true, onEditeur = null, barre = true }) {
   const [analyse, setAnalyse] = useState(null);   // { avertissements, origine, nom }
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState(null);
@@ -143,7 +143,7 @@ export default function EditeurTexte({ valeur, onChange, importer = true, onEdit
       ))}
 
       <div className="cadre-editeur rounded-champ border border-slate-300 bg-white overflow-hidden">
-        <Toolbar editor={editor} sobre />
+        {barre && <Toolbar editor={editor} sobre />}
         <div className="max-h-[55vh] overflow-auto">
           <EditorContent editor={editor} />
         </div>

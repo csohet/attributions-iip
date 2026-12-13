@@ -199,6 +199,17 @@ export function BarreEdition({ editor, sobre = false, aplatirLogo = null }) {
         <B titre="Effacer la mise en forme" onClick={() => c().unsetAllMarks().clearNodes().run()}><IconClearFormatting size={16} /></B>
       </div>
 
+      {e.quote && !e.table && (
+        <div className="flex flex-wrap items-center gap-1 px-2 py-1 border-t border-slate-100 bg-slate-50/60">
+          <span className="inline-flex items-center gap-1 text-second text-slate-500 mr-1"><IconQuote size={14} />Encadré</span>
+          <button type="button" className="bouton !h-7 !px-2 text-second" onClick={() => c().lift('blockquote').run()}>Retirer le cadre, garder le texte</button>
+          <button type="button" className="bouton bouton-detruire !h-7 !px-2 text-second" onClick={() => supprimerBloc(editor, 'blockquote')}>Supprimer l’encadré</button>
+        </div>)}
+      {e.ordered && !e.table && !e.quote && (
+        <div className="flex flex-wrap items-center gap-1 px-2 py-1 border-t border-slate-100 bg-slate-50/60">
+          <span className="inline-flex items-center gap-1 text-second text-slate-500 mr-1"><IconListNumbers size={14} />Liste numérotée</span>
+          <button type="button" className="bouton bouton-detruire !h-7 !px-2 text-second" onClick={() => supprimerBloc(editor, 'orderedList')}>Supprimer la liste</button>
+        </div>)}
       {e.table && (
         <div className="flex flex-wrap items-center gap-0.5 px-2 py-1 border-t border-slate-100 bg-slate-50/60">
           <span className="inline-flex items-center gap-1 text-second text-slate-500 mr-1"><IconTable size={14} />Tableau</span>
@@ -217,10 +228,21 @@ export function BarreEdition({ editor, sobre = false, aplatirLogo = null }) {
           <Filet />
           <B titre="Supprimer la colonne" danger onClick={() => c().deleteColumn().run()}><IconColumnRemove size={16} /></B>
           <B titre="Supprimer la ligne" danger onClick={() => c().deleteRow().run()}><IconRowRemove size={16} /></B>
-          <B titre="Supprimer le tableau" danger onClick={() => c().deleteTable().run()}><IconTableMinus size={16} /></B>
+          <button type="button" className="bouton bouton-detruire !h-7 !px-2 text-second ml-1 inline-flex items-center gap-1" onClick={() => c().deleteTable().run()}><IconTableMinus size={15} />Supprimer le tableau</button>
         </div>)}
     </div>
   );
+}
+
+/* SUPPRIMER UN BLOC ENTIER (encadré, liste) où se trouve le curseur — avec son contenu. */
+function supprimerBloc(editor, type) {
+  editor.chain().focus().command(({ tr, state }) => {
+    const { $from } = state.selection;
+    for (let d = $from.depth; d > 0; d--) {
+      if ($from.node(d).type.name === type) { tr.delete($from.before(d), $from.after(d)); return true; }
+    }
+    return false;
+  }).run();
 }
 
 /** La barre flottante : elle suit la sélection de texte. */

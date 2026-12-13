@@ -10,6 +10,7 @@ import { IconAdjustmentsHorizontal, IconEye, IconFileTypePdf, IconFileTypeDocx, 
 import { authHeaders, getUser } from '../lib/api.js';
 import { Fenetre, OutilFenetre, Tableau, Th, Td, Tr, PastilleEtat, PageHeader } from './ui.jsx';
 import EditeurTexte from './EditeurTexte.jsx';
+import { Toolbar } from '../pages/Editeur.jsx';
 import EnvoiMailModal from './EnvoiMailModal.jsx';
 import { ouvrirApercu } from '../lib/apercu.js';
 import { useEnregistrementAuto, heureCourte } from '../lib/enregistrementAuto.js';
@@ -268,6 +269,7 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
   const [erreur, setErreur] = useState(null);
   const sale = useRef(false);
   const editeur = useRef(null);
+  const [ed, setEd] = useState(null);   // l'éditeur, pour la barre de mise en forme posée en haut de la fenêtre
 
   const composer = useCallback(sortie => json(`/api/ecrits/${id}/document`, { method: 'POST', body: JSON.stringify({ sortie: sortie || null }) }), [id]);
   useEffect(() => {
@@ -364,15 +366,19 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
       </div>}>
       {!e ? <div className="p-4 text-slate-500">{erreur || 'Chargement…'}</div> : (
         <div className="flex-1 min-h-0 flex flex-col">
-          {/* LES ÉLÉMENTS CAMPUS, au-dessus de la feuille : on les glisse dans le texte, ou un toucher les pose au curseur. */}
-          <div className="flex flex-nowrap items-center gap-2 px-3 py-2 border-b border-slate-200 overflow-x-auto">
-            <span className="text-second text-slate-500 flex-none">Éléments Campus :</span>
-            {ELEMENTS.map(el => (
-              <button key={el.cle} type="button" draggable
-                onDragStart={ev => { ev.dataTransfer.setData('text/html', el.html); ev.dataTransfer.setData('text/plain', el.libelle); ev.dataTransfer.effectAllowed = 'copy'; }}
-                onClick={() => editeur.current?.chain().focus().insertContent(el.html).run()}
-                className="flex-none rounded-champ border border-slate-200 bg-white px-2.5 py-1 text-second text-iip-blue font-semibold hover:border-iip-blue cursor-grab active:cursor-grabbing"
-                title={`${el.quoi} — glisser dans le texte ou toucher pour l’insérer`}>{el.libelle}</button>))}
+          {/* EN HAUT DE LA FENÊTRE : la mise en forme (styles, gras, listes… et, quand le curseur est dans un tableau ou un encadré,
+              ce qui le modifie ou le supprime), puis les éléments Campus à glisser dans le texte ou à poser d'un toucher. */}
+          <div className="flex flex-nowrap items-start border-b border-slate-200 bg-white">
+            <div className="flex-1 min-w-0 barre-ecrit">{ed && <Toolbar editor={ed} sobre />}</div>
+            <div className="flex flex-nowrap items-center gap-1.5 px-3 py-1 border-l border-slate-200 flex-none">
+              <span className="text-second text-slate-500">Campus :</span>
+              {ELEMENTS.map(el => (
+                <button key={el.cle} type="button" draggable
+                  onDragStart={ev => { ev.dataTransfer.setData('text/html', el.html); ev.dataTransfer.setData('text/plain', el.libelle); ev.dataTransfer.effectAllowed = 'copy'; }}
+                  onClick={() => editeur.current?.chain().focus().insertContent(el.html).run()}
+                  className="flex-none rounded-champ border border-slate-200 bg-white px-2 h-8 text-second text-iip-blue font-semibold hover:border-iip-blue cursor-grab active:cursor-grabbing"
+                  title={`${el.quoi} — glisser dans le texte ou toucher pour l’insérer`}>{el.libelle}</button>))}
+            </div>
           </div>
           <div className="flex-1 min-h-0 overflow-auto bg-slate-100 py-6 px-3">
             <div className="feuille-ecrit mx-auto bg-white shadow-pose" style={{ width: 'min(210mm, 100%)', minHeight: '297mm', padding: '16mm 18mm', color: '#1E2D3D' }}>
@@ -395,7 +401,7 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
                 </div>
                 {m === 'note' ? fiche([['Destinataire', champs.destinataire], ['De', champs.de]]) : fiche([['Public', champs.public]])}
               </>}
-              <div className="feuille-texte -mx-4"><EditeurTexte valeur={contenu} importer={false} onEditeur={ed => { editeur.current = ed; }}
+              <div className="feuille-texte -mx-4"><EditeurTexte valeur={contenu} importer={false} barre={false} onEditeur={x => { editeur.current = x; setEd(x); }}
                 onChange={h => { setContenu(h); sale.current = true; setEtat('à enregistrer'); setTrace(t => t + 1); }} /></div>
               {m === 'courrier' && <>
                 <textarea rows={2} className="w-full text-[13px] mt-2 bg-transparent outline-none border-0 p-0 resize-none" value={champs.salutation || ''} onChange={ev => modifier({ salutation: ev.target.value })}

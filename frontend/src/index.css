@@ -2052,3 +2052,6 @@ tr.repere-employeur > td:first-child::after { content: ""; position: absolute; l
   border-bottom: 1px dashed rgb(var(--gris-200)); }
 .feuille-texte .cadre-editeur > div:last-child { max-height: none; overflow: visible; }
 .feuille-texte .ProseMirror { min-height: 70mm; font-size: 13px; }
+/* Mes écrits : la barre de mise en forme, en haut de la fenêtre, sur une seule ligne. */
+.barre-ecrit > div { position: static; border-bottom: 0; }
+.barre-ecrit > div > div:first-child { flex-wrap: nowrap; overflow-x: auto; }
