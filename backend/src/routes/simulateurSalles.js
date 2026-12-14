@@ -258,13 +258,15 @@ r.get('/:id/attribution/hyperplanning.xlsx', ...gerer, async (req, res) => {
 
 /* ─── Les locaux du campus et les besoins des cours (`lib/locauxCampus.js`) ─── */
 const enBuffer = b64 => { const s = String(b64 || '').replace(/^data:[^,]*,/, ''); const b = Buffer.from(s, 'base64'); if (b.length < 10) { const e = new Error('Choisissez un fichier.'); e.status = 400; throw e; } return b; };
+const derniereSimulation = () => { try { return db.prepare('SELECT max(id) m FROM salles_simulation').get()?.m || null; } catch { return null; } };
 const nomsDeLHoraire = async id => { if (!id) return []; try { return (await horaireDe(id)).servi.salles.map(x => x.nom); } catch { return []; } };
 const LOCAUX = {
   lire: async id => ({ types: TYPES, locaux: listeLocaux(await nomsDeLHoraire(id)), plan_locaux: locauxDesPlansCorriges() }),
   renommer: (req, a) => { poserLocalPlan(req.body || {}, a.par); return { ok: true }; },
   poser: (req, a) => { poserLocal(req.body?.nom, req.body || {}, a.par); return { ok: true }; },
   rapprocher: (req, a) => { for (const x of [].concat(req.body?.salles || req.body || [])) poserRapprochement(x.nom, x, a.par); return { ok: true }; },
-  importer: (req, a) => importerLocaux(enBuffer(req.body?.fichier), { ecrire: req.body?.ecrire !== false, par: a.par }),
+  importer: async (req, a) => importerLocaux(enBuffer(req.body?.fichier), { ecrire: req.body?.ecrire !== false, par: a.par,
+    noms: await nomsDeLHoraire(a.id ?? (Number(req.body?.simulation) || derniereSimulation())) }),
   besoins: () => ({ types: TYPES, besoins: [...besoinsPoses().values()], ues: uesDeLucie(), ...etatRattachements() }),
   rattacher: (req, a) => ({ ok: true, ...gesteRattachement(req.body || {}, a.par) }),
   poserBesoin: (req, a) => { poserBesoin(req.body || {}, a.par); return { ok: true }; },
@@ -279,7 +281,7 @@ for (const [chemin, f, verbe] of [['/locaux/plan', 'renommer', 'put'], ['/locaux
   r[verbe](`/public/:jeton${chemin}`, (req, res) => {
     const id = ecritureParLien(req, res); if (id == null) return;
     const a = auteurSur(req); if (!a) return res.status(400).json({ error: req.erreurAuteur.message });
-    return repondreF(() => LOCAUX[f](req, a))(req, res);
+    return repondreF(() => LOCAUX[f](req, { ...a, id }))(req, res);
   });
 }
 r.get('/campus/locaux', ...gerer, repondre2(req => LOCAUX.lire(Number(req.query.sim) || null)));

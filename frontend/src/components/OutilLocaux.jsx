@@ -331,7 +331,7 @@ function EtapeLocaux({ vueRail = 'libre', demande = null, versAgenda, donnees, l
     try {
       const fichierB64 = await enBase64(f);
       const s = await appel('locaux/import', { method: 'POST', body: { fichier: fichierB64, ecrire: false } });
-      if (!(await demander(`${s.lus} locaux lus (colonnes : ${s.colonnes.join(', ')}).${s.refuses.length ? ` Écartés : ${s.refuses.slice(0, 5).join(' ; ')}.` : ''} Les enregistrer ? Une colonne absente du fichier garde ce qui était là.`))) return;
+      if (!(await demander(`${s.lus} locaux lus (colonnes : ${s.colonnes.join(', ')}).${s.rapproches?.length ? ` ${s.rapproches.length} rangés sous leur nom d’Hyperplanning (${s.rapproches.slice(0, 4).map(x => `${x.fichier} → ${x.nom}`).join(' ; ')}${s.rapproches.length > 4 ? '…' : ''}).` : ''}${s.refuses.length ? ` Écartés : ${s.refuses.slice(0, 5).join(' ; ')}.` : ''} Les enregistrer ? Une colonne absente du fichier garde ce qui était là.`))) return;
       await appel('locaux/import', { method: 'POST', body: { fichier: fichierB64 } });
       await recharger();
     } catch (e) { setErreur(e.message); }
@@ -772,7 +772,7 @@ function EtapeCours({ h, sansHoraire = false, seulementEditeur = false, ues, rs,
     try {
       const fichierB64 = await enBase64(f);
       const s = await appel('besoins/import', { method: 'POST', body: { fichier: fichierB64, ecrire: false } });
-      if (!(await demander(`${s.lus} cours lus (colonnes : ${s.colonnes.join(', ')}).${s.refuses.length ? ` Écartés : ${s.refuses.slice(0, 5).join(' ; ')}.` : ''} Les enregistrer ?`))) return;
+      if (!(await demander(`${s.lus} cours lus (colonnes : ${s.colonnes.join(', ')}).${s.rapproches?.length ? ` ${s.rapproches.length} rangés sous leur nom d’Hyperplanning (${s.rapproches.slice(0, 4).map(x => `${x.fichier} → ${x.nom}`).join(' ; ')}${s.rapproches.length > 4 ? '…' : ''}).` : ''}${s.refuses.length ? ` Écartés : ${s.refuses.slice(0, 5).join(' ; ')}.` : ''} Les enregistrer ?`))) return;
       await appel('besoins/import', { method: 'POST', body: { fichier: fichierB64 } });
       const r = await appel('besoins'); setBes(new Map(r.besoins.map(b => [b.cle, b])));
     } catch (e) { setErreur(e.message); }
