@@ -308,6 +308,41 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
   const face = (x0, y0, x1, y1, z0, z1, coul, opac, trait) => <>
     {cotes(x0, y0, x1, y1).map(([[ax, ay], [bx, by], o], i) => <polygon key={i} points={pts([iso(ax, ay, z0), iso(bx, by, z0), iso(bx, by, z1), iso(ax, ay, z1)])} style={{ fill: nuance(coul, o), opacity: opac, stroke: trait || 'none', strokeWidth: 0.6 }} />)}
     <polygon points={pts([iso(x0, y0, z1), iso(x1, y0, z1), iso(x1, y1, z1), iso(x0, y1, z1)])} style={{ fill: nuance(coul, 0.12), opacity: opac, stroke: trait || 'none', strokeWidth: 0.6 }} /></>;
+  /* LE NILE TEL QU'IL EST (Charles, 14/12 : « que le look du bâtiment soit plus réel ; le Nile a une belle forme ») : un socle de
+     verre en retrait, posé sur l'esplanade, et au-dessus un volume de verre noir qui S'ÉVASE (plus large en haut qu'en bas) et
+     déborde du socle ; trois caissons de verre dépoli devant lui. Le remplissage de la salle monte dans le socle vitré. */
+  const evase = (x0, y0, x1, y1, z0, z1, k0, k1, coul, opac, trait, cle) => {
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, at = (q, k) => [cx + (q[0] - cx) * k, cy + (q[1] - cy) * k];
+    const h = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(q => at(q, k1));
+    return <g key={cle}>
+      {cotes(x0, y0, x1, y1).map(([a2, b2, o], i) => { const [ba, bb, ha, hb] = [at(a2, k0), at(b2, k0), at(a2, k1), at(b2, k1)];
+        return <polygon key={i} points={pts([iso(...ba, z0), iso(...bb, z0), iso(...hb, z1), iso(...ha, z1)])} style={{ fill: nuance(coul, o * 0.6), opacity: opac, stroke: trait || 'none', strokeWidth: 0.5 }} />; })}
+      <polygon points={pts(h.map(q => iso(...q, z1)))} style={{ fill: nuance(coul, 0.18), opacity: opac, stroke: trait || 'none', strokeWidth: 0.5 }} />
+    </g>;
+  };
+  const nile = (b, bas, r, k) => {
+    const x0 = b.u, y0 = b.v, x1 = b.u + b.du, y1 = b.v + b.dv, zw = eau[k] || 0;
+    const socle = 0.5 * HS, corps = 1.5 * HS, ks = 0.62;   // le socle vitré, rentré ; le corps noir, de 0,8 à 1,08 de l'emprise
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) * ks / 2, ry = (y1 - y0) * ks / 2;
+    const s0 = [cx - rx, cy - ry, cx + rx, cy + ry];
+    return <>
+      {/* les caissons de verre dépoli sur l'esplanade, devant le Nile */}
+      {[[x1 + 3, y0 + 1, 3, 7], [x1 + 3, y0 + 10, 3, 3], [x1 + 3, y1 - 6, 3, 7]].map(([a2, b2, da, db], i) =>
+        <g key={`c${i}`}>{face(a2, b2, a2 + da, b2 + db, bas, bas + 0.32 * HS, '#CDE7E4', 0.9, '#9DBDB9')}</g>)}
+      {/* le socle vitré, où monte l'eau du remplissage */}
+      <polygon points={pts([iso(s0[0], s0[1], bas), iso(s0[2], s0[1], bas), iso(s0[2], s0[3], bas), iso(s0[0], s0[3], bas)])} style={{ fill: '#F7F9FC', stroke: TRAIT, strokeWidth: 0.5 }} />
+      {zw > 0.01 && face(s0[0], s0[1], s0[2], s0[3], bas, bas + socle * zw, r?.salles ? couleurRemplissage(r) : '#E9EDF2', 0.9)}
+      {face(s0[0], s0[1], s0[2], s0[3], bas, bas + socle, '#9FB8C9', 0.3, '#5B6C86')}
+      {/* le corps de verre noir, évasé, qui reflète le ciel */}
+      {evase(x0, y0, x1, y1, bas + socle, bas + socle + corps, 0.8, 1.08, '#1B2430', 0.96, '#0B1118', 'corps')}
+      {evase(x0, y0, x1, y1, bas + socle + corps * 0.55, bas + socle + corps * 0.8, 0.8 + 0.28 * 0.55, 0.8 + 0.28 * 0.8, '#8FA8C4', 0.22, null, 'reflet')}
+    </>;
+  };
+  // Les façades : un bandeau de fenêtres sombre par étage, sur le verre de l'étage — le bâtiment se lit comme un immeuble.
+  const bandeau = (x0, y0, x1, y1, z0, z1) => cotes(x0, y0, x1, y1).map(([[ax, ay], [bx, by]], i) => {
+    const za = z0 + (z1 - z0) * 0.38, zb = z0 + (z1 - z0) * 0.78;
+    return <polygon key={`b${i}`} points={pts([iso(ax, ay, za), iso(bx, by, za), iso(bx, by, zb), iso(ax, ay, zb)])} style={{ fill: '#2B3A4D', opacity: 0.16, pointerEvents: 'none' }} />;
+  });
   const dessin = [...tout].sort((a, c) => profondeur(a.u + a.du / 2, a.v + a.dv / 2) - profondeur(c.u + c.du / 2, c.v + c.dv / 2));   // du plus loin au plus près
   return (<div>
     <div className="mb-2">{orbite.boutons}</div>
@@ -322,9 +357,10 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
           <g key={b.k} role="button" tabIndex={0} className="cursor-pointer" onClick={() => onChoisirBat(b.k)}
             onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onChoisirBat(b.k); } }}>
             <title>{`${b.p.nom} — ouvrir ses étages en 3D`}</title>
-            {bas > 0 && face(b.u, b.v, b.u + b.du, b.v + b.dv, 0, bas - 0.4, '#D9CDB4', 1, '#A89878')}
-            {face(b.u - 1.5, b.v - 1.5, b.u + b.du + 1.5, b.v + b.dv + 1.5, bas - 2, bas, '#C9D2DE', 1, TRAIT)}
-            {niv.map(n => {
+            {/* le socle : les murs de granit sombre de l'esplanade (photo de Charles, 14/12) */}
+            {bas > 0 && face(b.u, b.v, b.u + b.du, b.v + b.dv, 0, bas - 0.4, '#4A505A', 1, '#2E333A')}
+            {face(b.u - 1.5, b.v - 1.5, b.u + b.du + (b.k === 'Nile' ? 8 : 1.5), b.v + b.dv + 1.5, bas - 2, bas, b.k === 'Nile' ? '#AFB4BB' : '#C9D2DE', 1, TRAIT)}
+            {b.k === 'Nile' ? nile(b, bas, rs[`${b.k}|${niv[0]}`], `${b.k}|${niv[0]}`) : niv.map(n => {
               const [du, dv, ou, ov] = b.boiteDe(b.p.etages[n], n); const x0 = b.u + ou, y0 = b.v + ov, x1 = x0 + du, y1 = y0 + dv;
               const z0 = zDe(n), z1 = z0 + HS - 0.8, k = `${b.k}|${n}`, r = rs[k];
               if (!b.p.etages[n]) return <g key={n}>{face(x0, y0, x1, y1, z0, z1, '#E9EDF2', 0.95, '#B4BECB')}</g>;
@@ -332,7 +368,8 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
               return <g key={n}>
                 <polygon points={pts([iso(x0, y0, z0), iso(x1, y0, z0), iso(x1, y1, z0), iso(x0, y1, z0)])} style={{ fill: '#F7F9FC', stroke: TRAIT, strokeWidth: 0.5 }} />
                 {zw > z0 + 0.05 && face(x0, y0, x1, y1, z0, zw, r.salles ? couleurRemplissage(r) : '#E9EDF2', 0.9)}
-                {face(x0, y0, x1, y1, z0, z1, '#DCEBFA', 0.14, TRAIT)}
+                {face(x0, y0, x1, y1, z0, z1, '#C9D0D9', 0.26, TRAIT)}
+                {bandeau(x0, y0, x1, y1, z0, z1)}
                 {bat === b.k && (() => { const [lx, ly] = iso(x1, y1, (z0 + z1) / 2); return <text x={lx + 4} y={ly + 3} style={{ fill: 'var(--cp-encre)', fontSize: 11 * kE, fontWeight: 600, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 * kE }}>{`${n} · ${r.salles ? (r.occupe ? (r.taux == null ? 'occupé' : pctRemplissage(r)) : 'libre') : '—'}`}</text>; })()}
               </g>;
             })}
