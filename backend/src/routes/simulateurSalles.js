@@ -15,6 +15,7 @@ import { classeurRempli } from '../lib/examensJanvier.js';
 import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
 import { migrerLocauxCampus, listeLocaux, poserLocal, poserRapprochement, poserLocalPlan, locauxDesPlansCorriges, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
+import { reglagePertes, poserReglagePertes } from '../lib/pertesSalles.js';
 import { migrerHoraireCampus, changementsActifs, appliquerChangements, horaireServi, poserChangement, retirerChangement, validerHoraire, rouvrirHoraire, classeurChangements } from '../lib/horaireCampus.js';
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
@@ -271,6 +272,8 @@ const LOCAUX = {
 };
 const repondreF = f => async (req, res) => { try { res.json(await f()); } catch (e) { res.status(e.status || 400).json({ error: e.message }); } };
 r.get('/public/:jeton/locaux', (req, res) => { const id = parLeLien(req, res); if (id == null) return; return repondreF(() => LOCAUX.lire(id))(req, res); });
+/* LES PERTES : le réglage de la période, lu par le lien (ASBL, HELB) ; seule Lucie le modifie (Configuration → Effectifs et pertes). */
+r.get('/public/:jeton/pertes', (req, res) => { const id = parLeLien(req, res); if (id == null) return; return repondreF(() => reglagePertes(id))(req, res); });
 r.get('/public/:jeton/besoins', (req, res) => { const id = parLeLien(req, res); if (id == null) return; return repondreF(() => LOCAUX.besoins())(req, res); });
 for (const [chemin, f, verbe] of [['/locaux/plan', 'renommer', 'put'], ['/locaux/rapprocher', 'rapprocher', 'put'], ['/locaux', 'poser', 'put'], ['/locaux/import', 'importer', 'post'], ['/besoins', 'poserBesoin', 'put'], ['/besoins/import', 'importerBesoins', 'post'], ['/formations', 'rattacher', 'put']]) {
   r[verbe](`/public/:jeton${chemin}`, (req, res) => {
@@ -295,6 +298,8 @@ const auteurLucie = req => ({ par: qui(req), lien: false });
 r.get('/:id/horaire', ...gerer, async (req, res) => {
   try { res.json({ ...(await horaireDe(Number(req.params.id))).servi, ecriture: true }); } catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 });
+r.get('/:id/pertes', ...gerer, essaye(id => reglagePertes(id)));
+r.put('/:id/pertes', ...gerer, essaye((id, req) => poserReglagePertes(id, req.body || {}, qui(req))));
 r.post('/:id/horaire/changements', ...gerer, (req, res) => gesteHoraire(GESTES.lot, auteurLucie)(req, res, Number(req.params.id)));
 r.post('/:id/horaire/changement', ...gerer, (req, res) => gesteHoraire(GESTES.poser, auteurLucie)(req, res, Number(req.params.id)));
 r.delete('/:id/horaire/changement/:cid', ...gerer, (req, res) => gesteHoraire(GESTES.retirer, auteurLucie)(req, res, Number(req.params.id)));

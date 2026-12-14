@@ -64,7 +64,13 @@ export default function SallesPubliques() {
     fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/locaux`, { headers: codeOk ? { 'X-Code-Acces': codeOk } : {} })
       .then(r => (r.ok ? r.json() : null)).then(j => { if (j?.locaux) { poserCorrections(j.plan_locaux); setFichesLocaux(j.locaux); } }).catch(() => {});
   }, [d?.droit, jeton, codeOk]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const [etape, setEtape] = useState('locaux');   // le lien de l'ASBL : l'outil en étapes
+  const [etape, setEtape] = useState('libre');   // le lien de l'ASBL : le module, sans sa Configuration (réservée à Lucie)
+  // LE RAIL DU MODULE se pose sous l'en-tête de cette page (pas de barre de Lucie ici) ; il est rendu dans le corps du document.
+  useEffect(() => {
+    if (d?.droit !== 'ecriture') return undefined;
+    const r = document.documentElement; r.style.setProperty('--barre-h', '6.75rem');
+    return () => r.style.removeProperty('--barre-h');
+  }, [d?.droit]);
   const envoyer = async corps => {
     const r = await fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/commentaire`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', ...(codeOk ? { 'X-Code-Acces': codeOk } : {}) }, body: JSON.stringify(corps) });
@@ -106,13 +112,14 @@ export default function SallesPubliques() {
             </div>
           </form>)}
         {!erreur && !d && !demandeCode && <div className="text-second text-slate-500">Chargement…</div>}
-        {d && d.droit === 'ecriture' && (<>
+        {d && d.droit === 'ecriture' && (<div className="gouttiere-rail space-y-4">
+          <div id="rail-telephone" className="rail-telephone-place" />
           <div className="space-y-1">
             <h1 className="text-[22px] font-bold" style={{ color: C.marine }}>L’horaire des locaux du campus</h1>
-            <p className="text-sm text-slate-600 max-w-3xl">Suivez les étapes : les locaux, les cours et leurs besoins, le contrôle, la proposition, les retouches, puis la validation et le fichier des changements pour Hyperplanning. Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.</p>
+            <p className="text-sm text-slate-600 max-w-3xl">Le rail à gauche : l’Horaire (besoins des cours, contrôle, proposition, retouches, validation et fichier pour Hyperplanning), les Locaux et les Statistiques. Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.</p>
           </div>
           <OutilLocaux jeton={jeton} code={codeOk} donnees={d.donnees} onDonnees={x => setD(y => ({ ...y, donnees: x }))} etape={etape} setEtape={setEtape} />
-        </>)}
+        </div>)}
         {d && d.droit !== 'ecriture' && (() => { const vueVue = vue === 'proposition' && !(d.attribution?.lignes?.length > 0) ? 'impact' : vue; return (<>
           <div className="space-y-1">
             <h1 className="text-[22px] font-bold" style={{ color: C.marine }}>Les salles du campus : qui occupe quoi, et comment mieux répartir</h1>
