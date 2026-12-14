@@ -380,11 +380,13 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
     const za = z0 + (z1 - z0) * 0.38, zb = z0 + (z1 - z0) * 0.78;
     return <polygon key={`b${i}`} points={pts([iso(ax, ay, za), iso(bx, by, za), iso(bx, by, zb), iso(ax, ay, zb)])} style={{ fill: '#2B3A4D', opacity: 0.16, pointerEvents: 'none' }} />;
   });
+  const nileOrdre = {};
   const dessin = [...tout].sort((a, c) => profondeur(a.u + a.du / 2, a.v + a.dv / 2) - profondeur(c.u + c.du / 2, c.v + c.dv / 2));   // du plus loin au plus près
   return (<div>
     <div className="mb-2">{orbite.boutons}</div>
     <svg ref={refE} {...orbite.surface} viewBox={vb.join(' ')} style={{ maxHeight: resteE }} className="w-full h-auto block mx-auto select-none" role="img" aria-label="Le campus en 3D, à l'implantation réelle : chaque bâtiment, étage par étage, rempli selon ses salles">
       {dessin.map(b => {
+        if (b.k === 'Nile' && bats.some(x => x.k === 'P')) return null;   // le Nile se dessine avec le P, sur son esplanade
         if (!b.p) { const [tx, ty] = iso(b.u + b.du / 2, b.v + b.dv / 2, b.haut + 6);
           return <g key={b.k} style={{ pointerEvents: 'none' }}>{face(b.u, b.v, b.u + b.du, b.v + b.dv, 0, b.haut, '#E4E7EC', 0.12, '#B4BECB')}
             <text x={tx} y={ty} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 12 * kE, fontWeight: 700 }}>{b.nom}</text></g>; }
@@ -397,7 +399,17 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
             {/* le socle : les murs de granit sombre de l'esplanade (photo de Charles, 14/12) */}
             {b.k !== 'Nile' && bas > 0 && face(b.u, b.v, b.u + b.du, b.v + b.dv, 0, bas - 0.4, '#4A505A', 1, '#2E333A')}
             {b.k !== 'Nile' && face(b.u - 1.5, b.v - 1.5, b.u + b.du + 1.5, b.v + b.dv + 1.5, bas - 2, bas, '#C9D2DE', 1, TRAIT)}
-            {b.k === 'Nile' ? nile(b, bas, rs[`${b.k}|${niv[0]}`], `${b.k}|${niv[0]}`) : niv.map(n => {
+            {(() => {
+              // LE NILE AVEC LE P (Charles, 14/12 : en tournant, la barre le coupait) : il est sur l'esplanade du P2 ; dessiné après
+              // les niveaux 1-2, puis avant ou après la barre selon que l'esplanade est derrière ou devant elle, vue d'où l'on regarde.
+              const NB = b.k === 'P' && bats.find(x => x.k === 'Nile'); if (!NB) return null;
+              const kN = `Nile|${NB.p.niveaux[0]}`, el = nile(NB, zDe(NB.p.niveaux[0]), rs[kN], kN);
+              const bt = n => { const [du, dv, ou, ov] = b.boiteDe(b.p.etages[n], n); return [b.u + ou, b.v + ov, b.u + ou + du, b.v + ov + dv]; };
+              const b2 = bt(2), b3 = bt(3), devantBarre = (b2[3] - b3[3] >= b3[1] - b2[1] ? b3[3] + 5 : b3[1] - 5);
+              nileOrdre.devant = profondeur((b3[0] + b3[2]) / 2, devantBarre) > profondeur((b3[0] + b3[2]) / 2, (b3[1] + b3[3]) / 2);
+              nileOrdre.el = <g key="nile" role="button" tabIndex={0} onClick={ev => { ev.stopPropagation(); onChoisirBat('Nile'); }}><title>Auditoire J. Nile — ouvrir en 3D</title>{el}</g>;
+              return null; })()}
+            {b.k === 'Nile' ? nile(b, bas, rs[`${b.k}|${niv[0]}`], `${b.k}|${niv[0]}`) : niv.flatMap(n => [b.k === 'P' && n === 3 && nileOrdre.el && !nileOrdre.devant ? nileOrdre.el : null, (() => {
               const [du, dv, ou, ov] = b.boiteDe(b.p.etages[n], n); const x0 = b.u + ou, y0 = b.v + ov, x1 = x0 + du, y1 = y0 + dv;
               const z0 = zDe(n), z1 = z0 + HS - 0.8, k = `${b.k}|${n}`, r = rs[k];
               if (!b.p.etages[n]) return <g key={n}>{face(x0, y0, x1, y1, z0, z1, '#E9EDF2', 0.95, '#B4BECB')}</g>;
@@ -409,7 +421,8 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
                 {bandeau(x0, y0, x1, y1, z0, z1)}
                 {bat === b.k && (() => { const [lx, ly] = iso(x1, y1, (z0 + z1) / 2); return <text x={lx + 4} y={ly + 3} style={{ fill: 'var(--cp-encre)', fontSize: 11 * kE, fontWeight: 600, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 * kE }}>{`${n} · ${r.salles ? (r.occupe ? (r.taux == null ? 'occupé' : pctRemplissage(r)) : 'libre') : '—'}`}</text>; })()}
               </g>;
-            })}
+            })()])}
+            {b.k === 'P' && nileOrdre.el && nileOrdre.devant ? nileOrdre.el : null}
             {/* le P : la boîte rouge des machines sur le toit, à son extrémité (photos de Charles, 14/12) */}
             {b.k === 'P' && (() => { const nh = Math.max(...b.p.niveaux), [du, dv, ou, ov] = b.boiteDe(b.p.etages[nh], nh), x0 = b.u + ou, y0 = b.v + ov;
               return face(x0 + du * 0.03, y0 + dv * 0.08, x0 + du * 0.17, y0 + dv * 0.92, b.haut + 0.5, b.haut + 0.5 + HS * 0.85, '#C4472C', 1, '#8E2F1B'); })()}
