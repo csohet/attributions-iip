@@ -39,23 +39,32 @@ export function proposerSessionJanvier(D) {
     const occ = new Map(locaux.map(l => [l.nom, []]));   // nom → [{ h1, h2, nature, n }]
     const libre = (l, it) => occ.get(l.nom).filter(o => chevauche(o, it));
     const poser = (l, it, n) => occ.get(l.nom).push({ h1: it.h1, h2: it.h2, nature: it.nature, n });
-    // LES RETOUCHES D’ABORD : ce que l'IIP a fixé occupe ses locaux ; Lucie place le reste autour.
+    // LES RETOUCHES D’ABORD : ce que l'IIP a fixé occupe ses locaux ; Lucie place le reste autour. Puis LES LOCAUX DU FICHIER
+    // (Charles, 14/12 : « ses locaux font foi ») : une ligne où la gestion des locaux a déjà posé ses locaux les garde ; le simulateur contrôle.
+    // Une retouche vaut pour sa clé ; les locaux du fichier, pour SA ligne (plusieurs groupes d'un TP partagent date, heure et intitulé).
     const fixes = ex.retouches || {};
-    for (const it of ex.lignes.filter(l => l.date === date && fixes[cleActivite(l)])) {
-      const f = fixes[cleActivite(it)];
-      const r = { locaux: [], tot: it.eff, manque: 0, inconnu: it.eff == null, partage: f.locaux.length > 1, deux: false, retouche: { par: f.par, le: f.le } };
+    const fixeDe = l => fixes[cleActivite(l)] || (l.posees?.length ? { locaux: l.posees, fichier: true } : null);
+    for (const it of ex.lignes.filter(l => l.date === date && fixeDe(l))) {
+      const f = fixeDe(it);
+      const r = { locaux: [], tot: it.eff, manque: 0, inconnu: it.eff == null, partage: f.locaux.length > 1, deux: false, conflit: false,
+        ...(f.fichier ? { fichier: true } : { retouche: { par: f.par, le: f.le } }) };
       let assis = 0;
       for (const [nom, k] of f.locaux) {
-        const l = locaux.find(x => x.nom === nom); if (!l) continue;
+        const l = locaux.find(x => x.nom === nom || norm(x.nom) === norm(nom) || norm(x.salle).startsWith(norm(nom)));
+        if (!l) { r.locaux.push([nom, k ?? null]); assis += k || 0; continue; }   // un local hors de la feuille des places : gardé tel quel
         const v = k ?? (f.locaux.length === 1 ? it.eff : null);
-        if (it.nature === 'ecrit' && libre(l, it).length) r.deux = true;
-        poser(l, it, v); r.locaux.push([nom, v]); assis += v || 0;
-        if (v != null && l.p1 != null && v > (it.nature === 'ecrit' ? (r.deux ? l.p2 ?? l.p1 : l.p1) : l.cap ?? l.p1)) r.manque += v - (r.deux ? l.p2 ?? l.p1 : l.p1);
+        const deja = libre(l, it);
+        if (it.nature === 'ecrit' && deja.length) { r.deux = true; if (deja.some(o => o.nature !== 'ecrit') || deja.length > 1) r.conflit = true; }
+        else if (deja.length) r.conflit = true;
+        poser(l, it, v); r.locaux.push([l.nom, v]); assis += v || 0;
+        // La place qui compte : en écrit, les places d'examen (une ou deux classes) ; en cours, la capacité du local ; un oral reçoit un à un.
+        const tient = it.nature === 'ecrit' ? (r.deux ? l.p2 ?? l.p1 : l.p1) : it.nature === 'cours' ? l.cap ?? l.p1 : null;
+        if (v != null && tient != null && v > tient) r.manque += v - tient;
       }
       if (it.nature === 'ecrit' && it.eff != null && f.locaux.every(([, k]) => k != null)) r.manque += Math.max(0, it.eff - assis);
       parLigne.set(it.ri, r);
     }
-    const items = ex.lignes.filter(l => l.date === date && l.nature !== 'aucune' && !fixes[cleActivite(l)])
+    const items = ex.lignes.filter(l => l.date === date && l.nature !== 'aucune' && !fixeDe(l))
       .sort((a, b) => (RANG[a.nature] - RANG[b.nature]) || ((b.eff ?? EFFECTIF_INCONNU) - (a.eff ?? EFFECTIF_INCONNU)) || a.h1 - b.h1);
     for (const it of items) {
       const n = it.eff ?? EFFECTIF_INCONNU;
@@ -98,8 +107,8 @@ export function chiffresSession(D, P, date = null) {
   const ecrits = L.filter(l => l.nature === 'ecrit');
   const res = { ecrits: ecrits.length, oraux: L.filter(l => l.nature === 'oral').length, cours: L.filter(l => l.nature === 'cours').length,
     etudiants: ecrits.reduce((t, l) => t + (l.eff || 0), 0), inconnus: ecrits.filter(l => l.eff == null).length,
-    sansPlace: 0, partages: 0, deux: 0, hors: 0 };
-  for (const l of L) { const r = P.parLigne.get(l.ri); if (!r) continue; if (r.manque) res.sansPlace++; if (r.hors) res.hors++; if (r.partage) res.partages++; if (r.deux) res.deux++; }
+    sansPlace: 0, partages: 0, deux: 0, hors: 0, conflits: 0, fichier: 0 };
+  for (const l of L) { const r = P.parLigne.get(l.ri); if (!r) continue; if (r.manque) res.sansPlace++; if (r.hors) res.hors++; if (r.partage) res.partages++; if (r.deux) res.deux++; if (r.conflit) res.conflits++; if (r.fichier) res.fichier++; }
   return res;
 }
 

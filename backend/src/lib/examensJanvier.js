@@ -92,8 +92,14 @@ export async function lireHoraireExamens(buf) {
     const date = jourIso(r.getCell(ent.date).value); if (!date) return;
     const h1 = minutes(v('h1')); if (h1 == null) return;
     let h2 = minutes(v('h2')); if (h2 == null || h2 <= h1) h2 = h1 + 120;
+    // LES LOCAUX DÉJÀ POSÉS PAR LA GESTION DES LOCAUX (Charles, 14/12 : « ses locaux font foi ») : LOCAL n et le nombre d'étudiants qui suit.
+    const posees = [];
+    for (const k of ent.locaux || []) {
+      const nom = texte(r.getCell(k).value).replace(/\s+/g, ' ').trim(); if (!nom) continue;
+      const n = Number(texte(r.getCell(k + 1).value).trim()); posees.push([nom, Number.isFinite(n) && n > 0 ? n : null]);
+    }
     lignes.push({ ri: i, section: v('section').replace(/\s+/g, ' '), annee: v('annee'), date, h1, h2, tiers: v('tiers'), intitule: v('intitule').replace(/\s+/g, ' '),
-      titulaire: v('titulaire'), type: v('type'), nature: natureDe(v('type')), gr: v('gr') });
+      titulaire: v('titulaire'), type: v('type'), nature: natureDe(v('type')), gr: v('gr'), ...(posees.length ? { posees } : {}) });
   });
   // LES PLACES EN EXAMEN : la feuille qui porte « 1 classe » / « 2 classes » (le local peut nommer plusieurs salles, une par ligne).
   const places = {};
