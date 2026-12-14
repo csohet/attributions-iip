@@ -236,7 +236,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {h && vue === 'occupation' && <StatsSalles donnees={donnees} />}
       {h && loc && vue === 'perdues' && <VuePlacesPerdues h={h} loc={loc} bes={bes} effectifs={effectifs} inscrits={inscrits} donnees={donnees} reglage={reglage} />}
       {h && vue === 'bilan' && <VueBilanPertes h={h} donnees={donnees} inscrits={inscrits} reglage={reglage} versReglage={pub ? null : () => aller('pertes')} />}
-      {h && vue === 'impact' && <ImpactQ1 donnees={donnees} />}
+      {h && vue === 'impact' && <ImpactQ1 donnees={donnees} integre />}
     </div>
   );
 }
