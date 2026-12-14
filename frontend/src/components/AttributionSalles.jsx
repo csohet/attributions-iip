@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
 import { saisir, informer } from '../lib/dialogue.jsx';
-import { useEditionsEcran } from './ui.jsx';
+import { useEditionsEcran, TuileEtat, EnteteCarte } from './ui.jsx';
 import { calculerProposition, impactQuadrimestre, MODES_IMPACT, SEUIL_AUDITOIRE, JOURS, JOURS_COURTS, BLOCS, libelleSalle } from '../lib/attributionSalles.js';
 import { Coupe } from './PlanSalles.jsx';
 import { estSalleDeCours } from './SimulateurSalles.jsx';
@@ -47,9 +47,9 @@ function Etapes({ face, setFace, valide }) {
    à filet, texte marine. `fond` reste accepté (ancien appel). */
 const ETAT_CAMPUS = { corriger: COUL.rouge, surveiller: COUL.orange, reussi: COUL.vert, disponible: COUL.bleu, fort: COUL.marine, faveur: COUL.violet };
 function Tuile({ fond, etat, chiffre, libelle }) {
-  const f = etat ? ETAT_CAMPUS[etat] : fond;
-  if (!f) return <div style={{ background: '#fff', color: COUL.marine, border: `1px solid ${COUL.filet}`, padding: '13px 15px', display: 'flex', flexDirection: 'column', gap: 2 }}><b style={{ fontSize: 28, lineHeight: 1.15 }}>{chiffre}</b><span style={{ fontSize: 13, color: COUL.gris }}>{libelle}</span></div>;
-  return <div style={{ background: f, color: '#fff', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 2 }}><b style={{ fontSize: 28, lineHeight: 1.15 }}>{chiffre}</b><span style={{ fontSize: 13 }}>{libelle}</span></div>;
+  // LA TUILE DE LUCIE (Charles, 14/12 : « le style change d'une fenêtre à l'autre ») : plus d'aplat de couleur, la tuile d'état commune.
+  const parFond = { [COUL.rouge]: 'corriger', [COUL.orange]: 'surveiller', [COUL.vert]: 'reussi', [COUL.bleu]: 'disponible', [COUL.marine]: 'fort', [COUL.violet]: 'faveur' };
+  return <TuileEtat etat={etat || parFond[fond] || 'neutre'} valeur={chiffre} libelle={libelle} />;
 }
 const Bloc = ({ angle, style, children }) => <section className="campus-angle" style={{ '--cp-angle': angle, padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 12, ...style }}>{children}</section>;
 // LES TITRES ET TABLEAUX SUIVENT LES RÉGLAGES DE LUCIE (Charles, 14/12 : « la police de caractère… ? ») : plus de capitales espacées ni de titres à part.
@@ -427,7 +427,7 @@ export function PropositionHelb({ attribution: A, donnees: D, envoyer }) {
 
 /* ─── CE QUE CELA AURAIT CHANGÉ : les deux répartitions face à l'horaire, aux heures de tension, auditoires rendus libres ─── */
 const TEINTE_MODE = { horaire: COUL.marine, strict: COUL.bleu, liberer: COUL.vert };
-export function ImpactQ1({ donnees: D }) {
+export function ImpactQ1({ donnees: D, integre = false }) {
   const [presents, setPresents] = useState(80);
   const I = useMemo(() => impactQuadrimestre(D, { presents }), [D, presents]);
   const [mode, setMode] = useState('liberer');
@@ -451,29 +451,28 @@ export function ImpactQ1({ donnees: D }) {
   const dateC = iso => { if (!iso) return ''; const [, m, d] = iso.split('-'); return `${+d}/${+m}`; };
   const maxSalle = Math.max(1, ...I.grands.map(i => R[mode].parSalle[i]));
   return (
-    <div className="campus campus-police" style={{ display: 'flex', flexDirection: 'column', gap: 22, color: COUL.encre, padding: '8px 0 32px' }}>
-      <TeteCampus titre="Ce que cela aurait changé au premier quadrimestre"
-        sous={`Les ${I.semaines.length} semaines de l’export, aux heures de tension (10 h 15 et 13 h 15, du lundi au vendredi) ; auditoires = salles de ${SEUIL_AUDITOIRE} places et plus.`} />
-      <Bloc angle={COUL.marine} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: '14px 28px', alignItems: 'center' }}>
+    <div className={integre ? '' : 'campus campus-police'} style={{ display: 'flex', flexDirection: 'column', gap: 16, color: COUL.encre, padding: integre ? '0 0 24px' : '8px 0 32px' }}>
+      {/* UN SEUL DESSIN D'UNE VUE À L'AUTRE (Charles, 14/12 : « le style change d'une fenêtre à l'autre ») : dans l'outil, le titre est
+          celui de la page ; cartes, tuiles d'état et en-têtes de Lucie, comme les autres vues. */}
+      {!integre && <TeteCampus titre="Ce que cela aurait changé au premier quadrimestre" sous="" />}
+      <p className="text-second m-0" style={{ color: COUL.gris }}>Les {I.semaines.length} semaines de l’export, aux heures de tension (10 h 15 et 13 h 15, du lundi au vendredi) ; auditoires = salles de {SEUIL_AUDITOIRE} places et plus.</p>
+      <div className="carte p-3" style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 28px', alignItems: 'center' }}>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 700, color: COUL.gris }}>Présents comptés
           <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, fontWeight: 800, color: COUL.marine }}>
             <input type="range" min="50" max="100" step="5" value={presents} onChange={e => setPresents(+e.target.value)} aria-label="Part des inscrits présents" style={{ accentColor: COUL.marine, width: 160 }} /> {presents} %</span>
         </label>
         <p style={{ margin: 0, fontSize: 13, color: COUL.gris, flex: '1 1 420px' }}>Mêmes cours, mêmes heures : seules les salles changent. Le <b>strict nécessaire</b> ne bouge que pour que personne ne soit debout ; <b>libérer les auditoires</b> bouge aussi les petits groupes installés en grande salle. Les réservations sans cours précis restent où elles sont.</p>
-      </Bloc>
+      </div>
 
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
+      <section className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
         {MODES_IMPACT.map(m => { const x = R[m.cle]; return (
-          <div key={m.cle} style={{ background: TEINTE_MODE[m.cle], color: '#fff', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase' }}>{m.nom}</span>
-            <b style={{ fontSize: 30, lineHeight: 1.1 }}>{fmt(x.libres)}</b>
-            <span style={{ fontSize: 13 }}>créneaux d’auditoire libres{m.cle !== 'horaire' && <> · <b>{x.libres - H.libres >= 0 ? '+' : ''}{fmt(x.libres - H.libres)}</b> par rapport à aujourd’hui</>}</span>
-            <span style={{ fontSize: 13, opacity: .92 }}>{fmt(x.manque)} places manquantes · {m.cle === 'horaire' ? 'l’horaire actuel' : `${fmt(x.cours)} cours déplacés (${fmt(x.deplacements)} séances)`}</span>
-          </div>); })}
+          <TuileEtat key={m.cle} taille="grande" etat={m.cle === 'horaire' ? 'neutre' : x.libres > H.libres ? 'reussi' : 'neutre'} valeur={fmt(x.libres)}
+            libelle={<>{m.nom} — créneaux d’auditoire libres{m.cle !== 'horaire' && <> · <b>{x.libres - H.libres >= 0 ? '+' : ''}{fmt(x.libres - H.libres)}</b></>}</>}
+            precision={`${fmt(x.manque)} places manquantes · ${m.cle === 'horaire' ? 'l’horaire actuel' : `${fmt(x.cours)} cours déplacés (${fmt(x.deplacements)} séances)`}`} />); })}
       </section>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 22, alignItems: 'flex-start' }}>
-        <Bloc angle={COUL.orange} style={{ flex: '1 1 380px' }}>
+        <div className="carte p-4 flex flex-col gap-3" style={{ flex: '1 1 380px' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
             <H2>Auditoires libres, semaine type</H2>
             <div role="group" aria-label="Répartition comparée" style={{ display: 'flex', border: `1px solid ${COUL.marine}` }}>
@@ -504,9 +503,9 @@ export function ImpactQ1({ donnees: D }) {
               </div>))}
             <span style={{ fontSize: 12, color: COUL.gris }}>Créneaux de tension où l’auditoire, occupé aujourd’hui, se libère.</span>
           </div>
-        </Bloc>
+        </div>
 
-        <Bloc angle={COUL.bleu} style={{ flex: '999 1 640px', minWidth: 0 }}>
+        <div className="carte p-4 flex flex-col gap-3" style={{ flex: '999 1 640px', minWidth: 0 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px', alignItems: 'baseline', justifyContent: 'space-between' }}>
             <H2>{JOURS[cj]} {BLOCS[cb]} — semaine du {dateC(lundi[w])}</H2>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: COUL.gris }}>Semaine
@@ -524,12 +523,12 @@ export function ImpactQ1({ donnees: D }) {
                 </div>))}
             </div>)}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: COUL.gris }}>Aujourd’hui</span>
+            <span className="intertitre" style={{ color: COUL.gris }}>Aujourd’hui</span>
             <Coupe D={D} place={avant} p={presents / 100} />
-            <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: COUL.gris, marginTop: 8 }}>{MODES_IMPACT.find(m => m.cle === mode).nom}</span>
+            <span className="intertitre" style={{ color: COUL.gris, marginTop: 8 }}>{MODES_IMPACT.find(m => m.cle === mode).nom}</span>
             <Coupe D={D} place={apres} p={presents / 100} />
           </div>
-        </Bloc>
+        </div>
       </div>
     </div>
   );
