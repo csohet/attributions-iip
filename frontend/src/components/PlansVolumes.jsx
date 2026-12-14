@@ -270,6 +270,10 @@ export function remplissageEtage(etage, indexDe, remplir) {
    Chaque bâtiment est à sa place, relevée sur le plan du campus de l'ULB (IMPLANTATION, plansCampus.js), vu depuis le sud-est : le
    Nile, carré au milieu de l'esplanade entre le P et le N (deux barres parallèles, nord-sud), est posé à la hauteur du niveau 3 (on y entre en sortant du niveau 3 du P).
    Chaque étage garde sa forme, centrée dans l'emprise du bâtiment. Les hauteurs sont un peu exagérées pour lire les étages. */
+/* LA FAÇADE DE CHAQUE BÂTIMENT (Charles, 14/12 : « l'argenté est le P, le Nile est celui en verre sombre, le R est en briques
+   brunes ») : [teinte, opacité] du parement, posé sur chaque étage ; assez léger pour qu'on voie le remplissage à travers. */
+const FACADE = { P: ['#C9D0D9', 0.28], R: ['#8A5A3E', 0.42], Tc: ['#9AA3AE', 0.3] };
+
 export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisirBat }) {
   const orbite = useOrbite(); regler(orbite.cam);
   const HS = 10, m = implantation.metresParPixel;
@@ -383,7 +387,7 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
               return <g key={n}>
                 <polygon points={pts([iso(x0, y0, z0), iso(x1, y0, z0), iso(x1, y1, z0), iso(x0, y1, z0)])} style={{ fill: '#F7F9FC', stroke: TRAIT, strokeWidth: 0.5 }} />
                 {zw > z0 + 0.05 && face(x0, y0, x1, y1, z0, zw, r.salles ? couleurRemplissage(r) : '#E9EDF2', 0.9)}
-                {face(x0, y0, x1, y1, z0, z1, '#C9D0D9', 0.26, TRAIT)}
+                {face(x0, y0, x1, y1, z0, z1, FACADE[b.k]?.[0] || '#C9D0D9', FACADE[b.k]?.[1] ?? 0.26, TRAIT)}
                 {bandeau(x0, y0, x1, y1, z0, z1)}
                 {bat === b.k && (() => { const [lx, ly] = iso(x1, y1, (z0 + z1) / 2); return <text x={lx + 4} y={ly + 3} style={{ fill: 'var(--cp-encre)', fontSize: 11 * kE, fontWeight: 600, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 * kE }}>{`${n} · ${r.salles ? (r.occupe ? (r.taux == null ? 'occupé' : pctRemplissage(r)) : 'libre') : '—'}`}</text>; })()}
               </g>;

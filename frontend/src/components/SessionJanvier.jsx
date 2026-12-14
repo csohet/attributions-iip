@@ -105,6 +105,11 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
 
   const valide = D.examens.statut === 'valide';
   const surv = surveillantsSession(D);
+  // SURVEILLANT ET ENSEIGNANT ? (Charles, 14/12) : un surveillant dont le nom revient comme titulaire d'une épreuve du fichier est aussi
+  // enseignant ; on compte ses épreuves. Rapprochement par le nom (mots de plus de deux lettres, sans accents ni casse).
+  const motsNom = t => String(t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+  const titulaireDe = nom => { const m = motsNom(nom); return m.length ? D.examens.lignes.filter(l => l.titulaire && motsNom(l.titulaire).some(w => m.includes(w))).length : 0; };
+  const enseignants = surv.filter(x => titulaireDe(x.nom) > 0).length;
   const parRi = new Map(D.examens.lignes.map(l => [l.ri, l]));
   const SV = new Set(surv.flatMap(x => x.conflits.flatMap(([a, b2]) => [`${a}|${x.nom}`, `${b2}|${x.nom}`])));
   const peutRetoucher = !!simulationId && !valide;
@@ -291,12 +296,13 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
       {/* LES SURVEILLANTS DE LA SESSION (Charles, 14/12 : « toute la partie gestion dont on a besoin ») : qui surveille combien de fois, quand,
           et qui est pris à deux endroits à la même heure. Lus des colonnes SURVEILLANCE 1 à 6 du fichier. */}
       <div className="carte">
-        <EnteteCarte titre="Les surveillants" sous={surv.length ? `${surv.length} personnes · ${surv.reduce((t, x) => t + x.n, 0)} surveillances · ${L.filter(l => l.nature === 'ecrit' && !l.surveillants?.length).length} écrits sans surveillant` : 'Le fichier ne nomme aucun surveillant (colonnes SURVEILLANCE 1 à 6).'} />
+        <EnteteCarte titre="Les surveillants" sous={surv.length ? `${surv.length} personnes (${enseignants} aussi titulaires d'une épreuve, ${surv.length - enseignants} surveillants seulement) · ${surv.reduce((t, x) => t + x.n, 0)} surveillances · ${L.filter(l => l.nature === 'ecrit' && !l.surveillants?.length).length} écrits sans surveillant` : 'Le fichier ne nomme aucun surveillant (colonnes SURVEILLANCE 1 à 6).'} />
         {surv.length > 0 && <Tableau className="!border-0 !rounded-none" dense>
-          <TableauEntete><Th>Surveillant</Th><Th align="droite">Surveillances</Th><Th>Quand</Th></TableauEntete>
+          <TableauEntete><Th>Surveillant</Th><Th>Rôle</Th><Th align="droite">Surveillances</Th><Th>Quand</Th></TableauEntete>
           <tbody>
             {surv.map(x => <Tr key={x.nom}>
               <Td className="whitespace-nowrap font-semibold">{x.nom}{x.conflits.length ? <span className="ml-2 text-mention font-bold" style={{ color: 'var(--c-refuse)' }}>pris deux fois à la même heure</span> : null}</Td>
+              <Td className="whitespace-nowrap">{(() => { const t = titulaireDe(x.nom); return t ? <PastilleEtat etat="disponible">aussi titulaire · {t} épreuve{t > 1 ? 's' : ''}</PastilleEtat> : <PastilleEtat etat="neutre">surveillant</PastilleEtat>; })()}</Td>
               <Td align="droite" className="tabular-nums">{x.n}</Td>
               <Td className="text-second">{x.lignes.map(ri => { const l = parRi.get(ri); return l ? `${dateC(l.date)} ${heure(l.h1)}` : ''; }).join(' · ')}</Td>
             </Tr>)}
