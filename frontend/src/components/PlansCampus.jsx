@@ -203,7 +203,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
               <div className="segments" role="group" aria-label="Jour">{JOURS.map((x, i) => <button key={x} type="button" aria-pressed={j === i} onClick={() => setJ(i)}>{x.slice(0, 3)}</button>)}</div>
               <div className="segments" role="group" aria-label="Créneau">{PLAGES.map((x, i) => <button key={x} type="button" aria-pressed={b === i} onClick={() => setB(i)}>{x.split(' – ')[0]}</button>)}</div>
               <button type="button" className="bouton controle" onClick={allerMaintenant} disabled={!now.dansPeriode} title={now.dansPeriode ? 'Le créneau en cours' : 'Aujourd’hui n’est pas dans la période de l’horaire'}
-                style={estMaintenant ? { background: 'var(--cp-orange)', color: '#fff', borderColor: 'var(--cp-orange)' } : undefined}>● Maintenant</button>
+                style={estMaintenant ? { background: 'var(--cp-orange)', color: '#fff', borderColor: 'var(--cp-orange)', boxShadow: 'none' } : undefined}>● Maintenant</button>
               {vue === 'plans' && etage && <span className="text-second ml-auto" style={{ color: 'var(--cp-gris)' }}><b className="text-base" style={{ color: 'var(--cp-encre)' }}>{presents}</b> étudiants à l’étage · {libres}/{salles.length} salles libres</span>}
             </div>
 
