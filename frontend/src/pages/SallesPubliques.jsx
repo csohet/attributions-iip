@@ -64,7 +64,6 @@ export default function SallesPubliques() {
     fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/locaux`, { headers: codeOk ? { 'X-Code-Acces': codeOk } : {} })
       .then(r => (r.ok ? r.json() : null)).then(j => { if (j?.locaux) { poserCorrections(j.plan_locaux); setFichesLocaux(j.locaux); } }).catch(() => {});
   }, [d?.droit, jeton, codeOk]);   // eslint-disable-line react-hooks/exhaustive-deps
-<<<<<<< Updated upstream
   const [etape, setEtape] = useState('libre');   // le lien de l'ASBL : le module, sans sa Configuration (réservée à Lucie)
   // LE RAIL DU MODULE se pose sous l'en-tête de cette page (pas de barre de Lucie ici) ; il est rendu dans le corps du document.
   useEffect(() => {
@@ -72,10 +71,6 @@ export default function SallesPubliques() {
     const r = document.documentElement; r.style.setProperty('--barre-h', '6.75rem');
     return () => r.style.removeProperty('--barre-h');
   }, [d?.droit]);
-=======
-  const [modeOutil, setModeOutil] = useState('consulter');
-  const [etape, setEtape] = useState('locaux');   // le lien de l'ASBL : l'outil en étapes
->>>>>>> Stashed changes
   const envoyer = async corps => {
     const r = await fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/commentaire`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', ...(codeOk ? { 'X-Code-Acces': codeOk } : {}) }, body: JSON.stringify(corps) });
@@ -121,17 +116,10 @@ export default function SallesPubliques() {
           <div id="rail-telephone" className="rail-telephone-place" />
           <div className="space-y-1">
             <h1 className="text-[22px] font-bold" style={{ color: C.marine }}>L’horaire des locaux du campus</h1>
-<<<<<<< Updated upstream
             <p className="text-sm text-slate-600 max-w-3xl">Le rail à gauche : l’Horaire (besoins des cours, contrôle, proposition, retouches, validation et fichier pour Hyperplanning), les Locaux et les Statistiques. Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.</p>
           </div>
           <OutilLocaux jeton={jeton} code={codeOk} donnees={d.donnees} onDonnees={x => setD(y => ({ ...y, donnees: x }))} etape={etape} setEtape={setEtape} />
         </div>)}
-=======
-            <p className="text-sm text-slate-600 max-w-3xl">« Consulter » : ce qui est libre, l’horaire d’une classe, l’agenda d’une salle, les bâtiments. « Préparer l’horaire » : les étapes, de la liste des locaux au fichier pour Hyperplanning. Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.</p>
-          </div>
-          <OutilLocaux jeton={jeton} code={codeOk} donnees={d.donnees} onDonnees={x => setD(y => ({ ...y, donnees: x }))} etape={etape} setEtape={setEtape} mode={modeOutil} setMode={setModeOutil} />
-        </>)}
->>>>>>> Stashed changes
         {d && d.droit !== 'ecriture' && (() => { const vueVue = vue === 'proposition' && !(d.attribution?.lignes?.length > 0) ? 'impact' : vue; return (<>
           <div className="space-y-1">
             <h1 className="text-[22px] font-bold" style={{ color: C.marine }}>Les salles du campus : qui occupe quoi, et comment mieux répartir</h1>

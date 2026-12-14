@@ -118,11 +118,7 @@ export const ajouts = {
     {
       titre: "Les locaux du campus : les plans, ce qui est libre, maintenant",
       pour: 'sec dir',
-<<<<<<< Updated upstream
       ou: "Barre du haut → Locaux du campus → rail : [[3.3 Libre maintenant]] · [[3.2 Plans, élévation, 3D]].",
-=======
-      ou: "Barre du haut → Locaux du campus → [[Consulter]] → [[Ce qui est libre]] · [[Les plans]].",
->>>>>>> Stashed changes
       texte: "Les plans des bâtiments P (niveaux 1 à 7), R (1 à 5) et de l'auditoire J. Nile sont dessinés dans Lucie. « À plat » montre tous les locaux du campus d'un regard, rangés comme sur le terrain (P à gauche, le Nile au milieu, N à droite) : une salle de cours est verte si rien n'y est réservé au créneau choisi, rouge si un cours l'occupe. « Les plans » ouvre un étage : chaque local à sa place, sa fiche à droite (places, occupation de la semaine, cours qui l'occupent). Le bouton « Maintenant » se place sur le créneau en cours.",
       savoir: [
         "La fiche d'une salle mène à son agenda dans l'horaire (« L'agenda de cette salle — retoucher »).",
@@ -133,22 +129,14 @@ export const ajouts = {
     {
       titre: "Les locaux du campus : en élévation et en 3D",
       pour: 'sec dir',
-<<<<<<< Updated upstream
       ou: "Locaux du campus → rail : [[3.2 Plans, élévation, 3D]] → Élévation · 3D.",
-=======
-      ou: "Locaux du campus → [[Consulter]] → [[En élévation]] · [[En 3D]].",
->>>>>>> Stashed changes
       texte: "« En élévation » empile les étages d'un bâtiment ; chaque salle de cours s'y remplit comme une cuve. « En 3D » propose le plan du campus vu du ciel, le campus en volume (le P avec son socle aux niveaux 1-2 et sa barre au-dessus, le Nile au milieu de l'esplanade) et chaque bâtiment ouvert en couches. On tourne autour du modèle en glissant sur le dessin, ou avec les boutons de rotation et de hauteur de vue.",
       savoir: ["Le bouton ▶ fait défiler les créneaux de la semaine : on voit le campus se remplir et se vider."],
     },
     {
       titre: "Rapprocher les salles d'Hyperplanning de leurs locaux",
       pour: 'sec dir',
-<<<<<<< Updated upstream
       ou: "Locaux du campus → rail : [[1.3 Rapprocher les salles]].",
-=======
-      ou: "Locaux du campus → [[Préparer l’horaire]] → 2. Les locaux et les plans → [[Rapprocher des plans]].",
->>>>>>> Stashed changes
       texte: "Chaque salle que cite l'horaire d'Hyperplanning doit être reliée à son local sur les plans : c'est ce lien qui la fait passer en vert ou en rouge. Lucie propose d'après le nom (« P2 210 » → P.2.210 ; quelques auditoires qu'Hyperplanning numérote autrement) ; on valide d'un clic, on choisit un autre local, ou l'on marque « hors du campus ». Les places du plan et celles de Lucie sont comparées.",
       savoir: ["Le lien vaut pour toutes les périodes et porte le nom de qui l'a posé.", "En bas, les salles de cours des plans que l'horaire ne cite jamais : elles paraissent libres."],
     },
@@ -160,16 +148,9 @@ export const ajouts = {
       savoir: ["Un seul lien de chaque sorte par période : « Nouveau lien » coupe l'ancien ; « Couper le lien » retire l'accès."],
     },
     {
-      titre: "Les locaux des examens",
-      pour: 'sec dir',
-      ou: "Locaux du campus → [[Les examens]].",
-      texte: "La session de janvier, que Hyperplanning ne gère pas : l'horaire des examens du campus (déposé avec la période), les effectifs calculés par Lucie, la proposition des locaux (les écrits d'abord, du plus grand groupe au plus petit), les retouches à la main, la validation et le PDF à présenter.",
-      savoir: ["L'horaire des examens se dépose dans Préparer l'horaire → 1. La période → Plus → « Déposer l'horaire des examens (janvier) »."],
-    },
-    {
-      titre: "L'horaire d'une classe, sur le campus",
+      titre: "L'horaire d'une section, sur le campus",
       pour: 'sec coo dir',
-      ou: "Locaux du campus → [[Consulter]] → [[L’horaire d’une classe]].",
+      ou: "Locaux du campus → 5 Retoucher → [[L’agenda : une salle, une section]] → [[Une section]].",
       texte: "Toutes les formations d'une section ensemble (TIM bloc 1, 2, 3…) sur la semaine, à l'échelle des heures : une couleur par formation, le bloc et la salle sur chaque séance. Une séance se glisse comme dans l'agenda d'une salle ; la fenêtre qui s'ouvre demande pour quelles semaines.",
       savoir: ["La section est lue dans le nom de la formation d'Hyperplanning ; une réservation sans formation n'y paraît pas."],
     },
