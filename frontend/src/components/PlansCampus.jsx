@@ -109,7 +109,10 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
   const locaux = etage?.locaux || [];
   // L'ÉCHELLE À L'ÉCRAN : k = unités du plan par pixel affiché ; un texte de 14 * k fait 14 px quelle que soit la forme de l'étage.
   const refSvg = useRef(null);
-  const restePlan = useResteFenetre(refSvg);
+  // TOUT SUR UNE PAGE (Charles, 14/12) : le plan s'arrête assez haut pour que sa légende reste visible ; la fiche descend jusqu'au bas.
+  const restePlan = useResteFenetre(refSvg, 125);
+  const refFiche = useRef(null);
+  const resteFiche = useResteFenetre(refFiche, 20, 200, choisi);
   const [taillePx, setTaillePx] = useState([900, 600]);
   useEffect(() => {
     const el = refSvg.current; if (!el) return undefined;
@@ -282,7 +285,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
                   <span>{JOURS[j]}{lundi ? ` (semaine du ${new Date(lundi).toLocaleDateString('fr-BE')})` : ''}, {PLAGES[b]}</span></>}
             </div>
           </div>
-          {choix && <div className={`min-w-0 overflow-y-auto ${allonge ? 'lg:col-start-2' : ''}`} style={{ maxHeight: restePlan + 40 }}><FicheLocal key={choix[0]} onRenommer={onRenommer} l={choix} i={indexDe(choix[0])} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage={mode === 'remplissage'} /></div>}
+          {choix && <div className={`min-w-0 overflow-y-auto ${allonge ? 'lg:col-start-2' : ''}`} ref={refFiche} style={{ maxHeight: resteFiche }}><FicheLocal key={choix[0]} onRenommer={onRenommer} l={choix} i={indexDe(choix[0])} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage={mode === 'remplissage'} /></div>}
         </div>))}
 
       {(vue === 'elevation' || vue === '3d') && (

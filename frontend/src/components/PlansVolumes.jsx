@@ -156,10 +156,10 @@ function useEchelle(vb) {
   return [ref, k];
 }
 /** La place qui reste sous un élément, jusqu'au bas de la fenêtre (Charles : « on doit rester sur une page »). */
-export function useResteFenetre(ref, marge = 70, min = 260) {
+export function useResteFenetre(ref, marge = 70, min = 260, cle = null) {
   const [h, setH] = useState(560);
   useEffect(() => { const f = () => { const el = ref.current; if (!el) return; const t = el.getBoundingClientRect().top + window.scrollY; setH(Math.max(min, window.innerHeight - t - marge)); };
-    f(); const t = setTimeout(f, 300); window.addEventListener('resize', f); return () => { clearTimeout(t); window.removeEventListener('resize', f); }; }, [ref, marge, min]);
+    f(); const t = setTimeout(f, 300); window.addEventListener('resize', f); return () => { clearTimeout(t); window.removeEventListener('resize', f); }; }, [ref, marge, min, cle]);
   return h;
 }
 
