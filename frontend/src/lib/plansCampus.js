@@ -45,13 +45,13 @@ export const PLANS = {
   },
   P: { nom: 'Bâtiment P', niveaux: [1, 2, 3, 4, 5, 6, 7], etages: { ...(ETAGES_RELEVES.P || {}) } },
   // LE TC (Wybran, av. Wybran 45 C) : les locaux d'après le plan « Travaux OPTO » de l'ASBL (P. Mes, 1/100, 18/03/2026), posés dans le repère
-  // du relevé (1 unité ≈ 3,4 cm). Seul Tc. 104 (le grand labo) est identifié (Charles, 14/12) ; Tc. 103, 107 et 108 restent à placer sur les trois autres salles.
+  // du relevé (1 unité ≈ 3,4 cm). Charles, 14/12 : trois salles de cours, de haut en bas Tc. 103 (annexe), 107 (salle obscure), 108 (classe à écran) ; le grand labo n’en est pas une.
   Tc: { nom: 'Bâtiment Tc (Wybran)', niveaux: [1], etages: { ...(ETAGES_RELEVES.Tc || {}), 1: { ...(ETAGES_RELEVES.Tc?.[1] || {}),
     locaux: [
-      ['Tc.1.a', 'Annexe — numéro à préciser', 33, 'salle', 380, 29, 223, 129, 0, ['g', .85]],
-      ['Tc.1.b', 'Salle obscure — numéro à préciser', 42, 'labo', 80, 194, 207, 174, 0, ['d', .9]],
-      ['Tc.1.c', 'Classe à écran — numéro à préciser', 36, 'salle', 80, 368, 169, 179, 0, ['d', .2]],
-      ['Tc.1.104', 'Labo ortho-opto — 8 postes', 75, 'labo', 422, 194, 185, 353, 38, ['g', .15]],
+      ['Tc.1.103', 'Annexe', 33, 'salle', 380, 29, 223, 129, 0, ['g', .85]],
+      ['Tc.1.107', 'Salle obscure', 42, 'labo', 80, 194, 207, 174, 0, ['d', .9]],
+      ['Tc.1.108', 'Classe à écran', 36, 'salle', 80, 368, 169, 179, 0, ['d', .2]],
+      ['Tc.1.lab', 'Labo ortho-opto — 8 postes (pas une salle de cours)', 75, 'autre', 422, 194, 185, 353, 0, ['g', .15]],
       ['Tc.1.hall', 'Hall d’entrée', 16, 'autre', 249, 453, 173, 94, 0, ['b', .5]]] } } },
   Nile: { nom: 'Auditoire J. Nile', niveaux: [3], etages: { ...(ETAGES_RELEVES.Nile || {}) } },
 };

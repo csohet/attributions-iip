@@ -312,8 +312,17 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
     </div>);
 }
 
+/** Le sigle d'un cursus pour une case de 1 cm : « Écologie sociale » → ÉS, « BIRSG 1 » → BIR. */
+function sigleCursus(f) {
+  const m = String(f || '').replace(/\b(bloc|ba|ma)\s*\d.*$/i, '').trim().split(/[\s\-–]+/).filter(x => x.length > 2 || /^[A-Z]{2,}$/.test(x));
+  if (!m.length) return '•';
+  return m.length === 1 ? m[0].slice(0, 3).toUpperCase() : m.slice(0, 3).map(x => x[0]).join('').toUpperCase();
+}
+
 function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = false, onRenommer = null }) {
   const [edite, setEdite] = useState(null);
+  const [vu, setVu] = useState(null);          // la case de la grille touchée : [jour, plage]
+  const [listeOuverte, setListeOuverte] = useState(false);
   const orig = releveDOrigine(l);
   const places = (i != null ? D.salles[i][1] : null) ?? (l[8] || null);
   const rs = i != null ? remplissageSemaine(D, i, places, w) : null;
@@ -352,26 +361,38 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
           {rs && <div className="space-y-1">
             <div className="flex items-baseline justify-between text-second"><span style={{ color: 'var(--cp-gris)' }}>Remplissage de la semaine</span>
               <b>{rs.semaine.occupe ? `${pctRemplissage(rs.semaine)}${surcharge(rs.semaine) ? ' ⚠' : ''}` : '—'}</b></div>
-            <div className="h-2.5" style={{ background: 'var(--cp-pale)' }}><div className="h-full" style={{ width: `${Math.min(100, Math.round((rs.semaine.taux || 0) * 100))}%`, background: couleurRemplissage(rs.semaine), transition: 'width .5s' }} /></div>
+            {rs.semaine.taux != null && <div className="h-2.5" style={{ background: 'var(--cp-pale)' }}><div className="h-full" style={{ width: `${Math.min(100, Math.round((rs.semaine.taux || 0) * 100))}%`, background: couleurRemplissage(rs.semaine), transition: 'width .5s' }} /></div>}
             {rs.semaine.inconnus > 0 && <div className="text-mention" style={{ color: 'var(--cp-gris)' }}>{rs.semaine.inconnus} créneau{rs.semaine.inconnus > 1 ? 'x' : ''} sans effectif connu, hors calcul.</div>}
           </div>}
           {ici ? <div className="space-y-1"><p className="font-bold"><span style={{ color: 'var(--cp-rouge)' }}>● Occupé</span> — {D.noms[ici[1]]}</p><BadgesCours form={D.noms[ici[2]]} eff={ici[3]} /></div>
             : <p className="font-bold"><span style={{ color: 'var(--cp-vert)' }}>● Libre</span> à ce créneau</p>}
-          {/* LES COURS DE LA SEMAINE, en haut et une ligne chacun (Charles, 14/12 : « plus réduit et visible, pas en bas »). */}
-          {cours.size > 0 && <ul className="text-second divide-y" style={{ borderColor: 'var(--cp-filet)' }}>
-            {[...cours.values()].map(c => <li key={c.nom + c.form} className="py-1 flex items-center gap-1.5 min-w-0" title={`${c.nom} — ${c.form} · ${c.quand}`}>
-              <b className="truncate min-w-0 flex-1">{c.nom}</b><BadgesCours form={c.form} eff={c.eff} petit />
-              <span className="text-mention whitespace-nowrap" style={{ color: 'var(--cp-gris)' }}>{c.quand}</span></li>)}
-          </ul>}
           <div className="grid gap-[3px] text-mention items-center" style={{ gridTemplateColumns: '3.2rem repeat(5, 1fr)', color: 'var(--cp-gris)' }}>
             <span />{JOURS.map(x => <span key={x} className="text-center">{x.slice(0, 2)}</span>)}
             {PLAGES.map((p, bb) => [<span key={p}>{p.split(' – ')[0]}</span>, ...JOURS.map((_, jj) => { const o = grille[jj][bb];
               const r = rs?.grille?.[jj]?.[bb];
-              return <span key={jj} title={o ? `${D.noms[o[1]]} — ${D.noms[o[2]]}${r?.occupe ? ` · ${pctRemplissage(r)}` : ''}` : 'libre'} className="h-4"
-                style={{ background: remplissage && o ? couleurRemplissage(r) : o ? 'var(--cp-marine)' : 'var(--cp-pale)', border: remplissage ? '1px solid var(--cp-filet)' : undefined, outline: jj === j && bb === b ? '2px solid var(--cp-orange)' : undefined, outlineOffset: 1 }} />; })])}
+              const touche = vu && vu[0] === jj && vu[1] === bb;
+              return <button type="button" key={jj} disabled={!o} onClick={() => setVu(touche ? null : [jj, bb])}
+                title={o ? `${D.noms[o[1]]} — ${D.noms[o[2]]}${r?.occupe ? ` · ${pctRemplissage(r)}` : ''}` : 'libre'}
+                className="h-5 text-[9px] font-black leading-5 text-center overflow-hidden text-white"
+                style={{ background: remplissage && o ? couleurRemplissage(r) : o ? 'var(--cp-marine)' : 'var(--cp-pale)', border: remplissage ? '1px solid var(--cp-filet)' : undefined, cursor: o ? 'pointer' : 'default',
+                  outline: touche ? '2px solid var(--cp-encre)' : jj === j && bb === b ? '2px solid var(--cp-orange)' : undefined, outlineOffset: 1 }}>{o ? sigleCursus(D.noms[o[2]]) : ''}</button>; })])}
             {remplissage && rs && [<span key="jour" className="font-bold">jour</span>, ...rs.parJour.map((r, jj) => <span key={`j${jj}`} className="text-center font-bold leading-5"
               style={{ background: r.occupe ? couleurRemplissage(r) : 'var(--cp-pale)', color: r.occupe && r.taux != null ? '#fff' : 'var(--cp-encre)' }}>{r.occupe ? pctRemplissage(r).replace(' ', '') : '—'}</span>)]}
           </div>
+          {/* LA CASE TOUCHÉE DIT SON COURS (Charles, 14/12 : la fiche doit tenir entière — la grille d'abord, le cours au toucher). */}
+          {(() => { const o = vu && grille[vu[0]][vu[1]]; return o
+            ? <div className="text-second flex items-center gap-1.5 min-w-0"><b className="truncate min-w-0 flex-1" title={D.noms[o[1]]}>{D.noms[o[1]]}</b><BadgesCours form={D.noms[o[2]]} eff={o[3]} petit />
+              <span className="text-mention whitespace-nowrap" style={{ color: 'var(--cp-gris)' }}>{JOURS[vu[0]].toLowerCase()} {PLAGES[vu[1]].split(' – ')[0]}</span></div>
+            : pris > 0 && <p className="text-mention" style={{ color: 'var(--cp-gris)' }}>Touchez une case pour voir son cours.</p>; })()}
+          {cours.size > 0 && <div>
+            <button type="button" className="text-second font-bold flex items-center gap-1" aria-expanded={listeOuverte} onClick={() => setListeOuverte(x => !x)}>
+              {cours.size} cours <span aria-hidden>{listeOuverte ? '▾' : '▸'}</span></button>
+            {listeOuverte && <ul className="text-second divide-y mt-1" style={{ borderColor: 'var(--cp-filet)' }}>
+              {[...cours.values()].map(c => <li key={c.nom + c.form} className="py-1 flex items-center gap-1.5 min-w-0" title={`${c.nom} — ${c.form} · ${c.quand}`}>
+                <b className="truncate min-w-0 flex-1">{c.nom}</b><BadgesCours form={c.form} eff={c.eff} petit />
+                <span className="text-mention whitespace-nowrap" style={{ color: 'var(--cp-gris)' }}>{c.quand}</span></li>)}
+            </ul>}
+          </div>}
 
           {onAgenda && <button type="button" className="bouton w-full justify-center" onClick={() => onAgenda(D.salles[i][0])}>L’agenda de cette salle — retoucher</button>}
         </>}
