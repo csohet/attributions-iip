@@ -199,7 +199,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
     <div className="space-y-4">
       <RailLateral icon={ICONE_AXE.locauxCampus} titre="Locaux du campus" sousTitre="IIP · HELB · ASBL" sections={sections}
         actions={actions} impression={pub ? null : 'etudiants'} />
-      {titreVue && <div className="intertitre !m-0">{titreVue}</div>}
+      {titreVue && vue !== 'plans' && <div className="intertitre !m-0">{titreVue}</div>}
       {erreur && vue !== 'periode' && <Encadre etat="corriger">{erreur}</Encadre>}
       {vue === 'periode' && etapePeriode}
       {vue !== 'periode' && !erreur && (avecHoraire ? !h : !loc) && <p className="text-sm text-slate-500">Chargement…</p>}
@@ -222,7 +222,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {h && vue === 'valider' && <HoraireCampus key={`v${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face="changements" />}
       {/* 3 LOCAUX */}
-      {loc && ['registre', 'plans', 'libre'].includes(vue) && <EtapeLocaux vueRail={vue} versAgenda={h ? versAgenda : null} donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur}
+      {loc && ['registre', 'plans', 'libre'].includes(vue) && <EtapeLocaux vueRail={vue} titreVue={titreVue} versAgenda={h ? versAgenda : null} donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur}
         demande={['ajouter-local', 'importer-locaux'].includes(demande.cle) ? demande : null} />}
       {/* 4 STATISTIQUES */}
       {h && vue === 'classe' && <HoraireCampus key={`c${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
@@ -300,7 +300,7 @@ function placeDuLocal(x) {
 
 /* LA FACE QUE CHOISIT LE RAIL : 3.1 le registre (la liste en arbre), 3.2 les plans (plans, élévation, 3D), 3.3 ce qui est libre maintenant. */
 const FACE_DU_RAIL = { registre: 'liste', plans: 'plans', libre: 'plat' };
-function EtapeLocaux({ vueRail = 'libre', demande = null, versAgenda, donnees, loc, ecriture, appel, recharger, setErreur }) {
+function EtapeLocaux({ vueRail = 'libre', titreVue = null, demande = null, versAgenda, donnees, loc, ecriture, appel, recharger, setErreur }) {
   const [face, setFace] = useState(FACE_DU_RAIL[vueRail] || 'plat');
   useEffect(() => { setFace(FACE_DU_RAIL[vueRail] || 'plat'); }, [vueRail]);
   const [filtre, setFiltre] = useState(() => (loc.locaux.some(x => x.dans_horaire) ? 'horaire' : 'tous'));
@@ -358,9 +358,9 @@ function EtapeLocaux({ vueRail = 'libre', demande = null, versAgenda, donnees, l
           poser={async c => { await appel('locaux', { method: 'PUT', body: c }); await recharger(); setFiltre('tous'); setQ(c.nom); setNouveau(false); }} />}
       </div>
       {['plat', 'plans', 'elevation', '3d'].includes(face) && <PlansCampus D={donnees} locaux={loc.locaux} onAgenda={versAgenda} vue={face} onVue={setFace}
-        devant={vueRail === 'plans' ? <div className="segments flex-none" role="group" aria-label="Dessiner les locaux">
+        devant={vueRail === 'plans' ? <>{titreVue && <span className="intertitre !m-0 flex-none">{titreVue}</span>}<div className="segments flex-none" role="group" aria-label="Dessiner les locaux">
           {[['plans', 'Plans'], ['elevation', 'Élévation'], ['3d', '3D']].map(([v, t]) => <button key={v} type="button" aria-pressed={face === v} onClick={() => setFace(v)}>{t}</button>)}
-        </div> : null}
+        </div></> : null}
         onRenommer={ecriture ? async (code, c) => { try { await appel('locaux/plan', { method: 'PUT', body: { code: codeLocal(code), ...c } }); await recharger(); return true; } catch (e) { setErreur(e.message); return false; } } : null} />}
       {face === 'liste' && <div className="carte">
         <EnteteCarte titre={<>{`Les locaux (${liste.length})`} <BulleAide titre="Comment lire">Une ligne par local, au nom qu’Hyperplanning lui donne, avec ce que Lucie sait déjà (Organisation → Locaux : places, type, équipements). Une case vide ici est vide dans Lucie aussi : la remplir une fois suffit. Un local sans places ne reçoit personne dans la proposition. Chaque case s’enregistre en la quittant.</BulleAide></>} />
