@@ -13,7 +13,8 @@ import { codeLocal } from '../lib/plansCampus';
 import { sectionDeFormation } from '../lib/entitesSalles.js';
 import { sectionBlocDe } from '../lib/statsSalles.js';
 import { teinteCours, styleTuileCours } from '../lib/teinteCours.js';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useResteFenetre } from './PlansVolumes.jsx';
 import { IconChevronLeft, IconChevronRight, IconPlus, IconFileSpreadsheet, IconLock, IconLockOpen, IconCalendarEvent } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { demander, saisir } from '../lib/dialogue.jsx';
@@ -282,9 +283,9 @@ function HoraireSection({ h, w, lundi = null, enConflit, ouvrir }) {
   const jours = semaine.some(l => l.j === 5) ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4];
   const debut = Math.min(H0, ...semaine.map(l => l.h1)), fin = Math.max(1080, ...semaine.map(l => l.h2));
   // La semaine tient dans la fenêtre (Charles : « on doit rester sur une page »).
-  const [vh, setVh] = useState(() => window.innerHeight);
-  useEffect(() => { const f = () => setVh(window.innerHeight); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
-  const PXS = Math.max(0.55, Math.min(1.1, (vh - 340) / Math.max(60, fin - debut)));
+  const refGrille = useRef(null);
+  const reste = useResteFenetre(refGrille, 60, 300);
+  const PXS = Math.max(0.42, Math.min(1.1, (reste - 50) / Math.max(60, fin - debut)));
   const H = (fin - debut) * PXS;
   // Des séances qui se chevauchent dans une colonne (des groupes) se rangent côte à côte.
   const couloirs = liste => { const l = [...liste].sort((a, b) => a.h1 - b.h1 || a.h2 - b.h2), f = [];
@@ -308,7 +309,7 @@ function HoraireSection({ h, w, lundi = null, enConflit, ouvrir }) {
         <span className="text-second text-slate-500 flex-none">{semaine.length} séances · {heures} h cette semaine</span>
       </div>
       {!sections.length ? <div className="carte p-6 text-center text-slate-500">L’horaire ne nomme aucune section.</div> : (
-      <div className="carte overflow-x-auto">
+      <div ref={refGrille} className="carte overflow-x-auto">
         <div className="grid" style={{ gridTemplateColumns: `48px repeat(${jours.length}, minmax(${vus.length * largeurBloc}px, 1fr))`, minWidth: 48 + jours.length * vus.length * largeurBloc }}>
           <div className="tab-entete border-b border-slate-200" />
           {jours.map(j => (
