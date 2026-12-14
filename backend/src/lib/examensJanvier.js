@@ -103,7 +103,10 @@ export async function lireHoraireExamens(buf) {
       titulaire: v('titulaire'), type: v('type'), nature: natureDe(v('type')), gr: v('gr'), ...(posees.length ? { posees } : {}),
       // LES SURVEILLANTS (Charles, 14/12 : « je n'ai pas les surveillants… c'est toute la partie gestion dont on a besoin ») : SURVEILLANCE 1 à 6.
       ...(() => { const sv = [...new Set((ent.surv || []).flatMap(k => texte(r.getCell(k).value).split(/\s*[\n;\/+]\s*/)).map(x => x.replace(/\s+/g, ' ').trim()).filter(x => x && x !== '-'))];
-        return sv.length ? { surveillants: sv } : {}; })() });
+        // Un NOMBRE dans ces colonnes (« 2 », « 1 surveillant supplémentaire ») n'est pas une personne : c'est un nombre de surveillants demandés.
+        const besoin = sv.map(x => /^(\d+)(\s+surveillants?\b.*)?$/i.exec(x)).filter(Boolean).reduce((t, m) => t + Number(m[1]), 0);
+        const noms = sv.filter(x => !/^\d+(\s+surveillants?\b.*)?$/i.test(x));
+        return { ...(noms.length ? { surveillants: noms } : {}), ...(besoin ? { surv_besoin: besoin } : {}) }; })() });
   });
   // LES PLACES EN EXAMEN : la feuille qui porte « 1 classe » / « 2 classes » (le local peut nommer plusieurs salles, une par ligne).
   const places = {};

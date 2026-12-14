@@ -4,7 +4,7 @@
  * Onglet de la simulation (Lucie et lien de la HELB). La règle : `lib/sessionJanvier.js`.
  */
 import { useMemo, useRef, useState } from 'react';
-import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite, surveillantsSession } from '../lib/sessionJanvier.js';
+import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite, surveillantsSession, nomsSurveillants, besoinSurveillants } from '../lib/sessionJanvier.js';
 import { saisir, demander, informer } from '../lib/dialogue.jsx';
 import { COUL } from './AttributionSalles.jsx';
 import { authHeaders } from '../lib/api.js';
@@ -210,11 +210,11 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
                 <div className="self-center font-semibold truncate" title={`${lc.nom} : ${lc.p1 ?? '?'} places en examen (un étudiant sur deux), ${lc.cap ?? '?'} places en cours`}>{lc.nom} <span className="font-normal text-slate-500">{lc.p1 ?? '?'} exam · {lc.cap ?? '?'} cours</span></div>
                 <div className="relative h-6 rounded-sm" style={{ background: 'rgb(var(--gris-100, 241 245 249))', backgroundImage: `repeating-linear-gradient(to right, transparent 0, transparent calc(100% / ${(H1 - H0) / 60} - 1px), rgb(226 232 240) calc(100% / ${(H1 - H0) / 60} - 1px), rgb(226 232 240) calc(100% / ${(H1 - H0) / 60}))` }}>
                   {occ.get(lc.nom).map(({ l, n }, k) => { const r = P.parLigne.get(l.ri); return (
-                    <div key={k} title={`${heure(l.h1)}–${heure(l.h2)} · ${l.section} ${l.annee} · ${l.intitule}${n != null ? ` · ${n} étudiants` : ''}${r?.manque ? ` — ${r.manque} de trop : ${l.nature === 'ecrit' ? `${lc.p1 ?? '?'} places en examen` : `${lc.cap ?? '?'} places en cours`}` : ''}${l.titulaire ? `\nTitulaire : ${l.titulaire}` : ''}${l.surveillants?.length ? `\nSurveillance : ${l.surveillants.join(', ')}` : ''}`}
+                    <div key={k} title={`${heure(l.h1)}–${heure(l.h2)} · ${l.section} ${l.annee} · ${l.intitule}${n != null ? ` · ${n} étudiants` : ''}${r?.manque ? ` — ${r.manque} de trop : ${l.nature === 'ecrit' ? `${lc.p1 ?? '?'} places en examen` : `${lc.cap ?? '?'} places en cours`}` : ''}${l.titulaire ? `\nTitulaire : ${l.titulaire}` : ''}${nomsSurveillants(l).length ? `\nSurveillance : ${nomsSurveillants(l).join(', ')}` : ''}`}
                       className="absolute top-px bottom-px rounded-sm px-1 overflow-hidden whitespace-nowrap text-ellipsis text-white font-semibold flex items-center"
                       style={{ left: `${((Math.max(H0, l.h1) - H0) / (H1 - H0)) * 100}%`, width: `${((Math.min(H1, l.h2) - Math.max(H0, l.h1)) / (H1 - H0)) * 100}%`,
                         background: TEINTE[l.nature], outline: r?.manque ? '2px solid var(--c-refuse)' : '1px solid #fff', opacity: r?.deux ? 0.8 : 1 }}>
-                      {l.section}{l.annee ? ` ${l.annee}` : ''}{l.gr && !/^tous$/i.test(l.gr) ? ` gr. ${l.gr}` : ''} {n != null ? `· ${n}` : ''}{l.surveillants?.length ? ` · ${l.surveillants.length} surv.` : ''}
+                      {l.section}{l.annee ? ` ${l.annee}` : ''}{l.gr && !/^tous$/i.test(l.gr) ? ` gr. ${l.gr}` : ''} {n != null ? `· ${n}` : ''}{nomsSurveillants(l).length ? ` · ${nomsSurveillants(l).length} surv.` : ''}
                     </div>); })}
                 </div>
               </div>))}
@@ -237,9 +237,10 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
                 <Td className="whitespace-nowrap">{l.section}</Td>
                 <Td className="whitespace-nowrap">{l.annee || '—'}{l.gr && !/^tous$/i.test(l.gr) ? <span className="text-slate-500"> · gr. {l.gr}</span> : null}</Td>
                 <Td>{l.intitule}
-                  {(l.titulaire || l.surveillants?.length) ? <span className="block text-mention text-slate-500">
-                    {l.titulaire ? <>Titulaire : {l.titulaire}</> : null}{l.titulaire && l.surveillants?.length ? ' · ' : ''}
-                    {l.surveillants?.length ? <>Surveillance : {l.surveillants.map((n, k) => <span key={n}>{k ? ', ' : ''}<span style={SV.has(`${l.ri}|${n}`) ? { color: 'var(--c-refuse)', fontWeight: 700 } : undefined}>{n}</span></span>)}</> : null}</span> : null}</Td>
+                  {(l.titulaire || nomsSurveillants(l).length || besoinSurveillants(l)) ? <span className="block text-mention text-slate-500">
+                    {l.titulaire ? <>Titulaire : {l.titulaire}</> : null}{l.titulaire && nomsSurveillants(l).length ? ' · ' : ''}
+                    {nomsSurveillants(l).length ? <>Surveillance : {nomsSurveillants(l).map((n, k) => <span key={n}>{k ? ', ' : ''}<span style={SV.has(`${l.ri}|${n}`) ? { color: 'var(--c-refuse)', fontWeight: 700 } : undefined}>{n}</span></span>)}</> : null}
+                    {besoinSurveillants(l) ? <span style={{ color: 'var(--c-attente)' }}>{(l.titulaire || nomsSurveillants(l).length) ? ' · ' : ''}{besoinSurveillants(l)} surveillant{besoinSurveillants(l) > 1 ? 's' : ''} demandé{besoinSurveillants(l) > 1 ? 's' : ''}</span> : null}</span> : null}</Td>
                 <Td className="whitespace-nowrap"><span className="inline-flex items-center gap-1.5"><i className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: TEINTE[l.nature] || '#94A3B8' }} />{NATURE[l.nature]}</span></Td>
                 <Td align="droite" className="whitespace-nowrap tabular-nums">{l.eff != null ? fmt(l.eff) : <span className="text-slate-500">inconnu</span>}{l.eff != null && l.source ? <span className="text-mention text-slate-500"> {l.source === 'iip' ? 'IIP' : 'HELB'}</span> : null}</Td>
                 <Td>{!r ? <span className="text-slate-500">—</span> : <>
@@ -285,7 +286,8 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
                       <Td align="droite" className="tabular-nums">{l.eff != null ? fmt(l.eff) : <span className="text-slate-500">—</span>}</Td>
                       <Td>{r?.locaux?.length ? r.locaux.map(([nom]) => nom).join(', ') : <span className="text-slate-500">—</span>}{r?.manque > 0 ? <b style={{ color: 'var(--c-refuse)' }}> · {r.manque} de trop</b> : null}</Td>
                       <Td>{l.titulaire || <span className="text-slate-500">—</span>}</Td>
-                      <Td>{l.surveillants?.length ? l.surveillants.map((n, k) => <span key={n}>{k ? ', ' : ''}<span style={SV.has(`${l.ri}|${n}`) ? { color: 'var(--c-refuse)', fontWeight: 700 } : undefined}>{n}</span></span>)
+                      <Td>{nomsSurveillants(l).length ? nomsSurveillants(l).map((n, k) => <span key={n}>{k ? ', ' : ''}<span style={SV.has(`${l.ri}|${n}`) ? { color: 'var(--c-refuse)', fontWeight: 700 } : undefined}>{n}</span></span>)
+                        : besoinSurveillants(l) ? <span style={{ color: 'var(--c-attente)' }}>{besoinSurveillants(l)} à désigner</span>
                         : l.nature === 'ecrit' ? <span style={{ color: 'var(--c-attente)' }}>à désigner</span> : <span className="text-slate-500">—</span>}</Td>
                     </Tr>); })])}
               </tbody>
@@ -296,7 +298,7 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
       {/* LES SURVEILLANTS DE LA SESSION (Charles, 14/12 : « toute la partie gestion dont on a besoin ») : qui surveille combien de fois, quand,
           et qui est pris à deux endroits à la même heure. Lus des colonnes SURVEILLANCE 1 à 6 du fichier. */}
       <div className="carte">
-        <EnteteCarte titre="Les surveillants" sous={surv.length ? `${surv.length} personnes (${enseignants} aussi titulaires d'une épreuve, ${surv.length - enseignants} surveillants seulement) · ${surv.reduce((t, x) => t + x.n, 0)} surveillances · ${L.filter(l => l.nature === 'ecrit' && !l.surveillants?.length).length} écrits sans surveillant` : 'Le fichier ne nomme aucun surveillant (colonnes SURVEILLANCE 1 à 6).'} />
+        <EnteteCarte titre="Les surveillants" sous={surv.length ? `${surv.length} personnes (${enseignants} aussi titulaires d'une épreuve, ${surv.length - enseignants} surveillants seulement) · ${surv.reduce((t, x) => t + x.n, 0)} surveillances · ${L.filter(l => l.nature === 'ecrit' && !nomsSurveillants(l).length).length} écrits sans surveillant${L.some(l => besoinSurveillants(l)) ? ` · ${L.reduce((t, l) => t + besoinSurveillants(l), 0)} surveillants demandés sans nom` : ''}` : 'Le fichier ne nomme aucun surveillant (colonnes SURVEILLANCE 1 à 6).'} />
         {surv.length > 0 && <Tableau className="!border-0 !rounded-none" dense>
           <TableauEntete><Th>Surveillant</Th><Th>Rôle</Th><Th align="droite">Surveillances</Th><Th>Quand</Th></TableauEntete>
           <tbody>
