@@ -1,17 +1,19 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * L'OUTIL « LOCAUX DU CAMPUS » — l'usage normal, en étapes (le logigramme validé le 13 décembre 2026) :
- *   1 La période (dans Lucie seulement) · 2 Les locaux · 3 Les cours (places et besoins pédagogiques) · 4 Contrôler · 5 Placer ·
- *   6 Retoucher (grille, agenda) · 7 Valider et sortir.
+ * LE MODULE « LOCAUX DU CAMPUS » — quatre parties dans le rail (Configuration, Horaire, Locaux, Statistiques), voir PARTIES plus bas.
+ * L'Horaire garde l'ordre du logigramme validé le 13 décembre 2026 : besoins des cours, contrôler, placer, retoucher, valider.
+ * Les effectifs tiennent compte des pertes au fil du quadrimestre (`lib/pertesLocaux.js`).
  * Deux portes, un seul outil : l'axe « Locaux du campus » de Lucie (`pages/LocauxCampus.jsx`, `simulationId`) et la page du lien
  * (`pages/SallesPubliques.jsx`, `jeton` + `code`). Tout changement passe par le registre de l'horaire (`HoraireCampus`).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { IconUpload, IconPlus, IconBuilding } from '@tabler/icons-react';
+import { IconUpload, IconPlus, IconBuilding, IconSettings, IconCalendarTime, IconChartBar, IconShare, IconLock, IconLockOpen, IconFileSpreadsheet,
+  IconCalendar, IconMapPin, IconTrendingDown, IconListDetails, IconAlertTriangle, IconArrowsExchange, IconPencil, IconList, IconMap, IconDoor, IconArmchair, IconArrowsDiff } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { demander, saisir } from '../lib/dialogue.jsx';
-import { TrainEtapes } from './graphiques.jsx';
-import { Fenetre, EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide } from './ui.jsx';
+import { Fenetre, EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide, RailLateral } from './ui.jsx';
+import { ICONE_AXE } from '../lib/iconesAxes.js';
+import { reglageComplet, effectifsAvecPertes, bilanPertes, placesPerdues, uesPourExceptions, BLOCS_ABANDON, TAUX_DEFAUT, MOIS_Q2, reste } from '../lib/pertesLocaux.js';
 import { IconChevronRight, IconChevronDown, IconLink } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
@@ -20,7 +22,7 @@ import SessionJanvier from './SessionJanvier.jsx';
 import { ImpactQ1 } from './AttributionSalles.jsx';
 import PlansCampus from './PlansCampus.jsx';
 import { locauxDesPlans, propositionDuPlan, poserCorrections, codeLocal } from '../lib/plansCampus.js';
-import { formationsParLigne, cleCours, effectifsParLigne, controler, proposer, NATURES } from '../lib/locauxCampus.js';
+import { formationsParLigne, cleCours, effectifsParLigne, controler, proposer, besoinDe, NATURES } from '../lib/locauxCampus.js';
 
 const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const periode = ws => { const s = [...new Set(ws)].sort((a, b) => a - b), o = []; for (let i = 0; i < s.length; i++) { let k = i; while (k + 1 < s.length && s[k + 1] === s[k] + 1) k++; o.push(k > i ? `${s[i]}-${s[k]}` : `${s[i]}`); i = k; } return o.join(', '); };
@@ -64,10 +66,35 @@ const intitule = m => [...new Set(String(m || '').split(/,\s*/).map(x => x.trim(
 const sectionDe = dip => String(dip || 'Sans formation').replace(/[\s-]*\b(bloc|b|ba|bac)\s*\d+\b.*$/i, '').replace(/\s+\d+$/, '').trim() || 'Sans formation';
 const enBase64 = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(new Error('Fichier illisible.')); r.readAsDataURL(f); });
 
+/**
+ * LES QUATRE PARTIES DU MODULE (proposition IIP/DIR/2026-27/008, 14 décembre 2026), rangées dans le rail comme les autres axes de Lucie :
+ *   1 Configuration — ce qu'on règle une fois par période (Lucie seulement) ;
+ *   2 Horaire — le parcours validé le 13 décembre : besoins, contrôler, placer, retoucher, valider ;
+ *   3 Locaux — le registre, les plans, ce qui est libre ;
+ *   4 Statistiques — l'occupation, les places perdues, les pertes d'effectifs, ce que la proposition aurait changé.
+ * Le rail numérote tout seul (1, 1.1…). Les actions de l'écran ouvert descendent dans le rail, sous les parties.
+ */
+const PARTIES = [
+  { cle: 'config', libelle: 'Configuration', icone: IconSettings, lucie: true, vues: [
+    ['periode', 'La période', IconCalendar], ['sections', 'Les sections', IconLink], ['rapprocher', 'Rapprocher les salles', IconMapPin], ['pertes', 'Effectifs et pertes', IconTrendingDown], ['acces', 'Les accès', IconShare]] },
+  { cle: 'horaire', libelle: 'Horaire', icone: IconCalendarTime, vues: [
+    ['cours', 'Les besoins des cours', IconListDetails], ['controler', 'Contrôler', IconAlertTriangle], ['placer', 'Placer', IconArrowsExchange], ['retoucher', 'Retoucher', IconPencil], ['valider', 'Valider', IconLock]] },
+  { cle: 'locaux', libelle: 'Locaux', icone: IconBuilding, vues: [
+    ['registre', 'Le registre', IconList], ['plans', 'Plans, élévation, 3D', IconMap], ['libre', 'Libre maintenant', IconDoor]] },
+  { cle: 'stats', libelle: 'Statistiques', icone: IconChartBar, vues: [
+    ['occupation', 'L’occupation', IconChartBar], ['perdues', 'Les places perdues', IconArmchair], ['bilan', 'Les pertes d’effectifs', IconTrendingDown], ['impact', 'Ce que la proposition aurait changé', IconArrowsDiff]] },
+];
+const PARTIE_DE = Object.fromEntries(PARTIES.flatMap(p => p.vues.map(([v]) => [v, p.cle])));
+/** Les vues qui lisent l'horaire d'Hyperplanning : sans export déposé, elles l'attendent. */
+const AVEC_HORAIRE = new Set(['controler', 'placer', 'retoucher', 'valider', 'occupation', 'perdues', 'bilan', 'impact']);
+/** Une ancienne étape (lien gardé, sessionStorage) retrouve sa vue. */
+const ANCIENNES = { locaux: 'libre', horaire: 'retoucher' };
+export const vueLocaux = v => (PARTIE_DE[v] ? v : ANCIENNES[v] || null);
+
 export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonnees, etapePeriode = null, etape, setEtape }) {
   const pub = !!jeton;
   const B = '/api/simulateur-salles';
-  const url = q => (pub ? `${B}/public/${encodeURIComponent(jeton || '')}/${q}` : q.startsWith('horaire') ? `${B}/${simulationId}/${q}` : `${B}/campus/${q}${q === 'locaux' ? `?sim=${simulationId}` : ''}`);
+  const url = q => (pub ? `${B}/public/${encodeURIComponent(jeton || '')}/${q}` : /^(horaire|pertes)/.test(q) ? `${B}/${simulationId}/${q}` : `${B}/campus/${q}${q === 'locaux' ? `?sim=${simulationId}` : ''}`);
   const appel = async (q, { method = 'GET', body } = {}) => {
     let auteur = ''; try { auteur = sessionStorage.getItem('salles.auteur') || ''; } catch { /* sans stockage */ }
     if (pub && method !== 'GET' && !auteur) {
@@ -88,21 +115,34 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const [ues, setUes] = useState({});
   const [rs, setRs] = useState({ rattachements: {}, sections: {}, types: [], lucie: [], annulables: 0 });
   const [erreur, setErreur] = useState(null);
-  const [presents, setPresents] = useState(0.8);
+  // LE RÉGLAGE DES PERTES, gardé par période dans Lucie (Configuration → Effectifs et pertes) ; le taux de présents en fait partie.
+  const [pertes, setPertes] = useState({ reglage: null });
+  const reglage = useMemo(() => reglageComplet(pertes.reglage), [pertes.reglage]);
+  const presents = reglage.presents;
   const [faceH, setFaceH] = useState('section');
   const [salleAgenda, setSalleAgenda] = useState(null);   // ouverte depuis un plan : l'agenda de cette salle
-  const versAgenda = salle => { setSalleAgenda(salle); setFaceH('agenda'); setEtape('horaire'); };
+  // Les actions du rail qui ouvrent quelque chose DANS une vue (ajouter un local, importer) : un compteur que la vue écoute.
+  const [demande, setDemande] = useState({ cle: null, n: 0 });
+  const demander2 = cle => setDemande(d => ({ cle, n: d.n + 1 }));
+  const vue = vueLocaux(etape) || (pub ? 'libre' : 'periode');
+  const aller = v => setEtape(v);
+  const versAgenda = salle => { setSalleAgenda(salle); setFaceH('agenda'); aller('retoucher'); };
   const chargerLocaux = () => appel('locaux').then(x => { poserCorrections(x?.plan_locaux); setLoc(x); });
   useEffect(() => {
     setH(null); setErreur(null);
     // PAS DE SIMULATION OBLIGATOIRE (Charles : « on n'est plus en mode simulation ») : les locaux, les plans, les sections et les besoins
-    // vivent sans elle ; seul ce qui lit l'horaire d'Hyperplanning (contrôler, placer, retoucher, valider) l'attend.
+    // vivent sans elle ; seul ce qui lit l'horaire d'Hyperplanning (contrôler, placer, retoucher, valider, statistiques) l'attend.
     const lus = [chargerLocaux(), appel('besoins').then(r => { setBes(new Map(r.besoins.map(b => [b.cle, b]))); setUes(r.ues || {}); setRs(r); })];
-    if (simulationId || jeton) lus.push(appel('horaire').then(setH));
+    if (simulationId || jeton) {
+      lus.push(appel('horaire').then(setH));
+      appel('pertes').then(setPertes).catch(() => setPertes({ reglage: null }));
+    }
     Promise.all(lus).catch(e => setErreur(e.message));
   }, [simulationId, jeton]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const effectifs = useMemo(() => effectifsParLigne(donnees), [donnees]);
+  // LES EFFECTIFS : les inscrits que compose la simulation, puis ce qu'il en reste à la date de chaque séance.
+  const inscrits = useMemo(() => effectifsParLigne(donnees), [donnees]);
+  const effectifs = useMemo(() => (h ? effectifsAvecPertes(inscrits, h, donnees, reglage) : inscrits), [inscrits, h, donnees, reglage]);
   const formations = useMemo(() => formationsParLigne(donnees), [donnees]);
   const defauts = useMemo(() => (h && loc ? controler(h, loc.locaux, bes, effectifs, presents) : []), [h, loc, bes, effectifs, presents]);
   const avecHoraire = !!(simulationId || jeton);
@@ -111,36 +151,82 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const incomplets = (loc?.locaux || []).filter(x => x.dans_horaire && x.places == null).length;
   const seancesEnDefaut = new Set(defauts.filter(d => d.problemes.some(p => p.code !== 'inconnu')).map(d => d.l.k)).size;
   const actifs = (h?.changements || []).filter(c => !c.retire_le).length;
+  const aRanger = useMemo(() => {
+    if (!h) return 0;
+    const vus = new Set();
+    for (const l of h.lignes) if (l.ri != null && !l.p) String(l.dip || '').split(',').map(x => x.trim()).filter(Boolean).forEach(x => vus.add(x));
+    return [...vus].filter(x => !rs.rattachements?.[x.toLowerCase().replace(/\s+/g, ' ')] && /[a-z]{3,}/i.test(x) && !/^(gr|groupe)\b/i.test(x)).length;
+  }, [h, rs.rattachements]);
+  const sallesARapprocher = (loc?.locaux || []).filter(x => x.dans_horaire && !x.rapproche_le && !x.hors_campus).length;
 
-  const ETAPES = [
-    ...(etapePeriode ? [{ cle: 'periode', libelle: 'La période' }] : []),
-    { cle: 'locaux', libelle: 'Les locaux', compte: incomplets || null, etatCompte: 'surveiller', detail: 'Places, type, équipements, PMR de chaque local du campus' },
-    { cle: 'cours', libelle: 'Les cours', compte: bes.size || null, detail: 'Places et besoins pédagogiques de chaque cours' },
-    { cle: 'controler', libelle: 'Contrôler', compte: seancesEnDefaut || null, etatCompte: 'corriger', detail: 'Ce qui ne va pas, séance par séance' },
-    { cle: 'placer', libelle: 'Placer', detail: 'La proposition : le strict nécessaire' },
-    { cle: 'horaire', libelle: 'Horaire et retouches', detail: 'L’horaire de chaque section, la grille du campus, l’agenda d’une salle' },
-    { cle: 'valider', libelle: 'Valider et sortir', compte: actifs || null, etatCompte: valide ? 'reussi' : 'neutre', detail: 'Le registre, la validation, le fichier pour Hyperplanning' },
-  ].map(e => ({ ...e, desactive: e.cle !== 'periode' && !loc }));
+  // LE RAIL : les parties visibles pour cette porte, leurs rubriques sous la partie ouverte, puis les actions de la vue.
+  const parties = PARTIES.filter(p => !(p.lucie && pub));
+  const partie = PARTIE_DE[vue] || parties[0].cle;
+  const compte = { periode: null, sections: aRanger, rapprocher: sallesARapprocher, registre: incomplets, controler: seancesEnDefaut, valider: actifs };
+  const libelle = (v, l) => (compte[v] ? `${l} · ${compte[v]}` : l);
+  const sections = [{ items: parties.map(p => ({
+    key: `p-${p.cle}`, label: p.libelle, icon: p.icone, actif: partie === p.cle,
+    onClick: () => aller(p.vues[0][0]),
+    sous: partie === p.cle ? p.vues.map(([v, l, ic]) => ({ key: `v-${v}`, label: libelle(v, l), icon: ic, actif: vue === v, onClick: () => aller(v) })) : undefined,
+  })) }];
+  const telecharger = async () => {
+    setErreur(null);
+    try {
+      const r = await fetch(pub ? `${B}/public/${encodeURIComponent(jeton || '')}/horaire.xlsx` : `${B}/${simulationId}/horaire.xlsx`,
+        { headers: pub ? (code ? { 'X-Code-Acces': code } : {}) : authHeaders() });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Le fichier n’est pas sorti.');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'Horaire_campus_changements.xlsx'; a.click();
+    } catch (e) { setErreur(e.message); }
+  };
+  const actions = [
+    ...(!pub && simulationId ? [{ key: 'acces', label: 'Donner un accès', icon: IconShare, onClick: () => aller('acces') }] : []),
+    ...(ecriture && partie === 'locaux' ? [
+      { key: 'ajouter-local', label: 'Ajouter un local', icon: IconPlus, onClick: () => { aller('registre'); demander2('ajouter-local'); } },
+      { key: 'importer-locaux', label: 'Importer des locaux', icon: IconUpload, onClick: () => { aller('registre'); demander2('importer-locaux'); } }] : []),
+    ...(ecriture && vue === 'cours' ? [{ key: 'importer-besoins', label: 'Importer des besoins', icon: IconUpload, onClick: () => demander2('importer-besoins') }] : []),
+    ...(h && partie === 'horaire' ? [
+      { key: 'valider-lot', label: valide ? 'Rouvrir l’horaire' : `Valider l’horaire${actifs ? ` (${actifs})` : ''}`, icon: valide ? IconLockOpen : IconLock, onClick: () => aller('valider') },
+      { key: 'fichier-hp', label: 'Fichier pour Hyperplanning', icon: IconFileSpreadsheet, couleur: 'var(--menu-accent)', onClick: telecharger }] : []),
+  ];
 
   const majHoraire = j => { if (j.horaire) setH(x => ({ ...j.horaire, ecriture: x?.ecriture ?? j.horaire.ecriture })); if (j.donnees) onDonnees?.(j.donnees); };
+  // Le titre de la vue reprend le numéro du rail (« 2.3 Placer ») ; une vue hors des parties de cette porte n'a pas de numéro.
+  const titreVue = PARTIES.flatMap(p => p.vues.map(([v, l], i) => [v, parties.includes(p) ? `${parties.indexOf(p) + 1}.${i + 1} ${l}` : l])).find(([v]) => v === vue)?.[1];
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto pb-1"><TrainEtapes etapes={ETAPES} choisie={etape} onChoisir={setEtape} /></div>
-      {erreur && etape !== 'periode' && <Encadre etat="corriger">{erreur}</Encadre>}
-      {etape === 'periode' && etapePeriode}
-      {etape !== 'periode' && !erreur && (avecHoraire ? !h : !loc) && <p className="text-sm text-slate-500">Chargement…</p>}
-      {!avecHoraire && loc && ['controler', 'placer', 'horaire', 'valider'].includes(etape) && <Encadre etat="neutre">
-        Cette étape lit l’horaire d’Hyperplanning (qui occupe quelle salle, quand). Il n’est pas encore déposé : déposez son export à l’étape « La période ». Les locaux, les plans, les sections et les besoins des cours se règlent sans lui.</Encadre>}
-      {loc && etape === 'locaux' && <EtapeLocaux versAgenda={h ? versAgenda : null} donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
-      {loc && etape === 'cours' && <EtapeCours h={h || { lignes: [] }} sansHoraire={!h} ues={ues} rs={rs} setRs={setRs} formations={formations} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
-      {h && loc && etape === 'controler' && <EtapeControler defauts={defauts} presents={presents} setPresents={setPresents} donnees={donnees} simulationId={simulationId} allerA={setEtape} />}
-      {h && loc && etape === 'placer' && <EtapePlacer h={h} loc={loc} bes={bes} effectifs={effectifs} presents={presents} defauts={defauts} ecriture={ecriture && !valide} valide={valide}
-        poser={async l => { setErreur(null); try { majHoraire(await appel('horaire/changements', { method: 'POST', body: { changements: l } })); setEtape('valider'); } catch (e) { setErreur(e.message); } }} />}
-      {h && etape === 'horaire' && <HoraireCampus key={`h${simulationId || jeton}-${salleAgenda || ''}`} salle={salleAgenda} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
+      <RailLateral icon={ICONE_AXE.locauxCampus} titre="Locaux du campus" sousTitre="IIP · HELB · ASBL" sections={sections}
+        actions={actions} impression={pub ? null : 'etudiants'} />
+      {titreVue && <div className="intertitre !m-0">{titreVue}</div>}
+      {erreur && vue !== 'periode' && <Encadre etat="corriger">{erreur}</Encadre>}
+      {vue === 'periode' && etapePeriode}
+      {vue !== 'periode' && !erreur && (avecHoraire ? !h : !loc) && <p className="text-sm text-slate-500">Chargement…</p>}
+      {!avecHoraire && loc && AVEC_HORAIRE.has(vue) && <Encadre etat="neutre">
+        Cette partie lit l’horaire d’Hyperplanning (qui occupe quelle salle, quand). Il n’est pas encore déposé : déposez son export dans « 1.1 La période ». Les locaux, les plans, les sections et les besoins des cours se règlent sans lui.</Encadre>}
+      {/* 1 CONFIGURATION */}
+      {loc && vue === 'sections' && <EtapeCours seulementEditeur h={h || { lignes: [] }} sansHoraire={!h} ues={ues} rs={rs} setRs={setRs} formations={formations} bes={bes} setBes={setBes} effectifs={inscrits} attendus={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
+      {loc && vue === 'rapprocher' && <RapprocherSalles loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
+      {vue === 'pertes' && <EtapePertes pertes={pertes} reglage={reglage} donnees={donnees} h={h} inscrits={inscrits} ecriture={!pub && ecriture}
+        enregistrer={async r => { setErreur(null); try { setPertes(await appel('pertes', { method: 'PUT', body: r })); return true; } catch (e) { setErreur(e.message); return false; } }} />}
+      {vue === 'acces' && !pub && <EtapeAcces simulationId={simulationId} />}
+      {/* 2 HORAIRE */}
+      {loc && vue === 'cours' && <EtapeCours h={h || { lignes: [] }} sansHoraire={!h} ues={ues} rs={rs} setRs={setRs} formations={formations} bes={bes} setBes={setBes} effectifs={inscrits} attendus={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types}
+        demandeImport={demande.cle === 'importer-besoins' ? demande.n : 0} versSections={() => aller('sections')} />}
+      {h && loc && vue === 'controler' && <EtapeControler defauts={defauts} presents={presents} donnees={donnees} simulationId={simulationId} allerA={aller} />}
+      {h && loc && vue === 'placer' && <EtapePlacer h={h} loc={loc} bes={bes} effectifs={effectifs} presents={presents} defauts={defauts} ecriture={ecriture && !valide} valide={valide}
+        poser={async l => { setErreur(null); try { majHoraire(await appel('horaire/changements', { method: 'POST', body: { changements: l } })); aller('valider'); } catch (e) { setErreur(e.message); } }} />}
+      {h && vue === 'retoucher' && <HoraireCampus key={`h${simulationId || jeton}-${salleAgenda || ''}`} salle={salleAgenda} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face={faceH} onFace={setFaceH} />}
-      {h && etape === 'valider' && <HoraireCampus key={`v${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
+      {h && vue === 'valider' && <HoraireCampus key={`v${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face="changements" />}
+      {/* 3 LOCAUX */}
+      {loc && ['registre', 'plans', 'libre'].includes(vue) && <EtapeLocaux vueRail={vue} versAgenda={h ? versAgenda : null} donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur}
+        demande={['ajouter-local', 'importer-locaux'].includes(demande.cle) ? demande : null} />}
+      {/* 4 STATISTIQUES */}
+      {h && vue === 'occupation' && <StatsSalles donnees={donnees} />}
+      {h && loc && vue === 'perdues' && <VuePlacesPerdues h={h} loc={loc} bes={bes} effectifs={effectifs} inscrits={inscrits} donnees={donnees} reglage={reglage} />}
+      {h && vue === 'bilan' && <VueBilanPertes h={h} donnees={donnees} inscrits={inscrits} reglage={reglage} versReglage={pub ? null : () => aller('pertes')} />}
+      {h && vue === 'impact' && <ImpactQ1 donnees={donnees} />}
     </div>
   );
 }
@@ -201,8 +287,11 @@ function placeDuLocal(x) {
   return { bat: bat || 'Autres', niv: niv || '—' };
 }
 
-function EtapeLocaux({ versAgenda, donnees, loc, ecriture, appel, recharger, setErreur }) {
-  const [face, setFace] = useState('plat');   // d'abord ce qui est libre ; la liste des locaux reste une face
+/* LA FACE QUE CHOISIT LE RAIL : 3.1 le registre (la liste en arbre), 3.2 les plans (plans, élévation, 3D), 3.3 ce qui est libre maintenant. */
+const FACE_DU_RAIL = { registre: 'liste', plans: 'plans', libre: 'plat' };
+function EtapeLocaux({ vueRail = 'libre', demande = null, versAgenda, donnees, loc, ecriture, appel, recharger, setErreur }) {
+  const [face, setFace] = useState(FACE_DU_RAIL[vueRail] || 'plat');
+  useEffect(() => { setFace(FACE_DU_RAIL[vueRail] || 'plat'); }, [vueRail]);
   const [filtre, setFiltre] = useState(() => (loc.locaux.some(x => x.dans_horaire) ? 'horaire' : 'tous'));
   const [q, setQ] = useState('');
   const fichier = useRef(null);
@@ -225,6 +314,12 @@ function EtapeLocaux({ versAgenda, donnees, loc, ecriture, appel, recharger, set
       .map(([b, m]) => [b, [...m.entries()].sort((x, y) => (x[0] === '—') - (y[0] === '—') || Number(x[0]) - Number(y[0]))
         .map(([n, l]) => [n, l.sort((u, v) => u.nom.localeCompare(v.nom, 'fr', { numeric: true }))])]);
   }, [liste]);
+  // LES ACTIONS DU RAIL (« Ajouter un local », « Importer des locaux ») arrivent ici par un compteur.
+  useEffect(() => {
+    if (!demande?.n || !ecriture) return;
+    if (demande.cle === 'ajouter-local') setNouveau(true);
+    if (demande.cle === 'importer-locaux') fichier.current?.click();
+  }, [demande?.n]);   // eslint-disable-line react-hooks/exhaustive-deps
   const importer = async f => {
     if (!f) return; setErreur(null);
     try {
@@ -238,26 +333,23 @@ function EtapeLocaux({ versAgenda, donnees, loc, ecriture, appel, recharger, set
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
-        {/* Voir (cinq façons de regarder les locaux) ; « Rapprocher les salles » est un travail, il est à part, à droite. */}
-        <div className="segments flex-none" role="group" aria-label="Voir les locaux">
-          {[['plat', 'Ce qui est libre'], ['plans', 'Plans'], ['elevation', 'Élévation'], ['3d', '3D'], ['liste', 'Liste']]
+        {/* 3.2 : trois façons de dessiner les locaux. Le registre et ce qui est libre sont leurs propres rubriques du rail ;
+            « Rapprocher les salles » est passé dans la Configuration (1.3). */}
+        {vueRail === 'plans' && <div className="segments flex-none" role="group" aria-label="Dessiner les locaux">
+          {[['plans', 'Plans'], ['elevation', 'Élévation'], ['3d', '3D']]
             .map(([v, t]) => <button key={v} type="button" aria-pressed={face === v} onClick={() => setFace(v)}>{t}</button>)}
-        </div>
+        </div>}
         {face === 'liste' && <>
         <div className="segments flex-none" role="group" aria-label="Quels locaux">
           {[['horaire', 'Dans l’horaire'], ['completer', 'Sans places'], ['tous', 'Tous']].map(([v, l]) => <button key={v} type="button" aria-pressed={filtre === v} onClick={() => setFiltre(v)}>{l}</button>)}
         </div>
         <input className="controle w-64" placeholder="Chercher un local, un équipement…" value={q} onChange={e => setQ(e.target.value)} aria-label="Chercher un local" /></>}
         <span className="flex-1" />
-        <button type="button" className={`controle flex-none ${face === 'rapprocher' ? 'bouton-fort' : 'bouton'}`} aria-pressed={face === 'rapprocher'} onClick={() => setFace(face === 'rapprocher' ? 'plat' : 'rapprocher')}
-          title="Relier chaque salle d’Hyperplanning à son local sur les plans">Rapprocher les salles</button>
-        {ecriture && face === 'liste' && <><input ref={fichier} type="file" accept=".xlsx,.csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} />
-          <button type="button" className="bouton controle flex-none" onClick={() => setNouveau(true)}><IconPlus size={15} /> Ajouter un local</button>
-          <button type="button" className="bouton controle flex-none" onClick={() => fichier.current?.click()}><IconUpload size={15} /> Importer des locaux</button></>}
+        {/* « Ajouter un local » et « Importer des locaux » sont au rail ; le champ de fichier reste ici, caché. */}
+        {ecriture && <input ref={fichier} type="file" accept=".xlsx,.csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} />}
         {nouveau && <FenetreLocal types={loc.types} existants={loc.locaux.map(x => x.nom)} onFermer={() => setNouveau(false)}
           poser={async c => { await appel('locaux', { method: 'PUT', body: c }); await recharger(); setFiltre('tous'); setQ(c.nom); setNouveau(false); }} />}
       </div>
-      {face === 'rapprocher' && <RapprocherSalles loc={loc} ecriture={ecriture} appel={appel} recharger={recharger} setErreur={setErreur} />}
       {['plat', 'plans', 'elevation', '3d'].includes(face) && <PlansCampus D={donnees} locaux={loc.locaux} onAgenda={versAgenda} vue={face} onVue={setFace}
         onRenommer={ecriture ? async (code, c) => { try { await appel('locaux/plan', { method: 'PUT', body: { code: codeLocal(code), ...c } }); await recharger(); return true; } catch (e) { setErreur(e.message); return false; } } : null} />}
       {face === 'liste' && <div className="carte">
@@ -540,7 +632,7 @@ function EditeurRattachements({ cours, ues, rs, setRs, appel, setErreur, onFerme
       {listeNoms}
       <EnteteCarte titre={<>Rattacher les formations de l’export à leur section <BulleAide titre="Comment faire">Cliquez plusieurs formations ou cochez plusieurs sections pour agir sur toutes d’un coup (une barre propose les actions ; un trait tiré de l’une vaut pour toutes). Tirez un trait à la souris : d’une formation vers sa section (ou l’inverse) ; d’une section vers une autre pour les fusionner ; d’une section vers le titre d’un type pour la classer. Double-clic sur un nom pour le renommer ; ⋯ pour renommer, fusionner, choisir l’établissement et le type. Cochez plusieurs sections pour les fusionner d’un coup. « Annuler » défait le dernier geste.</BulleAide></>}>
         <button type="button" className="bouton" disabled={!rs.annulables} title={rs.dernier ? `Annuler : ${rs.dernier}` : 'Rien à annuler'} onClick={() => geste({ quoi: 'annuler' })}>↶ Annuler{rs.annulables ? ` (${rs.annulables})` : ''}</button>
-        <button type="button" className="bouton" onClick={onFermer}>Fermer</button>
+        {onFermer && <button type="button" className="bouton" onClick={onFermer}>Fermer</button>}
       </EnteteCarte>
       {doublons.length > 0 && (
         <div className="mx-4 mt-3 rounded-carte border px-3 py-2" style={{ borderColor: 'var(--c-attente)' }}>
@@ -628,7 +720,9 @@ function EditeurRattachements({ cours, ues, rs, setRs, appel, setErreur, onFerme
     </div>);
 }
 
-function EtapeCours({ h, sansHoraire = false, ues, rs, setRs, formations, bes, setBes, effectifs, presents, ecriture, appel, setErreur, types }) {
+/* 2.1 LES BESOINS DES COURS, et 1.2 LES SECTIONS (`seulementEditeur`) : le même calcul des cours, deux usages. `effectifs` = les inscrits,
+   `attendus` = ce qu'il en reste à la date de la séance (pertes), qui fait la place proposée par défaut. */
+function EtapeCours({ h, sansHoraire = false, seulementEditeur = false, ues, rs, setRs, formations, bes, setBes, effectifs, attendus = null, presents, ecriture, appel, setErreur, types, demandeImport = 0, versSections = null }) {
   const [q, setQ] = useState('');
   const [filtre, setFiltre] = useState('tous');
   const fichier = useRef(null);
@@ -640,9 +734,10 @@ function EtapeCours({ h, sansHoraire = false, ues, rs, setRs, formations, bes, s
       const c = m.get(k) || m.set(k, { cle: k, mat: l.mat, dip: l.dip, form: formations.get(l.ri) || '', seances: 0, salles: new Set(), eff: null }).get(k);
       c.seances++; l.sal.forEach(s => c.salles.add(s));
       const e = effectifs.get(l.ri); if (e != null) c.eff = Math.max(c.eff || 0, e);
+      const a = (attendus || effectifs).get(l.ri); if (a != null) c.att = Math.max(c.att || 0, a);
     }
     return [...m.values()].sort((a, b) => (a.dip || '').localeCompare(b.dip || '', 'fr') || a.mat.localeCompare(b.mat, 'fr'));
-  }, [h, effectifs]);
+  }, [h, effectifs, attendus]);
   const t = q.trim().toLowerCase();
   const liste = cours.filter(c => (!t || `${c.mat} ${c.dip}`.toLowerCase().includes(t))
     && (filtre === 'tous' || (filtre === 'besoin' ? bes.has(c.cle) : c.eff == null && bes.get(c.cle)?.places == null)));
@@ -661,7 +756,6 @@ function EtapeCours({ h, sansHoraire = false, ues, rs, setRs, formations, bes, s
     return [...g.entries()].sort((a, b) => rang(a[0]) - rang(b[0]) || a[0].localeCompare(b[0], 'fr'))
       .map(([sec, m]) => [sec, [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fr', { numeric: true }))]);
   }, [liste, ues, rs]);
-  const [editeur, setEditeur] = useState(false);
   const cherche = !!t;   // une recherche ouvre tout ce qu'elle trouve
   const ouvert = k => cherche || ouverts.has(k);
   const poser = async c => {
@@ -678,6 +772,13 @@ function EtapeCours({ h, sansHoraire = false, ues, rs, setRs, formations, bes, s
       const r = await appel('besoins'); setBes(new Map(r.besoins.map(b => [b.cle, b])));
     } catch (e) { setErreur(e.message); }
   };
+  // « Importer des besoins » est au rail : la demande arrive par un compteur.
+  useEffect(() => { if (demandeImport && ecriture) fichier.current?.click(); }, [demandeImport]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (seulementEditeur) return (
+    <div className="space-y-3">
+      {sansHoraire && <Encadre etat="neutre">L’horaire d’Hyperplanning n’est pas encore déposé : les formations à rattacher viennent de son export. Les sections et leurs types se préparent déjà.</Encadre>}
+      <EditeurRattachements cours={cours} ues={ues} rs={rs} setRs={setRs} appel={appel} setErreur={setErreur} onFermer={null} />
+    </div>);
   return (
     <div className="space-y-3">
       {sansHoraire && <Encadre etat="neutre">L’horaire d’Hyperplanning n’est pas encore déposé : les cours de l’horaire apparaîtront avec lui. Les sections, leurs rattachements et l’import des besoins fonctionnent déjà.</Encadre>}
@@ -687,15 +788,13 @@ function EtapeCours({ h, sansHoraire = false, ues, rs, setRs, formations, bes, s
         </div>
         <input className="controle w-72" placeholder="Chercher un cours, une formation…" value={q} onChange={e => setQ(e.target.value)} aria-label="Chercher un cours" />
         <span className="flex-1" />
-        {ecriture && <><input ref={fichier} type="file" accept=".xlsx,.csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} />
-          <button type="button" className="bouton controle flex-none" aria-pressed={editeur} onClick={() => setEditeur(x => !x)}><IconLink size={15} /> Rattacher les formations</button>
-          <button type="button" className="bouton controle flex-none" onClick={() => fichier.current?.click()}><IconUpload size={15} /> Importer des besoins</button></>}
+        {ecriture && <input ref={fichier} type="file" accept=".xlsx,.csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} />}
+        {versSections && <button type="button" className="bouton controle flex-none" onClick={versSections} title="Rattacher les formations de l’export à leur section : Configuration, 1.2"><IconLink size={15} /> Les sections</button>}
       </div>
-      {editeur && <EditeurRattachements cours={cours} ues={ues} rs={rs} setRs={setRs} appel={appel} setErreur={setErreur} onFermer={() => setEditeur(false)} />}
       <div className="carte">
-        <EnteteCarte titre={<>{`Les cours de l’horaire (${liste.length})`} <BulleAide titre="Comment lire">{`Effectif calculé : inscrits de l’IIP (Lucie) et de la HELB (fichier). « Places » remplace le calcul (vide = ${Math.round(presents * 100)} % de l’effectif). Les besoins valent pour toutes les périodes ; chaque case s’enregistre en la quittant.`}</BulleAide></>} />
+        <EnteteCarte titre={<>{`Les cours de l’horaire (${liste.length})`} <BulleAide titre="Comment lire">{`Inscrits : ceux de l’IIP (Lucie, dispensés retirés) et de la HELB (fichier). « Places » remplace le calcul ; vide, Lucie propose les inscrits réduits des pertes à la date de la séance, puis ${Math.round(presents * 100)} % de présents (réglages : 1.4 Effectifs et pertes). Les besoins valent pour toutes les périodes ; chaque case s’enregistre en la quittant.`}</BulleAide></>} />
         <Tableau className="!border-0 !rounded-none" dense>
-          <TableauEntete><Th>Cours</Th><Th>Formation</Th><Th>Salle(s)</Th><Th align="droite">Effectif</Th><Th align="droite">Places</Th><Th>Type de local</Th><Th>Équipements</Th><Th>Même salle</Th><Th>Bât.</Th><Th>PMR</Th></TableauEntete>
+          <TableauEntete><Th>Cours</Th><Th>Formation</Th><Th>Salle(s)</Th><Th align="droite">Inscrits</Th><Th align="droite">Places</Th><Th>Type de local</Th><Th>Équipements</Th><Th>Même salle</Th><Th>Bât.</Th><Th>PMR</Th></TableauEntete>
           <tbody>
             {!liste.length && <TableauVide colonnes={10}>Aucun cours ici.</TableauVide>}
             {groupes.map(([sec, ues2]) => {
@@ -737,7 +836,7 @@ function LigneCours({ c, b, presents, types, ecriture, poser }) {
       <Td className="whitespace-nowrap text-slate-500">{c.dip}</Td>
       <Td className="text-slate-500 max-w-[160px] truncate" title={[...c.salles].join(', ')}>{[...c.salles].join(', ')}</Td>
       <Td align="droite" className="tabular-nums">{c.eff ?? '—'}</Td>
-      <Td align="droite"><input className="controle h-8 text-second text-right" style={{ width: 64 }} disabled={!ecriture} inputMode="numeric" placeholder={c.eff != null ? String(Math.round(c.eff * presents)) : ''}
+      <Td align="droite"><input className="controle h-8 text-second text-right" style={{ width: 64 }} disabled={!ecriture} inputMode="numeric" placeholder={(c.att ?? c.eff) != null ? String(Math.round((c.att ?? c.eff) * presents)) : ''} title={c.eff != null ? `${c.eff} inscrits → ${Math.round(c.att ?? c.eff)} attendus à la date de la séance (pertes) × ${Math.round(presents * 100)} % de présents` : undefined}
         value={f.places ?? ''} onChange={e => setF({ ...f, places: e.target.value })} onBlur={e => garder('places', e.target.value)} aria-label="places" /></Td>
       <Td><select className="controle h-8 text-second" disabled={!ecriture} value={f.type || ''} onChange={e => garder('type', e.target.value)} aria-label="type de local">
         <option value="">indifférent</option>{types.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Td>
@@ -749,7 +848,7 @@ function LigneCours({ c, b, presents, types, ecriture, poser }) {
 }
 
 /* ─── 4. Contrôler ─── */
-function EtapeControler({ defauts, presents, setPresents, donnees, simulationId, allerA }) {
+function EtapeControler({ defauts, presents, donnees, simulationId, allerA }) {
   const [vue, setVue] = useState('defauts');
   const [inconnus, setInconnus] = useState(false);
   const compte = code => new Set(defauts.filter(d => d.problemes.some(p => p.code === code)).map(d => d.l.k)).size;
@@ -759,17 +858,14 @@ function EtapeControler({ defauts, presents, setPresents, donnees, simulationId,
     <div className="space-y-3">
       <div className="flex items-center gap-3 flex-nowrap overflow-x-auto">
         <div className="segments flex-none" role="group" aria-label="Vue">
-          {[['defauts', 'Ce qui ne va pas'], ['creneau', 'Un créneau'], ['stats', 'Les statistiques'], ['impact', 'Ce que cela aurait changé'], ...(donnees?.examens ? [['janvier', 'La session de janvier']] : [])].map(([v, l]) =>
+          {[['defauts', 'Ce qui ne va pas'], ['creneau', 'Un créneau'], ...(donnees?.examens ? [['janvier', 'La session de janvier']] : [])].map(([v, l]) =>
             <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)}>{l}</button>)}
         </div>
         <span className="flex-1" />
-        {vue === 'defauts' && <label className="text-second flex items-center gap-2 flex-none">Présents comptés
-          <input type="range" min="50" max="100" step="5" value={Math.round(presents * 100)} onChange={e => setPresents(Number(e.target.value) / 100)} aria-label="Présents comptés" />
-          <b className="tabular-nums w-10">{Math.round(presents * 100)} %</b></label>}
+        {vue === 'defauts' && <button type="button" className="text-second text-slate-500 flex-none underline" onClick={() => allerA('pertes')}
+          title="Les inscrits baissent au fil du quadrimestre (pertes par bloc), puis seuls les présents comptent">Pertes et {Math.round(presents * 100)} % de présents comptés</button>}
       </div>
       {vue === 'creneau' && <SimulateurSalles donnees={donnees} />}
-      {vue === 'stats' && <StatsSalles donnees={donnees} />}
-      {vue === 'impact' && <ImpactQ1 donnees={donnees} />}
       {vue === 'janvier' && <SessionJanvier donnees={donnees} simulationId={simulationId} />}
       {vue === 'defauts' && <>
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
@@ -925,5 +1021,218 @@ function RapprocherSalles({ loc, ecriture, appel, recharger, setErreur }) {
         <p className="text-mention text-slate-500 mb-2">Elles paraissent libres. Si l’une d’elles est en réalité une salle d’Hyperplanning sous un autre nom, choisissez-la sur la ligne de cette salle, ci-dessus.</p>
         <div className="flex flex-wrap gap-1">{oublies.map(p => <span key={p.code} className="px-1.5 py-0.5 text-mention border border-slate-200 bg-white" title={`${p.batNom}, niveau ${p.niv}`}>{p.affiche} · {p.usage || '—'}{p.places ? ` · ${p.places} pl.` : ''}</span>)}</div>
       </div>}
+    </div>);
+}
+
+/* ─── 1.4 EFFECTIFS ET PERTES ───
+   Les inscrits baissent au fil du quadrimestre. Taux mensuel par bloc (les valeurs du simulateur des salles), exceptions par UE, puis le
+   taux de présents. La perte mesurée sur nos présences encodées est rappelée, et se reprend d'un clic. Gardé par période dans Lucie :
+   l'ASBL lit le même réglage. */
+const pc = (x, d = 1) => `${(Math.round(x * 100 * 10 ** d) / 10 ** d).toLocaleString('fr-BE')} %`;
+function EtapePertes({ pertes, reglage, donnees, h, inscrits, ecriture, enregistrer }) {
+  const [r, setR] = useState(reglage);
+  useEffect(() => setR(reglage), [reglage]);
+  const [ueChoisie, setUeChoisie] = useState('');
+  const [envoi, setEnvoi] = useState(false);
+  const sale = JSON.stringify(r) !== JSON.stringify(reglage);
+  const mesuree = donnees?.abandons?.perteParMois;
+  const ues = useMemo(() => uesPourExceptions(donnees), [donnees]);
+  const bilan = useMemo(() => (h ? bilanPertes(inscrits, h, donnees, r) : null), [inscrits, h, donnees, r]);
+  const poserBloc = (k, v) => setR(x => ({ ...x, bloc: { ...x.bloc, [k]: v } }));
+  const champTaux = (valeur, changer, label) => (
+    <span className="inline-flex items-center gap-1"><input className="controle h-8 w-20 text-right" inputMode="decimal" disabled={!ecriture} aria-label={label}
+      value={String(Math.round(valeur * 1000) / 10).replace('.', ',')} onChange={e => { const n = Number(e.target.value.replace(',', '.')); if (Number.isFinite(n) && n >= 0 && n <= 50) changer(n / 100); }} />
+      <span className="text-slate-500">% / mois</span></span>);
+  const garder = async () => { setEnvoi(true); try { await enregistrer(r); } finally { setEnvoi(false); } };
+  return (
+    <div className="space-y-4">
+      <Encadre etat="neutre" titre="Le calcul">Places attendues d’une séance = inscrits × (1 − perte mensuelle)<sup>mois écoulés</sup> × taux de présents. Le mois écoulé se compte depuis la
+        première semaine de cours de la période jusqu’à la première semaine de la séance. Les places posées à la main pour un cours (2.1) l’emportent toujours.</Encadre>
+      <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
+        <div className="carte">
+          <EnteteCarte titre={<>Perte mensuelle par bloc <BulleAide titre="D’où viennent ces taux">Les valeurs par défaut sont celles du simulateur des salles : 5 % par mois en BA1, 1 % en BA2 et BA3, 2 % en spécialisation, 3 % sans bloc connu. Le bloc se lit dans la formation de l’export (« bloc 1 », « Spé. », « Master »).</BulleAide></>} />
+          <div className="px-4 py-3 space-y-2 text-second">
+            {BLOCS_ABANDON.map(([k, l]) => (
+              <div key={k} className="flex items-center gap-3"><span className="w-56">{l}</span>{champTaux(r.bloc[k], v => poserBloc(k, v), `perte ${l}`)}
+                <span className="text-slate-500 tabular-nums">reste {pc(reste(r.bloc[k], 3), 0)} à 3 mois · {pc(reste(r.bloc[k], MOIS_Q2), 0)} au Q2</span></div>))}
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              {mesuree != null && <span className="text-slate-600">Mesurée sur nos présences : <b>{pc(mesuree)}</b> par mois</span>}
+              {mesuree == null && <span className="text-slate-500">Pas encore assez de présences encodées pour mesurer la perte (trois semaines d’au moins 50 cases).</span>}
+              {ecriture && mesuree != null && <button type="button" className="bouton" onClick={() => poserBloc('autre', Math.round(mesuree * 1000) / 1000)}>Reprendre la mesure pour « Sans bloc connu »</button>}
+              {ecriture && <button type="button" className="bouton" onClick={() => setR(x => ({ ...x, bloc: { ...TAUX_DEFAUT } }))}>Valeurs par défaut</button>}
+            </div>
+          </div>
+        </div>
+        <div className="carte">
+          <EnteteCarte titre={<>Présents et exceptions <BulleAide titre="Exceptions">Une UE qui perd plus ou moins que son bloc (une UE de stage, une UE à option) reçoit son propre taux. Un cours de la HELB sans numéro d’UE se désigne par son nom.</BulleAide></>} />
+          <div className="px-4 py-3 space-y-3 text-second">
+            <label className="flex items-center gap-3">Taux de présents
+              <input type="range" min="50" max="100" step="5" disabled={!ecriture} value={Math.round(r.presents * 100)} onChange={e => setR(x => ({ ...x, presents: Number(e.target.value) / 100 }))} aria-label="Taux de présents" />
+              <b className="tabular-nums w-12">{Math.round(r.presents * 100)} %</b></label>
+            <div className="space-y-1.5">
+              {Object.entries(r.ue).map(([k, v]) => (
+                <div key={k} className="flex items-center gap-2"><span className="flex-1 truncate" title={k}>{k}</span>{champTaux(v, n => setR(x => ({ ...x, ue: { ...x.ue, [k]: n } })), `perte ${k}`)}
+                  {ecriture && <button type="button" className="bouton h-8" onClick={() => setR(x => { const ue = { ...x.ue }; delete ue[k]; return { ...x, ue }; })}>Retirer</button>}</div>))}
+              {!Object.keys(r.ue).length && <p className="text-slate-500 m-0">Aucune exception : chaque cours suit son bloc.</p>}
+            </div>
+            {ecriture && ues.length > 0 && <div className="flex items-center gap-2">
+              <select className="controle h-8 flex-1 min-w-0" value={ueChoisie} onChange={e => setUeChoisie(e.target.value)} aria-label="UE à mettre en exception">
+                <option value="">— une UE ou un cours —</option>{ues.filter(u => r.ue[u.cle] == null).map(u => <option key={u.cle} value={u.cle}>{u.cle === u.nom ? u.nom : `${u.cle} — ${u.nom}`}</option>)}</select>
+              <button type="button" className="bouton h-8" disabled={!ueChoisie} onClick={() => { setR(x => ({ ...x, ue: { ...x.ue, [ueChoisie]: x.bloc.autre } })); setUeChoisie(''); }}>Ajouter</button></div>}
+          </div>
+        </div>
+      </div>
+      {bilan && <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+        <TuileEtat etat="neutre" valeur={Math.round(bilan.total.inscrits)} libelle="inscrits au départ" precision="une fois par ligne de l’horaire" />
+        <TuileEtat etat="disponible" valeur={Math.round(bilan.total.attendus * r.presents)} libelle="présents attendus à la date des séances" precision={`pertes puis ${Math.round(r.presents * 100)} % de présents`} />
+        <TuileEtat etat="surveiller" valeur={Math.round(bilan.total.q2 * r.presents)} libelle="présents attendus au milieu du Q2" precision={`${MOIS_Q2} mois de pertes`} />
+      </div>}
+      <div className="flex items-center gap-3">
+        {pertes?.maj_le && <span className="text-second text-slate-500">Réglage enregistré le {new Date(String(pertes.maj_le).replace(' ', 'T') + 'Z').toLocaleDateString('fr-BE')}{pertes.maj_par ? ` par ${pertes.maj_par}` : ''}.</span>}
+        {!pertes?.reglage && <span className="text-second text-slate-500">Valeurs par défaut : rien n’est encore enregistré pour cette période.</span>}
+        <span className="flex-1" />
+        {ecriture && sale && <button type="button" className="bouton" onClick={() => setR(reglage)}>Annuler</button>}
+        {ecriture && <button type="button" className="bouton bouton-fort" disabled={!sale || envoi} onClick={garder}>{envoi ? 'Enregistrement…' : 'Enregistrer le réglage'}</button>}
+        {!ecriture && <span className="text-second text-slate-500">Ce réglage se modifie dans Lucie (direction, secrétariat).</span>}
+      </div>
+    </div>);
+}
+
+/* ─── 1.5 LES ACCÈS ─── deux liens par période : la HELB lit (code facultatif), l'ASBL modifie l'horaire (code obligatoire). */
+function EtapeAcces({ simulationId }) {
+  const api = (u, o = {}) => fetch(`/api/simulateur-salles${u}`, { ...o, headers: { ...authHeaders(), ...(o.body ? { 'Content-Type': 'application/json' } : {}) } })
+    .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j; });
+  const [s, setS] = useState(null);
+  const [erreur, setErreur] = useState(null);
+  const [lien, setLien] = useState(null);
+  const charger = () => api('').then(l => setS((Array.isArray(l) ? l : []).find(x => x.id === simulationId) || null)).catch(e => setErreur(e.message));
+  useEffect(() => { charger(); }, [simulationId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!simulationId) return <Encadre etat="neutre">Un accès se donne sur une période : déposez d’abord l’export d’Hyperplanning (1.1).</Encadre>;
+  const creer = async droit => {
+    const ecr = droit === 'ecriture', actif = ecr ? s.lien_ecriture : s.lien;
+    if (actif && !(await demander(`Créer un nouveau lien ${ecr ? 'de l’ASBL' : 'de la HELB'} ? L’ancien cessera de fonctionner pour tous ceux qui l’ont reçu.`))) return;
+    const c = await saisir({ message: ecr ? 'Ce lien permet de MODIFIER l’horaire du campus. Code d’accès à demander en plus du lien (au moins 4 caractères, obligatoire).'
+      : 'Code d’accès à demander en plus du lien (au moins 4 caractères ; vide = pas de code).', indice: 'par exemple 01/09/1995' });
+    if (c === null || (ecr && !c.trim())) return;
+    api(`/${simulationId}/lien`, { method: 'POST', body: JSON.stringify({ code: c, droit }) }).then(r => { setLien({ url: r.url, code: r.code ? c : '', droit }); charger(); }).catch(e => setErreur(e.message));
+  };
+  const couper = async droit => {
+    if (!(await demander(`Couper le lien ${droit === 'ecriture' ? 'de l’ASBL' : 'de la HELB'} ? Personne ne pourra plus l’ouvrir.`))) return;
+    api(`/${simulationId}/lien?droit=${droit}`, { method: 'DELETE' }).then(() => { setLien(null); charger(); }).catch(e => setErreur(e.message));
+  };
+  const fr = d => (d ? new Date(String(d).replace(' ', 'T') + 'Z').toLocaleDateString('fr-BE') : '');
+  const Carte = ({ droit, titre, quoi, actif }) => (
+    <div className="carte">
+      <EnteteCarte titre={titre}>{actif ? <PastilleEtat etat="reussi">actif</PastilleEtat> : <PastilleEtat etat="neutre">aucun</PastilleEtat>}</EnteteCarte>
+      <div className="px-4 py-3 space-y-2 text-second">
+        <p className="m-0 text-slate-600">{quoi}</p>
+        {actif && <p className="m-0 text-slate-500">Actif depuis le {fr(actif.cree_le)}{actif.code ? ', protégé par un code' : ''} · ouvert {actif.acces || 0} fois{actif.dernier_acces ? `, la dernière le ${fr(actif.dernier_acces)}` : ''}.</p>}
+        <div className="flex gap-2">
+          <button type="button" className="bouton bouton-fort" onClick={() => creer(droit)}>{actif ? 'Nouveau lien' : 'Créer le lien'}</button>
+          {actif && <button type="button" className="bouton" onClick={() => couper(droit)}>Couper le lien</button>}
+        </div>
+      </div>
+    </div>);
+  return (
+    <div className="space-y-4">
+      {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
+      {!s && !erreur && <p className="text-sm text-slate-500">Chargement…</p>}
+      {s && <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+        <Carte droit="ecriture" titre="L’ASBL — modifier l’horaire" actif={s.lien_ecriture}
+          quoi="Horaire, Locaux et Statistiques, sans la Configuration. Chaque changement porte le nom donné à l’entrée ; le code est obligatoire." />
+        <Carte droit="lecture" titre="La HELB — lire" actif={s.lien}
+          quoi="Les plans, ce qui est libre, les statistiques et la proposition de salles, en lecture ; on peut commenter." />
+      </div>}
+      {lien && <Encadre etat="disponible" titre="Le lien à envoyer">
+        <div className="flex gap-2 items-center">
+          <input readOnly className="controle flex-1 min-w-0" value={lien.url} onFocus={e => e.target.select()} aria-label="Lien secret" />
+          <button type="button" className="bouton" onClick={() => navigator.clipboard?.writeText(lien.url).catch(() => {})}>Copier</button>
+          {typeof navigator !== 'undefined' && navigator.share && <button type="button" className="bouton" onClick={() => navigator.share({ title: 'Locaux du campus Erasme', url: lien.url }).catch(() => {})}>Partager</button>}
+        </div>
+        {lien.code && <p className="mt-1">Code d’accès : <b>{lien.code}</b> — à donner à part, de vive voix ou dans un autre message.</p>}
+        <p className="mt-1">Il ne s’affiche qu’une fois.</p>
+      </Encadre>}
+      <p className="text-second text-slate-500">Aucune donnée personnelle d’étudiant ne passe par ces liens : seulement des effectifs par cours.</p>
+    </div>);
+}
+
+/* ─── 4.2 LES PLACES PERDUES ─── ce qu'une salle offre au-delà des présents attendus, semaine par semaine ; et ce qui manque quand elle est
+   trop petite. Au Q1 (pertes à la date de chaque séance) et au milieu du Q2 (cinq mois de pertes). */
+function VuePlacesPerdues({ h, loc, bes, effectifs, inscrits, donnees, reglage }) {
+  const [quand, setQuand] = useState('q1');
+  const eff = useMemo(() => (quand === 'q2' ? effectifsAvecPertes(inscrits, h, donnees, reglage, { mois: MOIS_Q2 }) : effectifs), [quand, inscrits, h, donnees, reglage, effectifs]);
+  const P = useMemo(() => placesPerdues(h, loc.locaux, bes, eff, reglage.presents, besoinDe), [h, loc, bes, eff, reglage]);
+  const [tous, setTous] = useState(false);
+  const liste = P.liste.filter(x => tous || x.remplissage == null || x.remplissage < 0.5 || x.manquants);
+  const n = v => Math.round(v).toLocaleString('fr-BE');
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        <div className="segments" role="group" aria-label="Quand">{[['q1', 'Le Q1 (pertes à la date)'], ['q2', `Le milieu du Q2 (${MOIS_Q2} mois)`]].map(([v, l]) =>
+          <button key={v} type="button" aria-pressed={quand === v} onClick={() => setQuand(v)}>{l}</button>)}</div>
+        <span className="text-second text-slate-500">Les places sont comptées une fois par semaine de cours de chaque séance.</span>
+      </div>
+      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+        <TuileEtat etat={P.remplissage != null && P.remplissage < 0.5 ? 'surveiller' : 'reussi'} valeur={P.remplissage == null ? '—' : pc(P.remplissage, 0)} libelle="remplissage moyen" precision="places occupées / places offertes" />
+        <TuileEtat etat="surveiller" valeur={n(P.vides)} libelle="places vides" precision="au-delà des présents attendus" />
+        <TuileEtat etat={P.manquants ? 'corriger' : 'reussi'} valeur={n(P.manquants)} libelle="places manquantes" precision="des présents sans place" />
+      </div>
+      <div className="carte">
+        <EnteteCarte titre={<>Par local <BulleAide titre="Comment lire">Du plus gaspillé au moins gaspillé. Par défaut, seuls les locaux remplis à moins de la moitié, ou trop petits, paraissent.</BulleAide></>}>
+          <label className="text-second flex items-center gap-1.5"><input type="checkbox" checked={tous} onChange={e => setTous(e.target.checked)} /> Tous les locaux</label>
+        </EnteteCarte>
+        <Tableau className="!border-0 !rounded-none" dense>
+          <TableauEntete><Th>Local</Th><Th align="droite">Places</Th><Th align="droite">Séances × semaines</Th><Th align="droite">Remplissage</Th><Th align="droite">Vides en moyenne</Th><Th align="droite">Places vides</Th><Th align="droite">Manquantes</Th></TableauEntete>
+          <tbody>
+            {!liste.length && <TableauVide colonnes={7}>Rien à signaler.</TableauVide>}
+            {liste.slice(0, 200).map(x => (
+              <Tr key={x.nom}>
+                <Td className="whitespace-nowrap">{x.nom}</Td><Td align="droite" className="tabular-nums">{x.places}</Td><Td align="droite" className="tabular-nums">{x.seances}</Td>
+                <Td align="droite" className="tabular-nums">{x.remplissage == null ? '—' : pc(x.remplissage, 0)}</Td>
+                <Td align="droite" className="tabular-nums">{n(x.videsMoy)}</Td><Td align="droite" className="tabular-nums">{n(x.vides)}</Td>
+                <Td align="droite" className="tabular-nums">{x.manquants ? <b style={{ color: 'var(--c-refuse)' }}>{n(x.manquants)}</b> : '—'}</Td>
+              </Tr>))}
+          </tbody>
+        </Tableau>
+      </div>
+    </div>);
+}
+
+/* ─── 4.3 LES PERTES D'EFFECTIFS ─── la courbe mesurée sur nos présences, puis ce que le réglage fait des inscrits, bloc par bloc. */
+function VueBilanPertes({ h, donnees, inscrits, reglage, versReglage }) {
+  const B = useMemo(() => bilanPertes(inscrits, h, donnees, reglage), [inscrits, h, donnees, reglage]);
+  const ab = donnees?.abandons;
+  const pts = ab?.points || [];
+  const n = v => Math.round(v).toLocaleString('fr-BE');
+  const W = 560, H = 140, max = Math.max(1, ...pts.map(p => p.k));
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+        <TuileEtat etat="neutre" valeur={ab?.perteParMois == null ? '—' : pc(ab.perteParMois)} libelle="perte mesurée par mois" precision="présences de l’IIP, remplissages d’office écartés" />
+        <TuileEtat etat="disponible" valeur={n(B.total.inscrits - B.total.attendus)} libelle="inscrits perdus à la date des séances" precision={B.total.inscrits ? `${pc(1 - B.total.attendus / B.total.inscrits, 0)} des inscrits` : ''} />
+        <TuileEtat etat="surveiller" valeur={n(B.total.inscrits - B.total.q2)} libelle="perdus au milieu du Q2" precision={B.total.inscrits ? `${pc(1 - B.total.q2 / B.total.inscrits, 0)} des inscrits` : ''} />
+      </div>
+      {pts.length >= 3 && <div className="carte">
+        <EnteteCarte titre={<>Le taux de présence, semaine par semaine <BulleAide titre="Comment lire">Les présences encodées une à une à l’IIP. La pente de la droite, rapportée au départ, donne la perte par mois. Un repère : la HELB n’encode pas ses présences dans Lucie.</BulleAide></>} />
+        <svg viewBox={`0 0 ${W} ${H + 24}`} className="w-full max-w-3xl px-4 py-3" role="img" aria-label="Taux de présence par semaine">
+          {pts.map(p => { const x = 20 + (p.k / max) * (W - 40), y = 10 + (1 - p.taux) * H * 2; return (
+            <g key={p.k}><circle cx={x} cy={Math.min(H + 10, y)} r="4" style={{ fill: 'var(--c-principal)' }} />
+              <text x={x} y={H + 22} textAnchor="middle" fontSize="10" style={{ fill: 'rgb(var(--gris-500, 100 116 139))' }}>S{p.k + 1}</text></g>); })}
+          {ab?.depart != null && ab?.perteParMois != null && (() => { const y0 = 10 + (1 - ab.depart) * H * 2, k1 = max, tf = ab.depart * Math.pow(1 - ab.perteParMois, (k1 * 7) / 30.4), y1 = 10 + (1 - tf) * H * 2;
+            return <line x1="20" y1={Math.min(H + 10, y0)} x2={W - 20} y2={Math.min(H + 10, y1)} strokeDasharray="5 4" strokeWidth="1.5" style={{ stroke: 'var(--c-attente)' }} />; })()}
+        </svg>
+      </div>}
+      <div className="carte">
+        <EnteteCarte titre="Par bloc">{versReglage && <button type="button" className="bouton" onClick={versReglage}>Régler les pertes (1.4)</button>}</EnteteCarte>
+        <Tableau className="!border-0 !rounded-none" dense>
+          <TableauEntete><Th>Bloc</Th><Th align="droite">Perte / mois</Th><Th align="droite">Lignes</Th><Th align="droite">Inscrits</Th><Th align="droite">À la date des séances</Th><Th align="droite">Milieu du Q2</Th><Th align="droite">Présents au Q2</Th></TableauEntete>
+          <tbody>
+            {B.parBloc.map(b => (
+              <Tr key={b.cle}><Td>{b.libelle}</Td><Td align="droite" className="tabular-nums">{pc(b.taux)}</Td><Td align="droite" className="tabular-nums">{b.lignes}</Td>
+                <Td align="droite" className="tabular-nums">{n(b.inscrits)}</Td><Td align="droite" className="tabular-nums">{n(b.attendus)}</Td><Td align="droite" className="tabular-nums">{n(b.q2)}</Td>
+                <Td align="droite" className="tabular-nums">{n(b.q2 * B.presents)}</Td></Tr>))}
+          </tbody>
+        </Tableau>
+      </div>
     </div>);
 }

@@ -646,7 +646,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
               dirait « Imprimer » serait un libellé qui ment. */}
           {/* UN SEUL AVION : un écran qui a ses propres Éditions (une entrée
               `editions`, Mes cours) les met à la place du centre général, au même endroit. */}
-          {[...((sections || []).some(sec => (sec.items || []).some(i => i.key === 'editions' || (i.sous || []).some(x => x.key === 'editions'))) ? [] : [{ key: '__impression', label: 'Imprimer ou envoyer', icon: IconSend,
+          {[...(impression === null || (sections || []).some(sec => (sec.items || []).some(i => i.key === 'editions' || (i.sous || []).some(x => x.key === 'editions'))) ? [] : [{ key: '__impression', label: 'Imprimer ou envoyer', icon: IconSend,
               couleur: 'var(--menu-accent)', onClick: () => setCentre(true) }]),
             ...actions.filter(a2 => !a2.destructif),
             /* LA PORTE DES IDÉES, SUR TOUS LES ÉCRANS ET AU MÊME ENDROIT.
@@ -989,7 +989,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
       {/* SUR TÉLÉPHONE, le rail se lit en pastilles sous la barre du haut ; ses outils passent derrière « ⋯ ». */}
       {telephone && placeTel && createPortal(
         <RailTelephone sections={sections} actions={[
-          ...((sections || []).some(sec => (sec.items || []).some(i => i.key === 'editions' || (i.sous || []).some(x => x.key === 'editions'))) ? []
+          ...(impression === null || (sections || []).some(sec => (sec.items || []).some(i => i.key === 'editions' || (i.sous || []).some(x => x.key === 'editions'))) ? []
             : [{ key: '__impression', label: 'Imprimer ou envoyer', icon: IconSend, onClick: () => setCentre(true) }]),
           ...(volet ? [{ key: '__volet', label: volet.titre || 'Réglages', icon: IconAdjustmentsHorizontal, onClick: () => replierVolet(false) }] : []),
           ...actions.filter(a2 => !a2.destructif), ...actions.filter(a2 => a2.destructif)]}
