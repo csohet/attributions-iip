@@ -14,7 +14,7 @@ import { demander, saisir } from '../lib/dialogue.jsx';
 import { Fenetre, EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide, RailLateral } from './ui.jsx';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { reglageComplet, effectifsAvecPertes, bilanPertes, placesPerdues, uesPourExceptions, BLOCS_ABANDON, TAUX_DEFAUT, MOIS_Q2, reste } from '../lib/pertesLocaux.js';
-import { IconChevronRight, IconChevronDown, IconLink, IconSchool, IconCalendarWeek } from '@tabler/icons-react';
+import { IconChevronRight, IconChevronDown, IconChevronUp, IconChevronLeft, IconLink, IconSchool, IconCalendarWeek } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 import StatsSalles from './StatsSalles.jsx';
@@ -278,6 +278,10 @@ function FenetreLocal({ types, existants, poser, onFermer }) {
 
 const ORDRE_BAT = ['P', 'R', 'Tc', 'HUB'];
 const NOM_BAT = { P: 'Bâtiment P', R: 'Bâtiment R', Tc: 'Wybran (Tc)', HUB: 'HUB' };
+const BATIMENTS_CAMPUS = ['P', 'Nile', 'N', 'R', 'Tc'];
+/** Le bâtiment voisin dans l'ordre du terrain (P, Nile, N, R, Tc) ; un local « à ranger » part de P. */
+const batVoisin = (b, d) => { const i = BATIMENTS_CAMPUS.indexOf(b); if (i < 0) return d > 0 ? BATIMENTS_CAMPUS[0] : BATIMENTS_CAMPUS[BATIMENTS_CAMPUS.length - 1];
+  return BATIMENTS_CAMPUS[(i + d + BATIMENTS_CAMPUS.length) % BATIMENTS_CAMPUS.length]; };
 const COUL_NIV = ['#6B7A90', '#E8A20C', '#05B7E6', '#19537E', '#3E7D5E', '#B45309', '#9D4A38', '#6B46C1', '#0E7490', '#7A5C2E'];
 const couleurNiveau = n => (n === '—' ? '#9AA5B5' : COUL_NIV[Number(n) % COUL_NIV.length]);
 /** Le bâtiment et le niveau d'un local : la fiche d'abord (bâtiment, étage), sinon son nom (« P2 210 », « P2.210 », « Tc. 103 », le Nile au P2,
@@ -360,7 +364,7 @@ function EtapeLocaux({ vueRail = 'libre', demande = null, versAgenda, donnees, l
       {face === 'liste' && <div className="carte">
         <EnteteCarte titre={<>{`Les locaux (${liste.length})`} <BulleAide titre="Comment lire">Une ligne par local, au nom qu’Hyperplanning lui donne, avec ce que Lucie sait déjà (Organisation → Locaux : places, type, équipements). Une case vide ici est vide dans Lucie aussi : la remplir une fois suffit. Un local sans places ne reçoit personne dans la proposition. Chaque case s’enregistre en la quittant.</BulleAide></>} />
         <Tableau className="!border-0 !rounded-none" dense>
-          <TableauEntete><Th>Local</Th><Th>Bât.</Th><Th>Étage</Th><Th align="droite">Places</Th><Th>Type</Th><Th>Équipements</Th><Th>PMR</Th><Th>Actif</Th></TableauEntete>
+          <TableauEntete><Th>Local</Th><Th>Bâtiment</Th><Th>Niveau</Th><Th align="droite">Places</Th><Th>Type</Th><Th>Équipements</Th><Th>PMR</Th><Th>Actif</Th></TableauEntete>
           <tbody>
             {!liste.length && <TableauVide colonnes={8}>Aucun local ici.</TableauVide>}
             {arbre.map(([bat, niveaux]) => {
@@ -386,7 +390,7 @@ function EtapeLocaux({ vueRail = 'libre', demande = null, versAgenda, donnees, l
                           <span className="text-slate-500">· {l.length} {l.length > 1 ? 'locaux' : 'local'} · {l.reduce((u, x) => u + (Number(x.places) || 0), 0)} places{l.some(x => x.places == null && x.dans_horaire) ? ` · ${l.filter(x => x.places == null && x.dans_horaire).length} sans places` : ''}</span>
                           {ferme(k) ? <IconChevronRight size={14} className="text-slate-400" /> : <IconChevronDown size={14} className="text-slate-400" />}</span></td>
                     </tr>,
-                    ...(ferme(k) ? [] : l.map((x, i) => <LigneLocal key={x.nom} x={x} arbre dernier={i === l.length - 1} types={loc.types} ecriture={ecriture}
+                    ...(ferme(k) ? [] : l.map((x, i) => <LigneLocal key={x.nom} x={x} arbre niv={niv} bat={bat} dernier={i === l.length - 1} types={loc.types} ecriture={ecriture}
                       poser={async c => { try { await appel('locaux', { method: 'PUT', body: c }); await recharger(); } catch (e) { setErreur(e.message); } }} />)),
                   ];
                 })),
@@ -399,12 +403,15 @@ function EtapeLocaux({ vueRail = 'libre', demande = null, versAgenda, donnees, l
     </div>
   );
 }
-function LigneLocal({ x, types, ecriture, poser, arbre = false, dernier = false }) {
+function LigneLocal({ x, types, ecriture, poser, arbre = false, dernier = false, niv = null, bat = null }) {
   const [f, setF] = useState(x);
   useEffect(() => setF(x), [x]);
   const garder = (k, v) => { const n = { ...f, [k]: v }; setF(n); if (String(x[k] ?? '') !== String(v ?? '')) poser(n); };
   const champ = (k, w, attrs = {}) => <input className="controle h-8 text-second" style={{ width: w }} disabled={!ecriture} value={f[k] ?? ''} onChange={e => setF({ ...f, [k]: e.target.value })} onBlur={e => garder(k, e.target.value)} aria-label={k} {...attrs} />;
   const manque = f.places == null || f.places === '';
+  // Le niveau et le bâtiment lus, à défaut de valeur posée : ceux du groupe où l'arbre range le local.
+  const etage = f.etage !== '' && f.etage != null ? String(f.etage) : niv && niv !== '—' ? String(niv) : '';
+  const batiment = f.batiment || (bat && bat !== 'Autres' ? bat : '');
   return (
     <Tr>
       <Td className="whitespace-nowrap font-semibold relative" style={arbre ? { paddingLeft: 88 } : undefined}>
@@ -413,8 +420,20 @@ function LigneLocal({ x, types, ecriture, poser, arbre = false, dernier = false 
           <span aria-hidden className="absolute" style={{ left: 66, top: 0, height: '50%', width: 16, borderLeft: '2px solid rgb(var(--gris-200))', borderBottom: '2px solid rgb(var(--gris-200))', borderBottomLeftRadius: 6 }} />
           {!dernier && <span aria-hidden className="absolute" style={{ left: 66, top: '50%', bottom: 0, borderLeft: '2px solid rgb(var(--gris-200))' }} />}</>}
         {x.nom}{!x.fiche && <span className="ml-1 text-mention text-slate-400" title={x.lucie ? `Repris de la fiche « ${x.lucie} » de Lucie` : 'Ni fiche ici ni dans Organisation → Locaux'}>{x.lucie ? '(Lucie)' : '(inconnu de Lucie)'}</span>}</Td>
-      <Td>{champ('batiment', 56)}</Td>
-      <Td>{champ('etage', 56)}</Td>
+      {/* BOUGER UN LOCAL (Charles, 14/12 : « d'un niveau à l'autre ou d'un bâtiment à l'autre, avec des flèches ») : le bâtiment au menu,
+          le niveau aux flèches. Le local change de groupe dans l'arbre dès que c'est enregistré. */}
+      <Td><span className="inline-flex items-center gap-1">
+        <button type="button" className="inline-grid place-items-center w-7 h-7 border border-slate-300 bg-white rounded-champ text-slate-600 hover:border-slate-500 disabled:opacity-40" disabled={!ecriture} aria-label="Bâtiment précédent" title="Bâtiment précédent"
+          onClick={() => garder('batiment', batVoisin(batiment, -1))}><IconChevronLeft size={15} /></button>
+        <span className="min-w-[2.5rem] text-center font-bold">{batiment || '?'}</span>
+        <button type="button" className="inline-grid place-items-center w-7 h-7 border border-slate-300 bg-white rounded-champ text-slate-600 hover:border-slate-500 disabled:opacity-40" disabled={!ecriture} aria-label="Bâtiment suivant" title="Bâtiment suivant"
+          onClick={() => garder('batiment', batVoisin(batiment, 1))}><IconChevronRight size={15} /></button></span></Td>
+      <Td><span className="inline-flex items-center gap-1">
+        <button type="button" className="inline-grid place-items-center w-7 h-7 border border-slate-300 bg-white rounded-champ text-slate-600 hover:border-slate-500 disabled:opacity-40" disabled={!ecriture} aria-label="Descendre d'un niveau" title="Descendre d'un niveau"
+          onClick={() => garder('etage', String(Math.max(0, (etage !== '' ? +etage : 1) - 1)))}><IconChevronDown size={15} /></button>
+        <span className="w-7 text-center font-bold tabular-nums">{etage === '' ? '?' : etage}</span>
+        <button type="button" className="inline-grid place-items-center w-7 h-7 border border-slate-300 bg-white rounded-champ text-slate-600 hover:border-slate-500 disabled:opacity-40" disabled={!ecriture} aria-label="Monter d'un niveau" title="Monter d'un niveau"
+          onClick={() => garder('etage', String((etage !== '' ? +etage : -1) + 1))}><IconChevronUp size={15} /></button></span></Td>
       <Td align="droite"><input className="controle h-8 text-second text-right" style={{ width: 72, borderColor: manque && x.dans_horaire ? 'var(--c-attente)' : undefined }} disabled={!ecriture} inputMode="numeric"
         value={f.places ?? ''} onChange={e => setF({ ...f, places: e.target.value })} onBlur={e => garder('places', e.target.value)} aria-label="places" /></Td>
       <Td><select className="controle h-8 text-second" disabled={!ecriture} value={f.type || ''} onChange={e => garder('type', e.target.value)} aria-label="type">

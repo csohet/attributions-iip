@@ -133,7 +133,9 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
       <div className="grid gap-3 grid-cols-1 sm:grid-cols-3">
         <TuileEtat etat="fort" valeur={fmt(tout.ecrits)} libelle="écrits" precision={`${fmt(tout.etudiants)} étudiants à asseoir`} />
         <TuileEtat etat={tout.sansPlace ? 'corriger' : 'reussi'} valeur={fmt(tout.sansPlace)} libelle="activités sans assez de place" />
-        <TuileEtat etat={tout.hors ? 'surveiller' : 'reussi'} valeur={fmt(tout.hors)} libelle="cours ou oraux à loger hors de la liste" />
+        {tout.fichier
+          ? <TuileEtat etat={tout.conflits ? 'corriger' : 'reussi'} valeur={fmt(tout.conflits)} libelle="locaux pris deux fois à la même heure" precision={`${fmt(tout.fichier)} activités gardent les locaux du fichier`} />
+          : <TuileEtat etat={tout.hors ? 'surveiller' : 'reussi'} valeur={fmt(tout.hors)} libelle="cours ou oraux à loger hors de la liste" />}
       </div>
       <RangeeChiffres>
         <ChiffreEtat etat="neutre" valeur={fmt(tout.cours)} libelle="cours et TP" />
@@ -197,7 +199,8 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
                   {r.locaux.map(([nom, n]) => `${nom}${n != null && r.locaux.length > 1 ? ` (${n})` : ''}`).join(', ') || (r.hors ? <span className="text-slate-500">à loger hors de la liste</span> : <b style={{ color: 'var(--c-refuse)' }}>aucun local libre</b>)}
                   {r.deux ? <span className="text-slate-500"> · à deux classes</span> : null}
                   {r.manque > 0 && r.locaux.length ? <b style={{ color: 'var(--c-refuse)' }}> · {r.manque} sans place</b> : null}
-                  {r.retouche ? <span className="text-mention font-semibold"> · fixé par {r.retouche.par}</span> : null}
+                  {r.conflit ? <b style={{ color: 'var(--c-refuse)' }}> · local déjà pris à cette heure</b> : null}
+                  {r.retouche ? <span className="text-mention font-semibold"> · fixé par {r.retouche.par}</span> : r.fichier ? <span className="text-mention text-slate-500"> · du fichier</span> : null}
                   {ouverte === l.ri && <Retouche l={l} r={r} P={P} L={L} onFixer={loc => fixer(l, loc)} onRendre={() => fixer(l, [])} onFermer={() => setOuverte(null)} />}
                 </>}</Td>
                 {peutRetoucher ? <Td>{r && ouverte !== l.ri ? <button type="button" onClick={() => setOuverte(l.ri)} className="bouton controle">Changer</button> : null}</Td> : null}
