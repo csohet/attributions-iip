@@ -139,13 +139,13 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
 
   /** Le choix du bâtiment et de l'étage : en ligne dans la barre, ou en colonne à gauche de la 3D (les étages empilés, le plus haut en haut). */
   const choixBatNiv = colonne => <>
-    <div className={colonne ? 'grid grid-cols-2 gap-1.5' : 'flex gap-1.5'} role="group" aria-label="Bâtiment">
+    <div className={colonne ? 'grid grid-cols-2 gap-1' : 'flex gap-1.5'} role="group" aria-label="Bâtiment">
       {ORDRE_BATIMENTS.filter(k => PLANS[k]).map(k => <button key={k} type="button" aria-pressed={bat === k} onClick={() => { setBat(k); const n = Object.keys(PLANS[k].etages)[0]; setNiv(Number(n ?? PLANS[k].niveaux[0])); setChoisi(null); }}
-        className={`${colonne ? 'h-9 text-base' : 'min-w-11 px-2 h-11 text-lg'} font-black border`} style={bat === k ? { background: 'var(--cp-marine)', color: '#fff', borderColor: 'var(--cp-marine)' } : { background: '#fff', borderColor: 'var(--cp-filet)', color: 'var(--cp-encre)' }}>{k}</button>)}
+        className={`${colonne ? 'h-8 text-second' : 'min-w-11 px-2 h-11 text-lg'} font-black border`} style={bat === k ? { background: 'var(--cp-marine)', color: '#fff', borderColor: 'var(--cp-marine)' } : { background: '#fff', borderColor: 'var(--cp-filet)', color: 'var(--cp-encre)' }}>{k}</button>)}
     </div>
     <div className={colonne ? 'flex flex-col-reverse gap-1 items-stretch' : 'flex gap-1'} role="group" aria-label="Niveau">
       {plan.niveaux.map(n => <button key={n} type="button" aria-pressed={niv === n} onClick={() => { setNiv(n); setChoisi(null); }} title={plan.etages[n] ? `Niveau ${n}` : `Niveau ${n} — à redessiner`}
-        className={`${colonne ? 'h-7 w-full text-left px-2.5 text-second' : 'w-9 h-9'} font-black text-white`} style={{ background: COUL_NIV[n], opacity: plan.etages[n] ? 1 : 0.35, outline: niv === n ? '3px solid var(--cp-encre)' : undefined, outlineOffset: 2 }}>{colonne ? `Niveau ${n}` : n}</button>)}
+        className={`${colonne ? 'h-7 w-full text-left px-2 text-mention' : 'w-9 h-9'} font-black text-white`} style={{ background: COUL_NIV[n], opacity: plan.etages[n] ? 1 : 0.35, outline: niv === n ? '3px solid var(--cp-encre)' : undefined, outlineOffset: 2 }}>{colonne ? `Niv. ${n}` : n}</button>)}
     </div>
   </>;
   /** La colonne de gauche des plans (Charles, 14/12 : « que tout tienne en une page… en mode vertical pour le choix ») :
@@ -155,8 +155,8 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
       {choixBatNiv(true)}
       <div className="flex flex-col gap-1 text-second" role="group" aria-label="Couleurs">
         <span className="text-mention font-semibold uppercase tracking-wide" style={{ color: 'var(--cp-gris)' }}>Couleurs</span>
-        {[['vie', 'Occupé / libre'], ['remplissage', 'Remplissage'], ['type', 'Par type']].map(([v, t]) => (
-          <button key={v} type="button" aria-pressed={mode === v} onClick={() => setMode(v)} className="h-8 px-2.5 text-left border"
+        {[['vie', 'Libre', 'Occupé / libre'], ['remplissage', 'Rempli', 'Remplissage : étudiants ÷ places'], ['type', 'Type', 'Par type de local']].map(([v, t, aide]) => (
+          <button key={v} type="button" aria-pressed={mode === v} onClick={() => setMode(v)} title={aide} className="h-7 px-2 text-left border text-mention"
             style={mode === v ? { background: '#fff', borderColor: 'var(--cp-marine)', color: 'var(--cp-encre)', fontWeight: 700 } : { background: 'transparent', borderColor: 'var(--cp-filet)', color: 'var(--cp-gris)' }}>{t}</button>))}
       </div>
     </div>);
@@ -203,7 +203,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
           Le plan de cet étage est reçu ; il sera redessiné comme R1 et R3.
         </div>
       ) : (
-        <div className={`grid gap-3 items-start lg:grid-cols-[8.5rem_minmax(0,1fr)] ${allonge || !choix ? '' : 'xl:grid-cols-[8.5rem_minmax(0,1fr)_18rem]'}`}>
+        <div className={`grid gap-3 items-start lg:grid-cols-[5.5rem_minmax(0,1fr)] ${allonge || !choix ? '' : 'xl:grid-cols-[5.5rem_minmax(0,1fr)_18rem]'}`}>
           {colonnePlans}
           <div className="carte p-3 min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-3 mb-1">
