@@ -97,10 +97,10 @@ export default function MesEcrits({ nouveau = 0 }) {
       {erreur && <div className="text-second" style={{ color: 'var(--c-refuse)' }}>{erreur}</div>}
       <div className="carte overflow-hidden">
         <Tableau className="!border-0 !rounded-none">
-          <thead><tr className="tab-entete"><Th>Écrit</Th><Th>Modèle</Th><Th>Destinataire</Th><Th>Modifié</Th><Th>État</Th></tr></thead>
+          <thead><tr className="tab-entete"><Th>Écrit</Th><Th>Modèle</Th><Th>Destinataire</Th><Th>Modifié</Th><Th>État</Th><Th className="w-10" aria-label="Retirer" /></tr></thead>
           <tbody>
-            {liste === null && <tr><Td colSpan={5} ton="secondaire">Chargement…</Td></tr>}
-            {liste && !vus.length && <tr><Td colSpan={5} ton="secondaire">{liste.length ? 'Aucun écrit ne correspond.' : 'Aucun écrit pour l’instant : « Nouvel écrit » pour commencer.'}</Td></tr>}
+            {liste === null && <tr><Td colSpan={6} ton="secondaire">Chargement…</Td></tr>}
+            {liste && !vus.length && <tr><Td colSpan={6} ton="secondaire">{liste.length ? 'Aucun écrit ne correspond.' : 'Aucun écrit pour l’instant : « Nouvel écrit » pour commencer.'}</Td></tr>}
             {vus.map(e => (
               <Tr key={e.id} className="cursor-pointer" onClick={() => setOuvert({ id: e.id })}>
                 <Td><b className="text-iip-blue">{e.titre || <span className="text-slate-400">(sans objet)</span>}</b>
@@ -112,6 +112,11 @@ export default function MesEcrits({ nouveau = 0 }) {
                   : e.statut === 'publie' ? <PastilleEtat etat="disponible">Publié dans la Documentation</PastilleEtat>
                   : e.statut === 'produit' ? <PastilleEtat etat="reussi">Sorti · {date(e.derniere_sortie)}</PastilleEtat>
                   : <PastilleEtat etat="indisponible">Brouillon</PastilleEtat>}</Td>
+                <Td align="droite"><button type="button" title="Retirer cet écrit de la liste" aria-label={`Retirer « ${e.titre || 'cet écrit'} »`}
+                  className="inline-grid place-items-center w-8 h-8 text-slate-400 hover:text-[color:var(--c-refuse)]"
+                  onClick={async ev => { ev.stopPropagation();
+                    if (!(await demander({ titre: 'Retirer cet écrit', message: `« ${e.titre || 'cet écrit'} » quitte la liste. Ce qui en est déjà sorti (PDF, envoi, publication) reste gardé.`, confirmer: 'Retirer' }))) return;
+                    try { await json(`/api/ecrits/${e.id}`, { method: 'DELETE' }); charger(); } catch (err) { setErreur(err.message); } }}><IconTrash size={16} /></button></Td>
               </Tr>))}
           </tbody>
         </Tableau>
