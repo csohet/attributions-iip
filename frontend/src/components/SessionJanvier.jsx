@@ -185,7 +185,7 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
             {P.jours.map(d => { const c = chiffresSession(D, P, d); return (
               <button key={d} type="button" aria-pressed={d === j} onClick={() => setJour(d)} className="!h-auto py-1 flex flex-col items-start leading-tight">
                 <span className="font-semibold">{dateC(d)}</span>
-                <span className="text-mention" style={c.sansPlace ? { color: 'var(--c-refuse)' } : undefined}>{c.ecrits ? `${c.ecrits} écrit${c.ecrits > 1 ? 's' : ''}` : `${c.cours + c.oraux} autres`}{c.sansPlace ? ` · ${c.sansPlace} sans place` : ''}</span>
+                <span className="text-mention" style={c.sansPlace ? { color: 'var(--c-refuse)' } : undefined}>{c.ecrits ? `${c.ecrits} écrit${c.ecrits > 1 ? 's' : ''}` : `${c.cours + c.oraux} autres`}{c.sansPlace ? ` · ${c.sansPlace} sans assez de place` : ''}</span>
               </button>); })}
           </div>
         </div>
@@ -232,7 +232,7 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
                 <Td>{!r ? <span className="text-slate-500">—</span> : <>
                   {r.locaux.map(([nom, n]) => `${nom}${n != null && r.locaux.length > 1 ? ` (${n})` : ''}`).join(', ') || (r.hors ? <span className="text-slate-500">à loger hors de la liste</span> : <b style={{ color: 'var(--c-refuse)' }}>aucun local libre</b>)}
                   {r.deux ? <span className="text-slate-500"> · à deux classes</span> : null}
-                  {r.manque > 0 && r.locaux.length ? <b style={{ color: 'var(--c-refuse)' }}> · {r.manque} sans place</b> : null}
+                  {r.manque > 0 && r.locaux.length ? <b style={{ color: 'var(--c-refuse)' }}> · pas assez de place ({r.manque} de trop)</b> : null}
                   {r.conflit ? <b style={{ color: 'var(--c-refuse)' }}> · local déjà pris à cette heure</b> : null}
                   {r.retouche ? <span className="text-mention font-semibold"> · fixé par {r.retouche.par}</span> : r.fichier ? <span className="text-mention text-slate-500"> · du fichier</span> : null}
                   {ouverte === l.ri && <Retouche l={l} r={r} P={P} L={L} onFixer={loc => fixer(l, loc)} onRendre={() => fixer(l, [])} onFermer={() => setOuverte(null)} />}
