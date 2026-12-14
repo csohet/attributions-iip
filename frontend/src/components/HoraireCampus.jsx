@@ -263,7 +263,6 @@ function Grille({ h, w, enConflit, trop, ecriture, ouvrir, reserver }) {
    (Charles, 14/12 : « un vrai horaire par section, comme dans Lucie ; agenda complet mode semaine »).
    Les jours en colonnes, chaque jour partagé entre les blocs de la section ; une tuile par séance, à la teinte de son cours,
    avec le cours, l'heure, la salle et le groupe. Un clic ouvre la séance (déplacer, changer de salle, pour quelles semaines). */
-const PXS = 1.15;   // pixels par minute
 function HoraireSection({ h, w, lundi = null, enConflit, ouvrir }) {
   const dateDuJour = j => { if (!lundi) return ''; const d = new Date(`${String(lundi).slice(0, 10)}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + j); return ` ${String(d.getUTCDate()).padStart(2, '0')}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
   const formations = useMemo(() => [...new Set(h.lignes.map(l => l.dip).filter(Boolean))], [h]);
@@ -282,6 +281,10 @@ function HoraireSection({ h, w, lundi = null, enConflit, ouvrir }) {
   const semaine = toutes.filter(l => l.ws.includes(w) && vus.includes(blocDe(l.dip)));
   const jours = semaine.some(l => l.j === 5) ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4];
   const debut = Math.min(H0, ...semaine.map(l => l.h1)), fin = Math.max(1080, ...semaine.map(l => l.h2));
+  // La semaine tient dans la fenêtre (Charles : « on doit rester sur une page »).
+  const [vh, setVh] = useState(() => window.innerHeight);
+  useEffect(() => { const f = () => setVh(window.innerHeight); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  const PXS = Math.max(0.55, Math.min(1.1, (vh - 340) / Math.max(60, fin - debut)));
   const H = (fin - debut) * PXS;
   // Des séances qui se chevauchent dans une colonne (des groupes) se rangent côte à côte.
   const couloirs = liste => { const l = [...liste].sort((a, b) => a.h1 - b.h1 || a.h2 - b.h2), f = [];

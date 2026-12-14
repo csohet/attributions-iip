@@ -44,60 +44,63 @@ function sallesDe(etage, indexDe) {
 
 const COUL_NIV = ['#6B7A90', '#EEA83B', '#4AA8DE', '#23406B', '#3C93CE', '#8E3A8F', '#6AA843', '#D2334A'];
 
-/* ───────────────────────── L'ÉLÉVATION ───────────────────────── */
+/* ───────────────────────── L'ÉLÉVATION ─────────────────────────
+   En HTML, plus en dessin (Charles, 14/12 : « trop grand ; on doit rester sur une page ; les polices toutes identiques ») :
+   la hauteur d'un étage se calcule pour que tout le bâtiment tienne dans la fenêtre, et les textes gardent les tailles de Lucie. */
 export function Elevation({ plan, indexDe, remplir, choisi, onChoisir }) {
   const niveaux = [...plan.niveaux].sort((a, b) => b - a);
-  const L = 1000, G = 92, H = 96, ESP = 10, larg = L - G - 130;
   const lignes = niveaux.map(n => {
     const e = plan.etages[n]; const s = sallesDe(e, indexDe).sort((a, b) => a[4] - b[4] || a[5] - b[5]);
-    const tot = s.reduce((t, l) => t + Math.max(l[6], 40), 0) || 1;
-    let x = G; const cuves = s.map(l => { const w = Math.max(l[6], 40) / tot * larg; const c = { l, x, w, r: remplir(l) }; x += w; return c; });
-    const occ = cuves.filter(c => c.r.occupe && c.r.taux != null);
-    const etu = occ.reduce((t, c) => t + c.r.etudiants, 0), pl = occ.reduce((t, c) => t + (c.r.places || 0) * (c.r.creneaux || 1), 0);
-    return { n, e, cuves, resume: { etu: cuves.reduce((t, c) => t + (c.r.etudiants || 0), 0), taux: pl ? etu / pl : null, occupe: occ.length > 0 } };
+    const cuves = s.map(l => ({ l, poids: Math.max(l[6], 40), r: remplir(l) }));
+    const occ = cuves.filter(c => c.r.occupe), connus = occ.filter(c => c.r.taux != null);
+    const etu = connus.reduce((t, c) => t + c.r.etudiants, 0), pl = connus.reduce((t, c) => t + (c.r.places || 0) * (c.r.creneaux || 1), 0);
+    return { n, e, cuves, resume: { occupees: occ.length, salles: cuves.length, etu: occ.reduce((t, c) => t + (c.r.etudiants || 0), 0), taux: pl ? etu / pl : null } };
   });
   const cibles = {}; lignes.forEach(li => li.cuves.forEach(c => { cibles[`${li.n}|${c.l[0]}`] = c.r.occupe ? (c.r.taux == null ? 1 : Math.min(c.r.taux, 1)) : 0; }));
   const eau = useLisse(cibles);
-  const HT = lignes.length * (H + ESP) + 60;
+  // Tout le bâtiment dans la fenêtre : la hauteur d'un étage = place disponible ÷ nombre d'étages (entre 44 et 96 px).
+  // La place se MESURE : du haut du dessin au bas de la fenêtre, moins la légende ; un étage sans salle de cours n'est qu'une bande.
+  const ref = useRef(null);
+  const [dispo, setDispo] = useState(560);
+  useEffect(() => { const f = () => { const r = ref.current?.getBoundingClientRect(); if (r) setDispo(window.innerHeight - (r.top + window.scrollY) - 56); };
+    f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  const pleins = lignes.filter(li => li.e && li.cuves.length).length, vides = lignes.length - pleins;
+  const H = Math.max(40, Math.min(92, Math.floor((dispo - 16 - vides * 30) / Math.max(1, pleins)) - 6));
+  const etat = r => (!r.occupe ? 'libre' : r.taux == null ? 'occupée' : `${pctRemplissage(r)}${surcharge(r) ? ' ⚠' : ''}`);
   return (
-    <svg viewBox={`0 0 ${L} ${HT}`} className="w-full h-auto block" role="img" aria-label={`${plan.nom} en élévation : le remplissage des salles, étage par étage`}>
-      {/* le toit, plat (Charles : « il n'y a pas de toit pyramidal ») */}
-      <rect x={G - 18} y={26} width={larg + 36} height={8} style={{ fill: '#C9D2DE', stroke: TRAIT, strokeWidth: 1.2 }} />
-      {lignes.map((li, r) => {
-        const y = 34 + r * (H + ESP) + ESP / 2;
-        return (
-          <g key={li.n}>
-            <rect x={G - 14} y={y - ESP / 2} width={larg + 28} height={H + ESP} style={{ fill: 'var(--cp-pale)', stroke: TRAIT, strokeWidth: 1 }} />
-            <rect x={6} y={y + H / 2 - 18} width={36} height={36} style={{ fill: COUL_NIV[li.n] || '#6B7A90' }} />
-            <text x={24} y={y + H / 2 + 7} textAnchor="middle" style={{ fill: '#fff', fontSize: 20, fontWeight: 900 }}>{li.n}</text>
-            {!li.e ? <text x={G + larg / 2} y={y + H / 2 + 5} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 14, fontWeight: 700 }}>Niveau {li.n} — plan pas encore redessiné</text>
-              : !li.cuves.length ? <text x={G + larg / 2} y={y + H / 2 + 5} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 14, fontWeight: 700 }}>Pas de salle de cours à cet étage</text>
+    <div ref={ref} className="text-second select-none" role="img" aria-label={`${plan.nom} en élévation : le remplissage des salles, étage par étage`}>
+      <div className="ml-12 mr-28 h-2 rounded-t-sm" style={{ background: '#C9D2DE', border: `1px solid ${TRAIT}` }} title="Le toit, plat" />
+      {lignes.map(li => (
+        <div key={li.n} className="flex items-stretch gap-2" style={{ height: li.e && li.cuves.length ? H + 6 : 30 }}>
+          <div className="w-10 flex-none flex items-center justify-center">
+            <span className={`${li.e && li.cuves.length ? 'w-8 h-8' : 'w-6 h-6'} flex items-center justify-center text-white font-black`} style={{ background: COUL_NIV[li.n] || '#6B7A90' }}>{li.n}</span>
+          </div>
+          <div className="flex-1 min-w-0 flex gap-1 px-1.5 py-[3px]" style={{ background: 'var(--cp-pale)', borderLeft: `1px solid ${TRAIT}`, borderRight: `1px solid ${TRAIT}`, borderBottom: `1px solid ${TRAIT}` }}>
+            {!li.e ? <span className="m-auto" style={{ color: 'var(--cp-gris)' }}>Niveau {li.n} — plan pas encore redessiné</span>
+              : !li.cuves.length ? <span className="m-auto" style={{ color: 'var(--cp-gris)' }}>Pas de salle de cours à cet étage</span>
               : li.cuves.map(c => {
-                const k = `${li.n}|${c.l[0]}`, h = (H - 8) * (eau[k] || 0), coul = couleurRemplissage(c.r), ici = choisi === c.l[0];
-                const court = c.l[0].replace(/^[A-Za-z]+\.\d\./, ''); const id = `cuve-${plan.nom.replace(/\W/g, '')}-${k.replace(/\W/g, '')}`;
+                const k = `${li.n}|${c.l[0]}`, ici = choisi === c.l[0], coul = couleurRemplissage(c.r);
+                const court = c.l[0].replace(/^[A-Za-z]+\.\d\./, '');
                 return (
-                  <g key={c.l[0]} role="button" tabIndex={0} className="cursor-pointer" onClick={() => onChoisir(li.n, c.l[0])}
-                    onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onChoisir(li.n, c.l[0]); } }}>
-                    <title>{`${c.l[0]} · ${c.l[1]} — ${c.r.occupe ? `${c.r.etudiants} étudiants / ${c.r.places ?? '?'} places · ${pctRemplissage(c.r)}` : 'libre'}`}</title>
-                    <clipPath id={id}><rect x={c.x + 3} y={y + 4} width={c.w - 6} height={H - 8} /></clipPath>
-                    <rect x={c.x + 3} y={y + 4} width={c.w - 6} height={H - 8} style={{ fill: c.r.occupe ? '#fff' : COULEURS_REMPLISSAGE.libre, stroke: TRAIT, strokeWidth: 1.5 }} />
-                    {h > 0.5 && <g clipPath={`url(#${id})`}>
-                      <rect x={c.x} y={y + H - 4 - h + 3} width={c.w} height={h} style={{ fill: coul, opacity: 0.9 }} />
-                    </g>}
-                    {ici && <rect x={c.x + 5} y={y + 6} width={c.w - 10} height={H - 12} style={{ fill: 'none', stroke: 'var(--cp-orange)', strokeWidth: 3.5 }} />}
-                    {c.w > 34 && <text x={c.x + c.w / 2} y={y + 20} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: c.w > 60 ? 13 : 10, fontWeight: 900 }}>{court}</text>}
-                    {c.w > 44 && <text x={c.x + c.w / 2} y={y + H - 12} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: c.w > 60 ? 13 : 10, fontWeight: 800, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 }}>
-                      {c.r.occupe ? `${pctRemplissage(c.r)}${surcharge(c.r) ? ' ⚠' : ''}` : 'libre'}</text>}
-                  </g>);
+                  <button key={c.l[0]} type="button" onClick={() => onChoisir(li.n, c.l[0])}
+                    title={`${c.l[0]} · ${c.l[1]} — ${c.r.occupe ? `${c.r.etudiants} étudiants / ${c.r.places ?? '?'} places · ${pctRemplissage(c.r)}` : 'libre'}`}
+                    className="relative min-w-0 overflow-hidden flex flex-col justify-between items-center py-1 px-1 text-center"
+                    style={{ flex: `${c.poids} 1 0`, background: c.r.occupe ? '#fff' : COULEURS_REMPLISSAGE.libre, border: `1px solid ${TRAIT}`, outline: ici ? '3px solid var(--cp-orange)' : undefined, outlineOffset: -3 }}>
+                    <span className="absolute inset-x-0 bottom-0" style={{ height: `${(eau[k] || 0) * 100}%`, background: coul, opacity: 0.9 }} />
+                    <span className="relative font-bold truncate max-w-full">{court}</span>
+                    {H >= 52 && <span className="relative font-semibold truncate max-w-full" style={{ color: 'var(--cp-encre)' }}>{etat(c.r)}</span>}
+                  </button>);
               })}
-            {li.e && li.cuves.length > 0 && <g>
-              <text x={L - 108} y={y + H / 2 - 4} style={{ fill: 'var(--cp-encre)', fontSize: 18, fontWeight: 900 }}>{li.resume.occupe ? pctRemplissage(li.resume) : 'libre'}</text>
-              {li.resume.occupe && <text x={L - 108} y={y + H / 2 + 16} style={{ fill: 'var(--cp-gris)', fontSize: 12, fontWeight: 700 }}>{li.resume.etu} étudiants</text>}
-            </g>}
-          </g>);
-      })}
-      <line x1={G - 30} x2={L - 100} y1={HT - 22} y2={HT - 22} style={{ stroke: 'var(--cp-encre)', strokeWidth: 4 }} />
-    </svg>);
+          </div>
+          <div className="w-24 flex-none flex flex-col justify-center leading-tight">
+            {li.e && li.cuves.length > 0 && (li.resume.occupees
+              ? <><span className="font-bold" style={{ color: 'var(--cp-encre)' }}>{li.resume.taux != null ? pctRemplissage(li.resume) : `${li.resume.occupees} occupée${li.resume.occupees > 1 ? 's' : ''}`}</span>
+                  <span style={{ color: 'var(--cp-gris)' }}>{li.resume.occupees}/{li.resume.salles} salles{li.resume.etu ? ` · ${li.resume.etu} ét.` : ''}</span></>
+              : <span className="font-bold" style={{ color: 'var(--cp-encre)' }}>tout libre</span>)}
+          </div>
+        </div>))}
+      <div className="ml-10 mr-24 h-1" style={{ background: 'var(--cp-encre)' }} />
+    </div>);
 }
 
 /* ───────────────────────── LA 3D ───────────────────────── */
@@ -199,7 +202,7 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
       </div>
       <div className="min-w-0">
       {!etages.length ? <p className="p-8 text-center" style={{ color: 'var(--cp-gris)' }}>Aucun étage de ce bâtiment n’est encore redessiné.</p> :
-      <svg {...orbite.surface} viewBox={vb.join(' ')} className="w-full h-auto max-h-[75vh] block mx-auto select-none" role="img" aria-label={`${plan.nom} en 3D : les salles se remplissent comme de l'eau`}>
+      <svg {...orbite.surface} viewBox={vb.join(' ')} className="w-full h-auto max-h-[calc(100vh-300px)] block mx-auto select-none" role="img" aria-label={`${plan.nom} en 3D : les salles se remplissent comme de l'eau`}>
         {etages.map(e => <g key={e.n}>
           {/* la dalle, en verre : on voit les étages du dessous à travers */}
           {prisme(e.dalle, e.z - 1.2, e.z, '#C9D2DE', 0.35, TRAIT)}
@@ -287,7 +290,7 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
   const dessin = [...tout].sort((a, c) => profondeur(a.u + a.du / 2, a.v + a.dv / 2) - profondeur(c.u + c.du / 2, c.v + c.dv / 2));   // du plus loin au plus près
   return (<div>
     <div className="mb-2">{orbite.boutons}</div>
-    <svg {...orbite.surface} viewBox={vb.join(' ')} className="w-full h-auto max-h-[75vh] block mx-auto select-none" role="img" aria-label="Le campus en 3D, à l'implantation réelle : chaque bâtiment, étage par étage, rempli selon ses salles">
+    <svg {...orbite.surface} viewBox={vb.join(' ')} className="w-full h-auto max-h-[calc(100vh-300px)] block mx-auto select-none" role="img" aria-label="Le campus en 3D, à l'implantation réelle : chaque bâtiment, étage par étage, rempli selon ses salles">
       {dessin.map(b => {
         if (!b.p) { const [tx, ty] = iso(b.u + b.du / 2, b.v + b.dv / 2, b.haut + 6);
           return <g key={b.k} style={{ pointerEvents: 'none' }}>{face(b.u, b.v, b.u + b.du, b.v + b.dv, 0, b.haut, '#E4E7EC', 0.12, '#B4BECB')}
