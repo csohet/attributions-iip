@@ -320,22 +320,37 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
       <polygon points={pts(h.map(q => iso(...q, z1)))} style={{ fill: nuance(coul, 0.18), opacity: opac, stroke: trait || 'none', strokeWidth: 0.5 }} />
     </g>;
   };
+  /** Un volume dont le bas et le haut sont deux rectangles différents (un trapèze vu de côté). */
+  const tronc = (bo, ho, z0, z1, coul, opac, trait, cle) => {
+    const C = r2 => [[r2[0], r2[1]], [r2[2], r2[1]], [r2[2], r2[3]], [r2[0], r2[3]]];
+    const B = C(bo), Hh = C(ho), ix = q => (q[0] === ho[0] ? 0 : 1) + (q[1] === ho[1] ? 0 : 2);   // coin du haut → même coin du bas
+    const coin = q => { const i = ix(q); return [i & 1 ? bo[2] : bo[0], i & 2 ? bo[3] : bo[1]]; };
+    return <g key={cle}>
+      {cotes(ho[0], ho[1], ho[2], ho[3]).map(([a2, b2, o], i) =>
+        <polygon key={i} points={pts([iso(...coin(a2), z0), iso(...coin(b2), z0), iso(...b2, z1), iso(...a2, z1)])} style={{ fill: nuance(coul, o * 0.6), opacity: opac, stroke: trait || 'none', strokeWidth: 0.5 }} />)}
+      <polygon points={pts(Hh.map(q => iso(...q, z1)))} style={{ fill: nuance(coul, 0.18), opacity: opac, stroke: trait || 'none', strokeWidth: 0.5 }} />
+      {void B}
+    </g>;
+  };
+  // Le Nile va du N au P (Charles, 14/12 : « de côté, un trapèze, du N vers le P, jusqu'au P5 en hauteur ») : son verre noir s'étire
+  // d'une barre à l'autre, plus long en haut qu'en bas, et monte jusqu'au haut du niveau 5 du P.
   const nile = (b, bas, r, k) => {
-    const x0 = b.u, y0 = b.v, x1 = b.u + b.du, y1 = b.v + b.dv, zw = eau[k] || 0;
-    const socle = 0.5 * HS, corps = 1.5 * HS, ks = 0.62;   // le socle vitré, rentré ; le corps noir, de 0,8 à 1,08 de l'emprise
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) * ks / 2, ry = (y1 - y0) * ks / 2;
-    const s0 = [cx - rx, cy - ry, cx + rx, cy + ry];
+    const P = bats.find(x => x.k === 'P'), N = ctx.find(x => x.k === 'N');
+    const v0 = P ? P.v + P.dv + 1 : b.v, v1 = N ? N.v - 1 : b.v + b.dv;
+    const u0 = b.u, u1 = b.u + b.du, L = v1 - v0, zw = eau[k] || 0;
+    const zHaut = P && P.p.niveaux.includes(5) ? zDe(5) + HS : bas + 2 * HS;
+    const socle = 0.4 * HS;
+    const s0 = [u0 + b.du * 0.15, v0 + L * 0.22, u1 - b.du * 0.15, v1 - L * 0.22];   // le socle vitré, au milieu, en retrait
     return <>
       {/* les caissons de verre dépoli sur l'esplanade, devant le Nile */}
-      {[[x1 + 3, y0 + 1, 3, 7], [x1 + 3, y0 + 10, 3, 3], [x1 + 3, y1 - 6, 3, 7]].map(([a2, b2, da, db], i) =>
+      {[[u1 + 3, v0 + L * 0.1, 3, L * 0.2], [u1 + 3, v0 + L * 0.42, 3, L * 0.12], [u1 + 3, v0 + L * 0.68, 3, L * 0.2]].map(([a2, b2, da, db], i) =>
         <g key={`c${i}`}>{face(a2, b2, a2 + da, b2 + db, bas, bas + 0.32 * HS, '#CDE7E4', 0.9, '#9DBDB9')}</g>)}
-      {/* le socle vitré, où monte l'eau du remplissage */}
       <polygon points={pts([iso(s0[0], s0[1], bas), iso(s0[2], s0[1], bas), iso(s0[2], s0[3], bas), iso(s0[0], s0[3], bas)])} style={{ fill: '#F7F9FC', stroke: TRAIT, strokeWidth: 0.5 }} />
       {zw > 0.01 && face(s0[0], s0[1], s0[2], s0[3], bas, bas + socle * zw, r?.salles ? couleurRemplissage(r) : '#E9EDF2', 0.9)}
       {face(s0[0], s0[1], s0[2], s0[3], bas, bas + socle, '#9FB8C9', 0.3, '#5B6C86')}
-      {/* le corps de verre noir, évasé, qui reflète le ciel */}
-      {evase(x0, y0, x1, y1, bas + socle, bas + socle + corps, 0.8, 1.08, '#1B2430', 0.96, '#0B1118', 'corps')}
-      {evase(x0, y0, x1, y1, bas + socle + corps * 0.55, bas + socle + corps * 0.8, 0.8 + 0.28 * 0.55, 0.8 + 0.28 * 0.8, '#8FA8C4', 0.22, null, 'reflet')}
+      {/* le verre noir : un trapèze de côté, court en bas, long en haut, d'une barre à l'autre */}
+      {tronc([u0 + b.du * 0.05, v0 + L * 0.12, u1 - b.du * 0.05, v1 - L * 0.12], [u0 - 1, v0, u1 + 1, v1], bas + socle, zHaut, '#1B2430', 0.96, '#0B1118', 'corps')}
+      {tronc([u0 + b.du * 0.03, v0 + L * 0.08, u1 - b.du * 0.03, v1 - L * 0.08], [u0 - 0.5, v0 + L * 0.03, u1 + 0.5, v1 - L * 0.03], bas + socle + (zHaut - bas - socle) * 0.5, bas + socle + (zHaut - bas - socle) * 0.78, '#8FA8C4', 0.2, null, 'reflet')}
     </>;
   };
   // Les façades : un bandeau de fenêtres sombre par étage, sur le verre de l'étage — le bâtiment se lit comme un immeuble.
@@ -373,6 +388,9 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
                 {bat === b.k && (() => { const [lx, ly] = iso(x1, y1, (z0 + z1) / 2); return <text x={lx + 4} y={ly + 3} style={{ fill: 'var(--cp-encre)', fontSize: 11 * kE, fontWeight: 600, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 * kE }}>{`${n} · ${r.salles ? (r.occupe ? (r.taux == null ? 'occupé' : pctRemplissage(r)) : 'libre') : '—'}`}</text>; })()}
               </g>;
             })}
+            {/* le P : la boîte rouge des machines sur le toit, à son extrémité (photos de Charles, 14/12) */}
+            {b.k === 'P' && (() => { const nh = Math.max(...b.p.niveaux), [du, dv, ou, ov] = b.boiteDe(b.p.etages[nh], nh), x0 = b.u + ou, y0 = b.v + ov;
+              return face(x0 + du * 0.03, y0 + dv * 0.08, x0 + du * 0.17, y0 + dv * 0.92, b.haut + 0.5, b.haut + 0.5 + HS * 0.85, '#C4472C', 1, '#8E2F1B'); })()}
             <text x={tx} y={ty} textAnchor="middle" style={{ fill: bat === b.k ? 'var(--cp-orange)' : 'var(--cp-encre)', fontSize: 15 * kE, fontWeight: 700, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 * kE }}>{b.k}</text>
           </g>);
       })}

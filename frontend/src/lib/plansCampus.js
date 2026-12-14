@@ -108,8 +108,9 @@ export const IMPLANTATION = {
   // P.x.309 tombe au même endroit du niveau 2 au niveau 3), puis un petit volume aux niveaux 6-7 sur la rangée sud de la barre.
   // Décalage de chaque étage dans le repère du socle, en pixels des plans [le long de l'axe x des plans, en travers] ; 0 = bord ouest.
   decalages: { P: { 1: [0, 0], 2: [0, 0], 3: [0, 0], 4: [0, 0], 5: [0, 0], 6: [0, 430], 7: [0, 430] } },
-  // Le toit du P est PLAT (Charles, 13/12/2026) : les niveaux 6 et 7 occupent toute la barre, comme les niveaux 3 à 5 ; leurs salles restent à leur place.
-  emprises: { P: { 6: 3, 7: 3 } },   // l'axe x des plans de ce bâtiment court du nord au sud (et non d'ouest en est)
+  // Les niveaux 6 et 7 du P sont MOINS PROFONDS que les niveaux 3 à 5 (Charles, 14/12/2026, qui revient sur le « toit plat » du 13/12) :
+  // chacun garde sa propre emprise, posée sur la rangée sud de la barre. (L'axe x des plans de ce bâtiment court du nord au sud.)
+  emprises: {},
   contexte: { N: { rect: [487, 503, 28, 81], nom: 'N', niveaux: 4 } },   // le N, en transparence : seulement pour situer l'esplanade
 };
 
