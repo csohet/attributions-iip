@@ -95,3 +95,17 @@ export function rouvrirJanvier(id, motif, qui) {
   journal(id, qui, `validation retirée — « ${String(motif).slice(0, 300)} »`);
   return retouchesJanvier(id);
 }
+
+/** VIDER L'HORAIRE DES EXAMENS (Charles, 14/12/2026 : « un bouton pour vider l'horaire des examens ») : le fichier, ses lignes et les
+ *  retouches qui s'y rapportaient s'en vont ; le journal le garde. Refusé sur une session validée : la rouvrir d'abord. */
+export function viderJanvier(id, qui) {
+  if (etat(id).statut === 'valide') throw erreur(409, 'La session de janvier est validée : rouvrez-la avant de vider son horaire.');
+  const n = db.transaction(() => {
+    const r = db.prepare('DELETE FROM salles_examens_retouche WHERE simulation_id = ?').run(id).changes;
+    db.prepare('UPDATE salles_simulation SET fichier_examens = NULL, examens = NULL WHERE id = ?').run(id);
+    journal(id, qui, `Horaire des examens vidé${r ? ` (${r} retouche${r > 1 ? 's' : ''} retirée${r > 1 ? 's' : ''})` : ''}`);
+    return r;
+  })();
+  return { ok: true, retouches_retirees: n };
+}
+

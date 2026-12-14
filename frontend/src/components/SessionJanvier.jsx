@@ -5,7 +5,7 @@
  */
 import { useMemo, useRef, useState } from 'react';
 import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite } from '../lib/sessionJanvier.js';
-import { saisir } from '../lib/dialogue.jsx';
+import { saisir, demander, informer } from '../lib/dialogue.jsx';
 import { COUL } from './AttributionSalles.jsx';
 import { authHeaders } from '../lib/api.js';
 import { OuvrirEditions, useEditionsEcran, ChiffreEtat, RangeeChiffres, TuileEtat, EnteteCarte, Encadre, PastilleEtat, Tableau, TableauEntete, Th, Td, Tr } from './ui.jsx';
@@ -48,6 +48,39 @@ function Retouche({ l, r, P, L, onFixer, onRendre, onFermer }) {
 
 /** Une date de la base (UTC, « AAAA-MM-JJ HH:MM:SS ») à l'heure de Bruxelles. */
 const heureBxl = s => { if (!s) return ''; const d = new Date(String(s).replace(' ', 'T') + 'Z'); return isNaN(d) ? String(s) : d.toLocaleString('fr-BE', { timeZone: 'Europe/Brussels', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+
+/** DÉPOSER OU VIDER L'HORAIRE DES EXAMENS, depuis l'écran même (Charles, 14/12 : « je ne comprends pas comment mettre le nouveau
+ *  fichier » ; « un bouton pour vider l'horaire des examens »). Le dépôt remplace l'horaire ; vider retire aussi les retouches. */
+export function DepotExamens({ simulationId, present = false }) {
+  const ref = useRef(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [err, setErr] = useState(null);
+  const appel = async (method, body) => {
+    const r = await fetch(`/api/simulateur-salles/${simulationId}/examens`, { method, headers: { ...authHeaders(), 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j;
+  };
+  const deposer = async f => {
+    if (!f) return; setErr(null); setEnvoi(true);
+    try {
+      const b64 = await new Promise((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = ko; fr.readAsDataURL(f); });
+      const j = await appel('PUT', { examens: b64 });
+      await informer(`✓ Horaire des examens déposé : ${j.lignes} lignes, dont ${j.connus} avec un effectif connu.`);
+      window.location.reload();
+    } catch (x) { setErr(x.message); } finally { setEnvoi(false); }
+  };
+  const vider = async () => {
+    if (!(await demander('Vider l’horaire des examens de cette période ? Le fichier et les retouches de janvier s’en vont (le journal le garde). Vous pourrez déposer le nouveau fichier ensuite.'))) return;
+    try { await appel('DELETE'); window.location.reload(); } catch (x) { setErr(x.message); }
+  };
+  return (
+    <span className="inline-flex items-center gap-2 flex-wrap">
+      <input ref={ref} type="file" accept=".xlsx" className="hidden" onChange={e => { deposer(e.target.files?.[0]); e.target.value = ''; }} />
+      <button type="button" className={`${present ? 'bouton' : 'bouton-fort'} controle`} disabled={envoi} onClick={() => ref.current?.click()}>
+        {envoi ? 'Lecture du fichier…' : present ? 'Déposer un nouvel horaire' : 'Déposer l’horaire des examens (.xlsx)'}</button>
+      {present && <button type="button" className="bouton bouton-detruire controle" disabled={envoi} onClick={vider}>Vider l’horaire</button>}
+      {err && <span className="text-second" style={{ color: 'var(--c-refuse)' }}>{err}</span>}
+    </span>);
+}
 
 export default function SessionJanvier({ donnees: D0, simulationId = null }) {
   // Les retouches et la validation vivent ici après le premier geste : l'écran suit sans recharger la simulation.
@@ -108,6 +141,7 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
         {simulationId && <>
           <span className="inline-flex items-center gap-1.5 text-second"><OuvrirEditions titre="Imprimer — Éditions → Organisation → Les salles du campus" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId } }} /> Imprimer</span>
           {!enRailEd && <button type="button" className="bouton bouton-sortir controle" onClick={fichier}>Télécharger l’horaire rempli</button>}
+          <DepotExamens simulationId={simulationId} present />
         </>}
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
