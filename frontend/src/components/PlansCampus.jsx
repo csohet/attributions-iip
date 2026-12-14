@@ -353,10 +353,21 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
           </div>
         </form>}
       </div>
-      <div className="grid grid-cols-3 gap-2">
-        {[[l[2], 'm²'], [places ?? '—', 'places'], [i != null ? `${Math.round(100 * pris / 25)} %` : '—', 'occupé la semaine']].map(([v, t]) =>
-          <div key={t} className="pt-1" style={{ borderTop: '2px solid var(--cp-marine)' }}><b className="block text-lg leading-tight">{v}</b><span className="text-mention leading-tight block" style={{ color: 'var(--cp-gris)' }}>{t}</span></div>)}
-      </div>
+      {/* L'OCCUPATION À SA COULEUR (Charles, 14/12) : vert au-delà de 75 %, orange de 50 à 75 %, rouge sous 50 %.
+          LA DENSITÉ : places ÷ m² (étudiants au m² quand la salle est pleine). */}
+      {(() => {
+        const occ = i != null ? Math.round(100 * pris / 25) : null;
+        const ton = occ == null ? null : occ > 75 ? 'var(--c-reussi)' : occ >= 50 ? 'var(--c-attente)' : 'var(--c-refuse)';
+        const m2 = Number(l[2]) || 0, pl = Number(places) || 0;
+        const dens = m2 && pl ? (pl / m2).toLocaleString('fr-BE', { maximumFractionDigits: 2 }) : '—';
+        const parEtu = m2 && pl ? (m2 / pl).toLocaleString('fr-BE', { maximumFractionDigits: 2 }) : null;
+        return <div className="grid grid-cols-4 gap-2">
+          {[[l[2], 'm²', null, null], [places ?? '—', 'places', null, null],
+            [dens, 'étudiants au m²', null, parEtu ? `${parEtu} m² par étudiant quand la salle est pleine` : 'Il faut la surface et les places'],
+            [occ != null ? `${occ} %` : '—', 'occupé la semaine', ton, 'Vert au-delà de 75 %, orange de 50 à 75 %, rouge sous 50 %']].map(([v, t, c, aide]) =>
+            <div key={t} className="pt-1" title={aide || undefined} style={{ borderTop: `2px solid ${c || 'var(--cp-marine)'}` }}><b className="block text-lg leading-tight" style={c ? { color: c } : undefined}>{v}</b><span className="text-mention leading-tight block" style={{ color: 'var(--cp-gris)' }}>{t}</span></div>)}
+        </div>;
+      })()}
       {i == null
         ? <p className="text-second" style={{ color: 'var(--cp-gris)' }}>{['salle', 'aud', 'labo'].includes(l[3]) ? 'Ce local n’est pas réservé dans l’horaire de la période.' : 'Pas une salle de cours : il n’entre pas dans la répartition.'}</p>
         : <>
