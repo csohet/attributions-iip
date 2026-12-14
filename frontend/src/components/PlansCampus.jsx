@@ -136,6 +136,17 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
     return o ? 'var(--cp-rouge)' : 'var(--cp-vert)';
   };
 
+  /** Le choix du bâtiment et de l'étage : en ligne dans la barre, ou en colonne à gauche de la 3D (les étages empilés, le plus haut en haut). */
+  const choixBatNiv = colonne => <>
+    <div className={colonne ? 'grid grid-cols-2 gap-1.5' : 'flex gap-1.5'} role="group" aria-label="Bâtiment">
+      {ORDRE_BATIMENTS.filter(k => PLANS[k]).map(k => <button key={k} type="button" aria-pressed={bat === k} onClick={() => { setBat(k); const n = Object.keys(PLANS[k].etages)[0]; setNiv(Number(n ?? PLANS[k].niveaux[0])); setChoisi(null); }}
+        className="min-w-11 px-2 h-11 font-black text-lg border" style={bat === k ? { background: 'var(--cp-marine)', color: '#fff', borderColor: 'var(--cp-marine)' } : { background: '#fff', borderColor: 'var(--cp-filet)', color: 'var(--cp-encre)' }}>{k}</button>)}
+    </div>
+    <div className={colonne ? 'flex flex-col-reverse gap-1 items-stretch' : 'flex gap-1'} role="group" aria-label="Niveau">
+      {plan.niveaux.map(n => <button key={n} type="button" aria-pressed={niv === n} onClick={() => { setNiv(n); setChoisi(null); }} title={plan.etages[n] ? `Niveau ${n}` : `Niveau ${n} — à redessiner`}
+        className={`${colonne ? 'h-8 w-full text-left px-3' : 'w-9 h-9'} font-black text-white`} style={{ background: COUL_NIV[n], opacity: plan.etages[n] ? 1 : 0.35, outline: niv === n ? '3px solid var(--cp-encre)' : undefined, outlineOffset: 2 }}>{colonne ? `Niveau ${n}` : n}</button>)}
+    </div>
+  </>;
   return (
     <div className="campus space-y-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -150,16 +161,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
           <button type="button" aria-pressed={vue3d === 'campus'} onClick={() => setVue3d('campus')}>Campus en volume</button>
           <button type="button" aria-pressed={vue3d === 'batiment'} onClick={() => setVue3d('batiment')}>Un bâtiment</button>
         </div>}
-        {(vue === 'plans' || vue === 'elevation' || (vue === '3d' && vue3d === 'batiment')) && <>
-        <div className="flex gap-1.5" role="group" aria-label="Bâtiment">
-          {ORDRE_BATIMENTS.filter(k => PLANS[k]).map(k => <button key={k} type="button" aria-pressed={bat === k} onClick={() => { setBat(k); const n = Object.keys(PLANS[k].etages)[0]; setNiv(Number(n ?? PLANS[k].niveaux[0])); setChoisi(null); }}
-            className="min-w-11 px-2 h-11 font-black text-lg border" style={bat === k ? { background: 'var(--cp-marine)', color: '#fff', borderColor: 'var(--cp-marine)' } : { background: '#fff', borderColor: 'var(--cp-filet)' }}>{k}</button>)}
-        </div>
-        <div className="flex gap-1" role="group" aria-label="Niveau">
-          {plan.niveaux.map(n => <button key={n} type="button" aria-pressed={niv === n} onClick={() => { setNiv(n); setChoisi(null); }} title={plan.etages[n] ? `Niveau ${n}` : `Niveau ${n} — à redessiner`}
-            className="w-9 h-9 font-black text-white" style={{ background: COUL_NIV[n], opacity: plan.etages[n] ? 1 : 0.35, outline: niv === n ? '3px solid var(--cp-encre)' : undefined, outlineOffset: 2 }}>{n}</button>)}
-        </div>
-        </>}
+        {(vue === 'plans' || vue === 'elevation') && choixBatNiv(false)}
         {vue === 'plans' && <div className="segments ml-auto" role="group" aria-label="Couleurs">
           <button type="button" aria-pressed={mode === 'vie'} onClick={() => setMode('vie')}>Occupé / libre</button>
           <button type="button" aria-pressed={mode === 'remplissage'} onClick={() => setMode('remplissage')}>Remplissage</button>
@@ -266,7 +268,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
               <span className="text-second" style={{ color: 'var(--cp-gris)' }}>{vue === '3d' && vue3d !== 'batiment' ? 'Chaque bâtiment prend la couleur de son remplissage ; touchez-en un pour l’ouvrir en couches.' : 'Chaque salle se remplit comme une cuve : étudiants ÷ places.'}</span>
             </div>
             {vue === 'elevation' && <Elevation plan={plan} indexDe={indexDe} remplir={remplir} choisi={choisi} onChoisir={choisirDansVolume} />}
-            {vue === '3d' && vue3d === 'batiment' && <Vue3D plan={plan} decalage={IMPLANTATION.decalages?.[bat]} emprise={IMPLANTATION.emprises?.[bat]} indexDe={indexDe} remplir={remplir} choisi={choisi} niv={niv} onChoisir={choisirDansVolume} />}
+            {vue === '3d' && vue3d === 'batiment' && <Vue3D gauche={choixBatNiv(true)} plan={plan} decalage={IMPLANTATION.decalages?.[bat]} emprise={IMPLANTATION.emprises?.[bat]} indexDe={indexDe} remplir={remplir} choisi={choisi} niv={niv} onChoisir={choisirDansVolume} />}
             {vue === '3d' && vue3d === 'plan' && <PlanCampus plans={PLANS} implantation={IMPLANTATION} indexDe={indexDe} remplir={remplir} bat={bat} onChoisirBat={k => { setBat(k); const n = Object.keys(PLANS[k].etages)[0]; setNiv(Number(n ?? PLANS[k].niveaux[0])); setChoisi(null); setVue3d('batiment'); }} />}
             {vue === '3d' && vue3d === 'campus' && <Campus3D plans={PLANS} implantation={IMPLANTATION} indexDe={indexDe} remplir={remplir} bat={bat} onChoisirBat={k => { setBat(k); const n = Object.keys(PLANS[k].etages)[0]; setNiv(Number(n ?? PLANS[k].niveaux[0])); setChoisi(null); setVue3d('batiment'); }} />}
             <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-mention" style={{ color: 'var(--cp-gris)' }}>

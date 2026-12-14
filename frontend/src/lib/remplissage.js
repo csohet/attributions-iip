@@ -7,7 +7,7 @@
 // (ça, c'est l'occupation : créneaux pris ÷ 25, déjà dans la fiche du local).
 //
 // Couleurs (décision de Charles) : ≥ 100 % vert (au-delà : vert et ⚠ surcharge) · 75–99 % jaune · 50–74 % orange · < 50 % rouge ;
-// un local libre est blanc, un local occupé dont l'effectif est inconnu est bleu pâle.
+// un local libre a un sol mauve (Charles, 14/12 : « si un local est libre, son sol est mauve »), un local occupé dont l'effectif est inconnu est bleu pâle.
 
 export const SEUILS_REMPLISSAGE = [0.5, 0.75, 1];
 
@@ -16,7 +16,7 @@ export const COULEURS_REMPLISSAGE = {
   presque: '#F2C230',    // jaune
   moitie: '#EE8A2F',     // orange
   faible: '#D2334A',     // rouge du campus
-  libre: '#FFFFFF',
+  libre: '#D7C2E8',      // mauve pâle : le sol d'un local libre
   inconnu: '#9DBFE3',   // bleu pâle : occupé, mais le nombre d'étudiants n'est pas connu (Charles : « gris, je ne comprends pas »)
 };
 export const LIBELLES_REMPLISSAGE = {
