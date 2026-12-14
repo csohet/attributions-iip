@@ -248,7 +248,7 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
                 {/* le verre devant */}
                 {cotes(x0, y0, x1, y1).map(([[ax, ay], [bx, by]], i) => <polygon key={`v${i}`} points={pts([iso(ax, ay, e.z), iso(bx, by, e.z), iso(bx, by, haut), iso(ax, ay, haut)])} style={{ fill: '#DCEBFA', opacity: 0.14, stroke: TRAIT, strokeWidth: 0.35 }} />)}
                 <polygon points={pts([iso(x0, y0, haut), iso(x1, y0, haut), iso(x1, y1, haut), iso(x0, y1, haut)])} style={{ fill: 'none', stroke: ici ? 'var(--cp-orange)' : TRAIT, strokeWidth: ici ? 1.4 : 0.4 }} />
-                {((x1 - x0) + (y1 - y0)) / kE > 70 && <text x={tx} y={ty + 1} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 12 * kE, fontWeight: 700, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 * kE }}>
+                {((x1 - x0) + (y1 - y0)) / kE > 70 && <text x={tx} y={ty + 1} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 12 * kE, fontWeight: 700, paintOrder: 'stroke', strokeLinejoin: 'round', stroke: '#fff', strokeWidth: 3 * kE }}>
                   {`${o.l[0].replace(/^[A-Za-z]+\.\d\./, '')} · ${r.occupe ? (r.taux == null ? 'occupée' : pctRemplissage(r) + (surcharge(r) ? ' ⚠' : '')) : 'libre'}`}</text>}
               </g>);
           })}
@@ -372,7 +372,7 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
       {face(sx0, sy0, sx1, sy1, zBloc, zBloc + socle, '#9FB8C9', 0.3, '#5B6C86')}
       {/* le verre noir, haut contre le P, bas vers le N */}
       {facesN.map((f, i) => <polygon key={`n${i}`} points={pts(f.p.map(q => iso(...q)))} style={{ fill: nuance('#1B2430', f.o), opacity: 0.97, stroke: '#3A4656', strokeWidth: 0.5 }} />)}
-      <text x={lx} y={ly} textAnchor="middle" style={{ fill: bat === b.k ? 'var(--cp-orange)' : 'var(--cp-encre)', fontSize: 15 * kE, fontWeight: 700, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 * kE }}>Nile</text>
+      <text x={lx} y={ly} textAnchor="middle" style={{ fill: bat === b.k ? 'var(--cp-orange)' : 'var(--cp-encre)', fontSize: 15 * kE, fontWeight: 700, paintOrder: 'stroke', strokeLinejoin: 'round', stroke: '#fff', strokeWidth: 3 * kE }}>Nile</text>
     </>;
   };
   // Les façades : un bandeau de fenêtres sombre par étage, sur le verre de l'étage — le bâtiment se lit comme un immeuble.
@@ -419,14 +419,14 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
                 {zw > z0 + 0.05 && face(x0, y0, x1, y1, z0, zw, r.salles ? couleurRemplissage(r) : '#E9EDF2', 0.9)}
                 {face(x0, y0, x1, y1, z0, z1, FACADE[b.k]?.[0] || '#C9D0D9', FACADE[b.k]?.[1] ?? 0.26, TRAIT)}
                 {bandeau(x0, y0, x1, y1, z0, z1)}
-                {bat === b.k && (() => { const [lx, ly] = iso(x1, y1, (z0 + z1) / 2); return <text x={lx + 4} y={ly + 3} style={{ fill: 'var(--cp-encre)', fontSize: 11 * kE, fontWeight: 600, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 * kE }}>{`${n} · ${r.salles ? (r.occupe ? (r.taux == null ? 'occupé' : pctRemplissage(r)) : 'libre') : '—'}`}</text>; })()}
+                {bat === b.k && (() => { const [lx, ly] = iso(x1, y1, (z0 + z1) / 2); return <text x={lx + 4} y={ly + 3} style={{ fill: 'var(--cp-encre)', fontSize: 11 * kE, fontWeight: 600, paintOrder: 'stroke', strokeLinejoin: 'round', stroke: '#fff', strokeWidth: 3 * kE }}>{`${n} · ${r.salles ? (r.occupe ? (r.taux == null ? 'occupé' : pctRemplissage(r)) : 'libre') : '—'}`}</text>; })()}
               </g>;
             })()])}
             {b.k === 'P' && nileOrdre.el && nileOrdre.devant ? nileOrdre.el : null}
             {/* le P : la boîte rouge des machines sur le toit, à son extrémité (photos de Charles, 14/12) */}
             {b.k === 'P' && (() => { const nh = Math.max(...b.p.niveaux), [du, dv, ou, ov] = b.boiteDe(b.p.etages[nh], nh), x0 = b.u + ou, y0 = b.v + ov;
               return face(x0 + du * 0.03, y0 + dv * 0.08, x0 + du * 0.17, y0 + dv * 0.92, b.haut + 0.5, b.haut + 0.5 + HS * 0.85, '#C4472C', 1, '#8E2F1B'); })()}
-            {b.k !== 'Nile' && <text x={tx} y={ty} textAnchor="middle" style={{ fill: bat === b.k ? 'var(--cp-orange)' : 'var(--cp-encre)', fontSize: 15 * kE, fontWeight: 700, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 * kE }}>{b.k}</text>}
+            {b.k !== 'Nile' && <text x={tx} y={ty} textAnchor="middle" style={{ fill: bat === b.k ? 'var(--cp-orange)' : 'var(--cp-encre)', fontSize: 15 * kE, fontWeight: 700, paintOrder: 'stroke', strokeLinejoin: 'round', stroke: '#fff', strokeWidth: 3 * kE }}>{b.k}</text>}
           </g>);
       })}
       {(() => { const [x, y] = iso(-6, (tout.reduce((a, b) => Math.max(a, b.v + b.dv), 0)) + 10, 0); return <g transform={`translate(${x} ${y})`}>
@@ -462,8 +462,8 @@ export function PlanCampus({ plans, implantation, indexDe, remplir, bat, onChois
             onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onChoisirBat(k); } }}>
             <title>{`${plans[k].nom} — ${r.occupe ? `${r.etudiants} étudiants · ${pctRemplissage(r)}` : 'libre'} — ouvrir en 3D`}</title>
             <rect x={x} y={y} width={w} height={h} style={{ fill: coul, stroke: bat === k ? 'var(--cp-orange)' : 'var(--cp-marine)', strokeWidth: bat === k ? 3.5 : 2, transition: 'fill .5s' }} />
-            <text x={x + w / 2} y={y + h / 2 - 2} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: (w < 35 ? 12 : 15) * kE, fontWeight: 700, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 }}>{k}</text>
-            <text x={x + w / 2} y={y + h / 2 + 12} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 11 * kE, fontWeight: 600, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 2.5 }}>{r.salles ? (r.occupe ? (r.taux == null ? 'occupé' : pctRemplissage(r)) : 'libre') : '—'}</text>
+            <text x={x + w / 2} y={y + h / 2 - 2} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: (w < 35 ? 12 : 15) * kE, fontWeight: 700 }}>{k}</text>
+            <text x={x + w / 2} y={y + h / 2 + 12} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 11 * kE, fontWeight: 600 }}>{r.salles ? (r.occupe ? (r.taux == null ? 'occupé' : pctRemplissage(r)) : 'libre') : '—'}</text>
           </g>);
       })}
       <g transform={`translate(${x0 + 14} ${y1 - 14})`}>
