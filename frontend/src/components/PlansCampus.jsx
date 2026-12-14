@@ -179,7 +179,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
   return (
     <div className="campus space-y-3">
       {/* UNE SEULE LIGNE (Charles, 14/12 : « tout sur une ligne pour gagner de l'espace ») : la vue, ses choix, puis le temps. */}
-      <div className="flex flex-wrap items-center gap-2 px-2 py-1.5" style={{ background: 'var(--cp-pale)' }}>
+      <div className="flex flex-wrap items-center gap-2">
         {devant}
         {!vueImposee && <div className="segments" role="group" aria-label="À plat ou plans">
           <button type="button" aria-pressed={vue === 'plat'} onClick={() => setVue('plat')}>À plat : ce qui est libre</button>
