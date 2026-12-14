@@ -46,7 +46,7 @@ function conflitsDe(lignes, w) {
   return { salle, formation };
 }
 
-export default function HoraireCampus({ simulationId, jeton, code, donnees, onDonnees, face: faceFixe = null, onFace = null, horaire = null, onHoraire = null, salle = null }) {
+export default function HoraireCampus({ simulationId, jeton, code, donnees, onDonnees, face: faceFixe = null, onFace = null, horaire = null, onHoraire = null, salle = null, sansChoix = false }) {
   const publicLien = !simulationId;
   // Dans l'outil « Locaux du campus », l'horaire est chargé par l'outil (`horaire`) et chaque geste le lui rend (`onHoraire`).
   const [h, setH] = useState(horaire);
@@ -128,8 +128,8 @@ export default function HoraireCampus({ simulationId, jeton, code, donnees, onDo
           {[['grille', 'La grille du campus'], ['agenda', 'L’agenda'], ['changements', `Les changements (${actifs.length})`]].map(([v, l]) => (
             <button key={v} type="button" role="tab" aria-selected={face === v} onClick={() => setFace(v)} className={face === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
         </div>}
-        {faceFixe === 'grille' || faceFixe === 'agenda' || faceFixe === 'section' ? <div className="segments flex-none" role="group" aria-label="Grille ou agenda">
-          {[['section', 'L’horaire d’une section'], ['grille', 'La grille du campus'], ['agenda', 'L’agenda d’une salle']].map(([v, l]) => <button key={v} type="button" aria-pressed={face === v} onClick={() => onFace?.(v)}>{l}</button>)}
+        {!sansChoix && (faceFixe === 'grille' || faceFixe === 'agenda') ? <div className="segments flex-none" role="group" aria-label="Grille ou agenda">
+          {[['grille', 'La grille du campus'], ['agenda', 'L’agenda d’une salle']].map(([v, l]) => <button key={v} type="button" aria-pressed={face === v} onClick={() => onFace?.(v)}>{l}</button>)}
         </div> : null}
         {face !== 'changements' && <div className="flex items-center gap-1 flex-none">
           <button type="button" className="bouton controle" aria-label="Semaine précédente" disabled={iw <= 0} onClick={() => setW(semaines[iw - 1].w)}><IconChevronLeft size={16} /></button>
@@ -139,22 +139,23 @@ export default function HoraireCampus({ simulationId, jeton, code, donnees, onDo
           <button type="button" className="bouton controle" aria-label="Semaine suivante" disabled={iw < 0 || iw >= semaines.length - 1} onClick={() => setW(semaines[iw + 1].w)}><IconChevronRight size={16} /></button>
         </div>}
         <div className="flex-1" />
-        {h.etat?.etat === 'valide'
+        {!sansChoix && <>{h.etat?.etat === 'valide'
           ? <PastilleEtat etat="reussi" title={`par ${h.etat.valide_par}`}>Validé le {frDate(h.etat.valide_le)}</PastilleEtat>
           : <PastilleEtat etat="neutre">Brouillon</PastilleEtat>}
         {ecriture && <button type="button" className="bouton controle flex-none" disabled={occupe} onClick={() => setEdition({ ponctuelle: true, init: { j: 0, debut: '09:00', fin: '11:00', ws: [w] } })}><IconPlus size={15} /> Réservation ponctuelle</button>}
-        {h.ecriture && <button type="button" className="bouton bouton-sortir controle flex-none" onClick={fichier} disabled={!actifs.length}><IconFileSpreadsheet size={15} /> Fichier pour Hyperplanning</button>}
+        {h.ecriture && <button type="button" className="bouton bouton-sortir controle flex-none" onClick={fichier} disabled={!actifs.length}><IconFileSpreadsheet size={15} /> Fichier pour Hyperplanning</button>}</>}
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
-      {publicLien && h.ecriture && <p className="text-second text-slate-500">Vous pouvez modifier cet horaire{auteur ? ` (vos changements sont signés « ${auteur} »)` : ''}. Rien n’est écrit dans Hyperplanning : le fichier des changements s’y reporte.</p>}
+      {publicLien && h.ecriture && !sansChoix && <p className="text-second text-slate-500">Vous pouvez modifier cet horaire{auteur ? ` (vos changements sont signés « ${auteur} »)` : ''}. Rien n’est écrit dans Hyperplanning : le fichier des changements s’y reporte.</p>}
 
       {face === 'grille' && <Grille h={h} w={w} enConflit={enConflit} trop={trop} ecriture={ecriture} ouvrir={ouvrir}
         reserver={(sal, j, b) => setEdition({ ponctuelle: true, init: { sal, j, debut: hm(PLAGES[b][0]), fin: hm(PLAGES[b][1]), ws: [w] } })} />}
-      {face === 'section' && <HoraireSection h={h} w={w} lundi={sem?.lundi} enConflit={enConflit} ouvrir={ouvrir} />}
-      {face === 'agenda' && <Agenda salle={salle} h={h} w={w} enConflit={enConflit} trop={trop} ecriture={ecriture} ouvrir={ouvrir} conflits={conflits} />}
+      {/* Consulter (sansChoix) : on lit, une séance ne s'ouvre pas — on la retouche dans « Préparer l'horaire → Retoucher ». */}
+      {face === 'section' && <HoraireSection h={h} w={w} lundi={sem?.lundi} enConflit={enConflit} ouvrir={sansChoix ? null : ouvrir} />}
+      {face === 'agenda' && <Agenda salle={salle} h={h} w={w} enConflit={enConflit} trop={trop} ecriture={ecriture && !sansChoix} ouvrir={sansChoix ? () => {} : ouvrir} conflits={conflits} seulLire={sansChoix} />}
       {face === 'changements' && <Changements h={h} actifs={actifs} ecriture={ecriture} retirer={retirer} valider={valider} rouvrir={rouvrir} occupe={occupe} />}
 
-      {face !== 'changements' && (conflits.salle.length > 0 || conflits.formation.length > 0) && (
+      {face !== 'changements' && !sansChoix && (conflits.salle.length > 0 || conflits.formation.length > 0) && (
         <div className="carte">
           <EnteteCarte titre={`À régler en ${etiquetteSemaine(sem)}`} sous="Deux séances dans la même salle au même moment ; une même formation à deux endroits (des groupes, peut-être)." />
           <div className="divide-y divide-slate-100">
@@ -330,7 +331,7 @@ function HoraireSection({ h, w, lundi = null, enConflit, ouvrir }) {
                   {couloirs(semaine.filter(l => l.j === j && blocDe(l.dip) === b)).map(({ x, c, n }) => {
                     const g = groupe(x.dip), haut = (Math.min(x.h2, fin) - Math.max(x.h1, debut)) * PXS - 2;
                     return (
-                      <button key={x.k} type="button" onClick={() => ouvrir(x)} title={`${x.mat}\n${x.dip}\n${hm(x.h1)}-${hm(x.h2)} · ${x.sal.join(', ') || 'sans salle'}`}
+                      <button key={x.k} type="button" onClick={ouvrir ? () => ouvrir(x) : undefined} disabled={!ouvrir} title={`${x.mat}\n${x.dip}\n${hm(x.h1)}-${hm(x.h2)} · ${x.sal.join(', ') || 'sans salle'}`}
                         className="absolute flex flex-col justify-start items-stretch text-left rounded-md px-1.5 py-1 overflow-hidden text-mention leading-tight"
                         style={{ ...styleTuileCours(x.mat), top: (Math.max(x.h1, debut) - debut) * PXS + 1, height: Math.max(20, haut),
                           left: `calc(${(c / n) * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)`,
@@ -347,13 +348,13 @@ function HoraireSection({ h, w, lundi = null, enConflit, ouvrir }) {
             </div>))}
         </div>
       </div>)}
-      <p className="text-mention text-slate-500">Une couleur par cours (la même dans tout Lucie). Un clic sur une séance l’ouvre : la déplacer, changer de salle, pour quelles semaines. Un contour rouge : deux séances dans la même salle au même moment.</p>
+      <p className="text-mention text-slate-500">{ouvrir ? 'Une couleur par cours (la même dans tout Lucie). Un clic sur une séance l’ouvre : la déplacer, changer de salle, pour quelles semaines. Un contour rouge : deux séances dans la même salle au même moment.' : 'Une couleur par cours (la même dans tout Lucie). Pour déplacer une séance ou changer de salle : « Préparer l’horaire » → Retoucher.'}</p>
     </div>
   );
 }
 
 /* ─── 2. L'agenda d'une salle ou d'une formation ─── */
-function Agenda({ salle = null, h, w, enConflit, trop, ecriture, ouvrir }) {
+function Agenda({ salle = null, h, w, enConflit, trop, ecriture, ouvrir, seulLire = false }) {
   const [lecture, setLecture] = useState('salle');
   const formations = useMemo(() => [...new Set(h.lignes.map(l => l.dip).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')), [h]);
   // L'horaire d'une SECTION (Charles, 14/12) : toutes ses formations ensemble (TIM bloc 1, 2, 3…), une couleur par formation.
@@ -433,7 +434,7 @@ function Agenda({ salle = null, h, w, enConflit, trop, ecriture, ouvrir }) {
             </div>))}
         </div>
       </div>
-      <p className="text-mention text-slate-500">Glisser une séance la déplace au quart d’heure, d’un jour à l’autre ; la fenêtre qui s’ouvre demande pour quelles semaines.</p>
+      <p className="text-mention text-slate-500">{seulLire ? 'Pour déplacer une séance ou changer de salle : « Préparer l’horaire » → Retoucher.' : 'Glisser une séance la déplace au quart d’heure, d’un jour à l’autre ; la fenêtre qui s’ouvre demande pour quelles semaines.'}</p>
     </div>
   );
 }
