@@ -223,12 +223,13 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
       <div className="carte">
         <EnteteCarte titre={`Les activités du ${dateC(j)}`} sous={`${duJour.length} activité${duJour.length > 1 ? 's' : ''}`} />
         <Tableau className="!border-0 !rounded-none">
-          <TableauEntete><Th>Heure</Th><Th>Section</Th><Th>Épreuve, cours</Th><Th>Nature</Th><Th align="droite">Étudiants</Th><Th>Locaux proposés</Th>{peutRetoucher ? <Th /> : null}</TableauEntete>
+          <TableauEntete><Th>Heure</Th><Th>Cursus</Th><Th>Niveau</Th><Th>Épreuve, cours</Th><Th>Nature</Th><Th align="droite">Étudiants</Th><Th>Locaux proposés</Th>{peutRetoucher ? <Th /> : null}</TableauEntete>
           <tbody>
             {duJour.map(l => { const r = P.parLigne.get(l.ri); return (
               <Tr key={l.ri}>
                 <Td className="whitespace-nowrap tabular-nums">{heure(l.h1)}–{heure(l.h2)}</Td>
-                <Td className="whitespace-nowrap">{l.section} {l.annee}{l.gr && !/^tous$/i.test(l.gr) ? <span className="text-slate-500"> · gr. {l.gr}</span> : null}</Td>
+                <Td className="whitespace-nowrap">{l.section}</Td>
+                <Td className="whitespace-nowrap">{l.annee || '—'}{l.gr && !/^tous$/i.test(l.gr) ? <span className="text-slate-500"> · gr. {l.gr}</span> : null}</Td>
                 <Td>{l.intitule}
                   {(l.titulaire || l.surveillants?.length) ? <span className="block text-mention text-slate-500">
                     {l.titulaire ? <>Titulaire : {l.titulaire}</> : null}{l.titulaire && l.surveillants?.length ? ' · ' : ''}
