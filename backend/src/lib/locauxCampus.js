@@ -46,6 +46,18 @@ export function migrerLocauxCampus() {
   const cols = new Set(essai(() => db.prepare('PRAGMA table_info(campus_local)').all(), []).map(c => c.name));
   for (const [c, t] of [['code_plan', 'TEXT'], ['hors_campus', 'INTEGER NOT NULL DEFAULT 0'], ['rapproche_par', 'TEXT'], ['rapproche_le', 'TEXT']])
     if (!cols.has(c)) db.exec(`ALTER TABLE campus_local ADD COLUMN ${c} ${t}`);
+  // LE FAUX IMPORT DU 14/12/2026 (13 h 33) : l'horaire des examens passé par « Importer des locaux » ; sa colonne « NOMBRE ETUDIANTS »
+  // a été lue comme le nom du local (124 « locaux » nommés « 2 », « 3 », « 84 »…). Retirés une fois, eux seuls : nom fait de chiffres
+  // (éventuellement suivis d'une parenthèse) et posés dans cette minute-là.
+  try {
+    const fait = db.prepare("SELECT valeur FROM lucie_config WHERE cle = 'campus_faux_import_1412'").get();
+    if (!fait) {
+      const n = db.prepare(`DELETE FROM campus_local WHERE maj_le >= '2026-12-14 12:30' AND maj_le < '2026-12-14 12:40'
+        AND ((nom GLOB '[0-9]*' AND nom NOT GLOB '*[A-Za-z]*') OR nom GLOB '[0-9]* (*')`).run().changes;
+      db.prepare("INSERT INTO lucie_config (cle, valeur) VALUES ('campus_faux_import_1412', ?)").run(String(n));
+      if (n) console.log(`[locaux du campus] ${n} faux locaux du 14/12 retirés`);
+    }
+  } catch (e) { console.error('[locaux du campus] nettoyage du 14/12', e.message); }
 }
 
 const TYPES_PLAN = new Set(['salle', 'aud', 'bur', 'arch', 'labo', 'autre']);
@@ -336,11 +348,15 @@ export async function importerLocaux(buf, { ecrire = true, par, noms = [] } = {}
   }
   const rapproches = [];
   const rows = await lireTableau(buf); if (rows.length < 2) throw refus('Le fichier est vide.');
-  const c = colonnes(rows[0], { nom: /^(nom|local|salle|nom_sal|libelle)/, batiment: /^bat/, etage: /^(etage|niveau)/, places: /(places|capacite|nb)/, type: /^type/, equipements: /equip/, pmr: /(pmr|accessib)/, note: /^(note|remarque)/ });
+  const c = colonnes(rows[0], { nom: /^(nom(?!bre)|local(?! inclusif| doublon)|salle|nom_sal|libelle)/, batiment: /^bat/, etage: /^(etage|niveau)/, places: /(places|capacite|nb)/, type: /^type/, equipements: /equip/, pmr: /(pmr|accessib)/, note: /^(note|remarque)/ });
   if (c.nom == null) throw refus('Colonne du nom du local introuvable (Nom, Local ou Salle).');
+  const entetes = rows[0].map(x => sansAccent(x));
+  if (entetes.some(x => /examen|debut|titulaire|surveillance/.test(x)))
+    throw refus('Ce fichier ressemble à un horaire des examens, pas à un registre des locaux. L’horaire de janvier se dépose dans Examens → La session de janvier → « Déposer un nouvel horaire ».');
   const lus = [], refuses = [];
   for (const r of rows.slice(1)) {
     const lu = String(r[c.nom] ?? '').trim(); if (!lu) continue;
+    if (/^\d+(\s*\(.*\))?$/.test(lu)) { refuses.push(`« ${lu} » : un nombre n’est pas le nom d’un local`); continue; }
     const k = codeDuLocal(lu), memes = k ? (connus.get(k) || []) : [];
     const nom = memes.includes(lu) ? lu : memes.length === 1 ? memes[0] : lu;
     if (nom !== lu) rapproches.push({ fichier: lu, nom });
