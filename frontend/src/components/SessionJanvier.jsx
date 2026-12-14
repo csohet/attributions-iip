@@ -4,7 +4,7 @@
  * Onglet de la simulation (Lucie et lien de la HELB). La règle : `lib/sessionJanvier.js`.
  */
 import { useMemo, useRef, useState } from 'react';
-import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite } from '../lib/sessionJanvier.js';
+import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite, surveillantsSession } from '../lib/sessionJanvier.js';
 import { saisir, demander, informer } from '../lib/dialogue.jsx';
 import { COUL } from './AttributionSalles.jsx';
 import { authHeaders } from '../lib/api.js';
@@ -103,6 +103,9 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
   for (const l of duJour) for (const [nom, n] of P.parLigne.get(l.ri)?.locaux || []) occ.get(nom)?.push({ l, n });
 
   const valide = D.examens.statut === 'valide';
+  const surv = surveillantsSession(D);
+  const parRi = new Map(D.examens.lignes.map(l => [l.ri, l]));
+  const SV = new Set(surv.flatMap(x => x.conflits.flatMap(([a, b2]) => [`${a}|${x.nom}`, `${b2}|${x.nom}`])));
   const peutRetoucher = !!simulationId && !valide;
   const api = async (url, corps) => {
     setErreur(null);
@@ -226,7 +229,10 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
               <Tr key={l.ri}>
                 <Td className="whitespace-nowrap tabular-nums">{heure(l.h1)}–{heure(l.h2)}</Td>
                 <Td className="whitespace-nowrap">{l.section} {l.annee}{l.gr && !/^tous$/i.test(l.gr) ? <span className="text-slate-500"> · gr. {l.gr}</span> : null}</Td>
-                <Td>{l.intitule}</Td>
+                <Td>{l.intitule}
+                  {(l.titulaire || l.surveillants?.length) ? <span className="block text-mention text-slate-500">
+                    {l.titulaire ? <>Titulaire : {l.titulaire}</> : null}{l.titulaire && l.surveillants?.length ? ' · ' : ''}
+                    {l.surveillants?.length ? <>Surveillance : {l.surveillants.map((n, k) => <span key={n}>{k ? ', ' : ''}<span style={SV.has(`${l.ri}|${n}`) ? { color: 'var(--c-refuse)', fontWeight: 700 } : undefined}>{n}</span></span>)}</> : null}</span> : null}</Td>
                 <Td className="whitespace-nowrap"><span className="inline-flex items-center gap-1.5"><i className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: TEINTE[l.nature] || '#94A3B8' }} />{NATURE[l.nature]}</span></Td>
                 <Td align="droite" className="whitespace-nowrap tabular-nums">{l.eff != null ? fmt(l.eff) : <span className="text-slate-500">inconnu</span>}{l.eff != null && l.source ? <span className="text-mention text-slate-500"> {l.source === 'iip' ? 'IIP' : 'HELB'}</span> : null}</Td>
                 <Td>{!r ? <span className="text-slate-500">—</span> : <>
@@ -241,6 +247,22 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
               </Tr>); })}
           </tbody>
         </Tableau>
+      </div>
+
+      {/* LES SURVEILLANTS DE LA SESSION (Charles, 14/12 : « toute la partie gestion dont on a besoin ») : qui surveille combien de fois, quand,
+          et qui est pris à deux endroits à la même heure. Lus des colonnes SURVEILLANCE 1 à 6 du fichier. */}
+      <div className="carte">
+        <EnteteCarte titre="Les surveillants" sous={surv.length ? `${surv.length} personnes · ${surv.reduce((t, x) => t + x.n, 0)} surveillances · ${L.filter(l => l.nature === 'ecrit' && !l.surveillants?.length).length} écrits sans surveillant` : 'Le fichier ne nomme aucun surveillant (colonnes SURVEILLANCE 1 à 6).'} />
+        {surv.length > 0 && <Tableau className="!border-0 !rounded-none" dense>
+          <TableauEntete><Th>Surveillant</Th><Th align="droite">Surveillances</Th><Th>Quand</Th></TableauEntete>
+          <tbody>
+            {surv.map(x => <Tr key={x.nom}>
+              <Td className="whitespace-nowrap font-semibold">{x.nom}{x.conflits.length ? <span className="ml-2 text-mention font-bold" style={{ color: 'var(--c-refuse)' }}>pris deux fois à la même heure</span> : null}</Td>
+              <Td align="droite" className="tabular-nums">{x.n}</Td>
+              <Td className="text-second">{x.lignes.map(ri => { const l = parRi.get(ri); return l ? `${dateC(l.date)} ${heure(l.h1)}` : ''; }).join(' · ')}</Td>
+            </Tr>)}
+          </tbody>
+        </Tableau>}
       </div>
     </div>);
 }

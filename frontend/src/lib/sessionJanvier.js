@@ -118,3 +118,18 @@ export function affectationPourLeFichier(P) {
   for (const [ri, r] of P.parLigne) a[ri] = { tot: r.tot ?? null, locaux: r.locaux };
   return a;
 }
+
+/** LES SURVEILLANTS (Charles, 14/12) : chaque personne, ses surveillances, et celles qui se chevauchent (deux salles à la même heure).
+ *  Rend [{ nom, n, lignes: [ri], conflits: [[ri, ri]] }], du plus chargé au moins chargé. Le titulaire n'est pas compté : il examine. */
+export function surveillantsSession(D) {
+  const ex = D.examens; if (!ex) return [];
+  const par = new Map();
+  for (const l of ex.lignes) for (const nom of l.surveillants || []) (par.get(nom) || par.set(nom, []).get(nom)).push(l);
+  return [...par.entries()].map(([nom, L]) => {
+    L.sort((a, b) => a.date.localeCompare(b.date) || a.h1 - b.h1);
+    const conflits = [];
+    for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length && L[k].date === L[i].date; k++) if (chevauche(L[i], L[k])) conflits.push([L[i].ri, L[k].ri]);
+    return { nom, n: L.length, lignes: L.map(l => l.ri), conflits };
+  }).sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'fr'));
+}
+
