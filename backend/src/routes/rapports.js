@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import { listeLocaux, TYPES as TYPES_LOCAL_CAMPUS } from '../lib/locauxCampus.js';
 import { donneesConception, ficheConceptionHtml, organisationsHtml, pieceConception, STYLES_CONCEPTION_CAMPUS } from './grille.js';
 import { dispensesDeLUE } from '../lib/dispenses.js';
 import { declarerTitre, codeListe } from '../lib/codesPieces.js';
@@ -3423,26 +3424,26 @@ export const RAPPORTS = [
 
   {
     id: 'organisation-locaux', domaine: 'organisation', params: [],
-    libelle: 'Locaux de l’Institut',
-    aide: "Type, capacité et équipements.",
-    colonnes: COLS([['nom', 'Local', 18], ['type', 'Type', 26],
-      ['places', 'Places'], ['equipements', 'Équipements', 44],
-      ['actif', 'En service', 12]]),
+    libelle: 'Les locaux du campus',
+    aide: "Local par local : bâtiment, niveau, type, places et équipement (registre des locaux du campus).",
+    colonnes: COLS([['nom', 'Local', 18], ['batiment', 'Bâtiment', 10], ['etage', 'Niveau', 8], ['type', 'Type', 22],
+      ['places', 'Places'], ['equipements', 'Équipements', 40]]),
     /**
-     * DEUX DÉFINITIONS DE « local » COHABITENT dans le dépôt : celle du schéma
-     * d'origine (« equipement », « micro », « son ») et celle des fondations
-     * locaux (« equipements », « actif »). La base réelle porte la seconde,
-     * mais une instance ancienne peut porter la première : on lit ce qui
-     * existe plutôt que de supposer.
+     * LES LOCAUX DU CAMPUS (Charles, 14/12/2026) : ceux de l'outil des locaux du campus (`campus_local`, rempli par
+     * l'import du registre), en service seulement. Tant qu'il est vide, l'ancienne table des locaux de Lucie.
      */
     lignes: () => {
+      const camp = listeLocaux([]).filter(l => l.fiche && l.actif);
+      if (camp.length) {
+        const typeLib = new Map(TYPES_LOCAL_CAMPUS);
+        return camp.map(l => ({ nom: l.nom, batiment: l.batiment || '', etage: l.etage ?? '', type: (/^Registre[^:]*: (.+)$/.exec(l.note || '') || [])[1] || typeLib.get(l.type) || l.type || '',
+          places: l.places ?? null, equipements: l.equipements || '' }))
+          .sort((a, b) => String(a.batiment).localeCompare(String(b.batiment)) || String(a.etage).localeCompare(String(b.etage), 'fr', { numeric: true })
+            || a.nom.localeCompare(b.nom, 'fr', { numeric: true }));
+      }
       const cols = new Set(db.prepare('PRAGMA table_info(local)').all().map(c => c.name));
-      const eq = cols.has('equipements') ? 'equipements'
-        : cols.has('equipement') ? 'equipement' : "''";
-      const actif = cols.has('actif') ? "CASE WHEN actif = 1 THEN 'oui' ELSE 'non' END"
-        : "'oui'";
-      return db.prepare(`SELECT nom, type, places, ${eq} AS equipements,
-        ${actif} AS actif FROM local ORDER BY type, nom`).all();
+      const eq = cols.has('equipements') ? 'equipements' : cols.has('equipement') ? 'equipement' : "''";
+      return db.prepare(`SELECT nom, '' AS batiment, '' AS etage, type, places, ${eq} AS equipements FROM local ORDER BY type, nom`).all();
     },
   },
 ];
