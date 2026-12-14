@@ -141,13 +141,25 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
   const choixBatNiv = colonne => <>
     <div className={colonne ? 'grid grid-cols-2 gap-1.5' : 'flex gap-1.5'} role="group" aria-label="Bâtiment">
       {ORDRE_BATIMENTS.filter(k => PLANS[k]).map(k => <button key={k} type="button" aria-pressed={bat === k} onClick={() => { setBat(k); const n = Object.keys(PLANS[k].etages)[0]; setNiv(Number(n ?? PLANS[k].niveaux[0])); setChoisi(null); }}
-        className="min-w-11 px-2 h-11 font-black text-lg border" style={bat === k ? { background: 'var(--cp-marine)', color: '#fff', borderColor: 'var(--cp-marine)' } : { background: '#fff', borderColor: 'var(--cp-filet)', color: 'var(--cp-encre)' }}>{k}</button>)}
+        className={`${colonne ? 'h-9 text-base' : 'min-w-11 px-2 h-11 text-lg'} font-black border`} style={bat === k ? { background: 'var(--cp-marine)', color: '#fff', borderColor: 'var(--cp-marine)' } : { background: '#fff', borderColor: 'var(--cp-filet)', color: 'var(--cp-encre)' }}>{k}</button>)}
     </div>
     <div className={colonne ? 'flex flex-col-reverse gap-1 items-stretch' : 'flex gap-1'} role="group" aria-label="Niveau">
       {plan.niveaux.map(n => <button key={n} type="button" aria-pressed={niv === n} onClick={() => { setNiv(n); setChoisi(null); }} title={plan.etages[n] ? `Niveau ${n}` : `Niveau ${n} — à redessiner`}
-        className={`${colonne ? 'h-8 w-full text-left px-3' : 'w-9 h-9'} font-black text-white`} style={{ background: COUL_NIV[n], opacity: plan.etages[n] ? 1 : 0.35, outline: niv === n ? '3px solid var(--cp-encre)' : undefined, outlineOffset: 2 }}>{colonne ? `Niveau ${n}` : n}</button>)}
+        className={`${colonne ? 'h-7 w-full text-left px-2.5 text-second' : 'w-9 h-9'} font-black text-white`} style={{ background: COUL_NIV[n], opacity: plan.etages[n] ? 1 : 0.35, outline: niv === n ? '3px solid var(--cp-encre)' : undefined, outlineOffset: 2 }}>{colonne ? `Niveau ${n}` : n}</button>)}
     </div>
   </>;
+  /** La colonne de gauche des plans (Charles, 14/12 : « que tout tienne en une page… en mode vertical pour le choix ») :
+   *  le bâtiment, ses étages empilés (le plus haut en haut), puis les couleurs. */
+  const colonnePlans = (
+    <div className="flex flex-col gap-3">
+      {choixBatNiv(true)}
+      <div className="flex flex-col gap-1 text-second" role="group" aria-label="Couleurs">
+        <span className="text-mention font-semibold uppercase tracking-wide" style={{ color: 'var(--cp-gris)' }}>Couleurs</span>
+        {[['vie', 'Occupé / libre'], ['remplissage', 'Remplissage'], ['type', 'Par type']].map(([v, t]) => (
+          <button key={v} type="button" aria-pressed={mode === v} onClick={() => setMode(v)} className="h-8 px-2.5 text-left border"
+            style={mode === v ? { background: '#fff', borderColor: 'var(--cp-marine)', color: 'var(--cp-encre)', fontWeight: 700 } : { background: 'transparent', borderColor: 'var(--cp-filet)', color: 'var(--cp-gris)' }}>{t}</button>))}
+      </div>
+    </div>);
   return (
     <div className="campus space-y-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -162,12 +174,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
           <button type="button" aria-pressed={vue3d === 'campus'} onClick={() => setVue3d('campus')}>Campus en volume</button>
           <button type="button" aria-pressed={vue3d === 'batiment'} onClick={() => setVue3d('batiment')}>Un bâtiment</button>
         </div>}
-        {(vue === 'plans' || vue === 'elevation') && choixBatNiv(false)}
-        {vue === 'plans' && <div className="segments ml-auto" role="group" aria-label="Couleurs">
-          <button type="button" aria-pressed={mode === 'vie'} onClick={() => setMode('vie')}>Occupé / libre</button>
-          <button type="button" aria-pressed={mode === 'remplissage'} onClick={() => setMode('remplissage')}>Remplissage</button>
-          <button type="button" aria-pressed={mode === 'type'} onClick={() => setMode('type')}>Par type</button>
-        </div>}
+        {vue === 'elevation' && choixBatNiv(false)}
         {auRemplissage && <div className="segments" role="group" aria-label="Remplissage : sur quelle durée">
           {[['creneau', 'Au créneau'], ['jour', 'La journée'], ['semaine', 'La semaine']].map(([v, t]) => <button key={v} type="button" aria-pressed={portee === v} onClick={() => setPortee(v)}>{t}</button>)}
         </div>}
@@ -196,7 +203,8 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
           Le plan de cet étage est reçu ; il sera redessiné comme R1 et R3.
         </div>
       ) : (
-        <div className={`grid gap-4 items-start ${allonge || !choix ? '' : 'xl:grid-cols-[minmax(0,1fr)_20rem]'}`}>
+        <div className={`grid gap-3 items-start lg:grid-cols-[8.5rem_minmax(0,1fr)] ${allonge || !choix ? '' : 'xl:grid-cols-[8.5rem_minmax(0,1fr)_18rem]'}`}>
+          {colonnePlans}
           <div className="carte p-3 min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-3 mb-1">
               <b className="text-lg">{plan.nom} · niveau {niv}</b>
@@ -258,7 +266,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
                   <span>{JOURS[j]}{lundi ? ` (semaine du ${new Date(lundi).toLocaleDateString('fr-BE')})` : ''}, {PLAGES[b]}</span></>}
             </div>
           </div>
-          {choix && <FicheLocal key={choix[0]} onRenommer={onRenommer} l={choix} i={indexDe(choix[0])} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage={mode === 'remplissage'} />}
+          {choix && <div className={`min-w-0 overflow-y-auto ${allonge ? 'lg:col-start-2' : ''}`} style={{ maxHeight: restePlan + 40 }}><FicheLocal key={choix[0]} onRenommer={onRenommer} l={choix} i={indexDe(choix[0])} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage={mode === 'remplissage'} /></div>}
         </div>))}
 
       {(vue === 'elevation' || vue === '3d') && (
