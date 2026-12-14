@@ -348,7 +348,7 @@ function HoraireSection({ h, w, lundi = null, enConflit, ouvrir }) {
             </div>))}
         </div>
       </div>)}
-      <p className="text-mention text-slate-500">{ouvrir ? 'Une couleur par cours (la même dans tout Lucie). Un clic sur une séance l’ouvre : la déplacer, changer de salle, pour quelles semaines. Un contour rouge : deux séances dans la même salle au même moment.' : 'Une couleur par cours (la même dans tout Lucie). Pour déplacer une séance ou changer de salle : « Préparer l’horaire » → Retoucher.'}</p>
+      <p className="text-mention text-slate-500">{ouvrir ? 'Une couleur par cours (la même dans tout Lucie). Un clic sur une séance l’ouvre : la déplacer, changer de salle, pour quelles semaines. Un contour rouge : deux séances dans la même salle au même moment.' : 'Une couleur par cours (la même dans tout Lucie). Pour déplacer une séance ou changer de salle : Horaire → Retoucher.'}</p>
     </div>
   );
 }
@@ -434,7 +434,7 @@ function Agenda({ salle = null, h, w, enConflit, trop, ecriture, ouvrir, seulLir
             </div>))}
         </div>
       </div>
-      <p className="text-mention text-slate-500">{seulLire ? 'Pour déplacer une séance ou changer de salle : « Préparer l’horaire » → Retoucher.' : 'Glisser une séance la déplace au quart d’heure, d’un jour à l’autre ; la fenêtre qui s’ouvre demande pour quelles semaines.'}</p>
+      <p className="text-mention text-slate-500">{seulLire ? 'Pour déplacer une séance ou changer de salle : Horaire → Retoucher.' : 'Glisser une séance la déplace au quart d’heure, d’un jour à l’autre ; la fenêtre qui s’ouvre demande pour quelles semaines.'}</p>
     </div>
   );
 }

@@ -14,7 +14,7 @@ import { demander, saisir } from '../lib/dialogue.jsx';
 import { Fenetre, EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide, RailLateral } from './ui.jsx';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { reglageComplet, effectifsAvecPertes, bilanPertes, placesPerdues, uesPourExceptions, BLOCS_ABANDON, TAUX_DEFAUT, MOIS_Q2, reste } from '../lib/pertesLocaux.js';
-import { IconChevronRight, IconChevronDown, IconLink } from '@tabler/icons-react';
+import { IconChevronRight, IconChevronDown, IconLink, IconSchool, IconCalendarWeek } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 import StatsSalles from './StatsSalles.jsx';
@@ -78,15 +78,17 @@ const PARTIES = [
   { cle: 'config', libelle: 'Configuration', icone: IconSettings, lucie: true, vues: [
     ['periode', 'La période', IconCalendar], ['sections', 'Les sections', IconLink], ['rapprocher', 'Rapprocher les salles', IconMapPin], ['pertes', 'Effectifs et pertes', IconTrendingDown], ['acces', 'Les accès', IconShare]] },
   { cle: 'horaire', libelle: 'Horaire', icone: IconCalendarTime, vues: [
-    ['cours', 'Les besoins des cours', IconListDetails], ['controler', 'Contrôler', IconAlertTriangle], ['placer', 'Placer', IconArrowsExchange], ['retoucher', 'Retoucher', IconPencil], ['valider', 'Valider', IconLock]] },
+    ['classe', 'L’horaire d’une classe', IconCalendarWeek], ['cours', 'Les besoins des cours', IconListDetails], ['controler', 'Contrôler', IconAlertTriangle], ['placer', 'Placer', IconArrowsExchange], ['retoucher', 'Retoucher', IconPencil], ['valider', 'Valider', IconLock]] },
   { cle: 'locaux', libelle: 'Locaux', icone: IconBuilding, vues: [
     ['registre', 'Le registre', IconList], ['plans', 'Plans, élévation, 3D', IconMap], ['libre', 'Libre maintenant', IconDoor]] },
   { cle: 'stats', libelle: 'Statistiques', icone: IconChartBar, vues: [
     ['occupation', 'L’occupation', IconChartBar], ['perdues', 'Les places perdues', IconArmchair], ['bilan', 'Les pertes d’effectifs', IconTrendingDown], ['impact', 'Ce que la proposition aurait changé', IconArrowsDiff]] },
+  // LES EXAMENS (Charles, 14/12 : « un onglet spécial examens », avec Vanessa) : la session de janvier, que Hyperplanning ne gère pas.
+  { cle: 'examens', libelle: 'Examens', icone: IconSchool, vues: [['janvier', 'La session de janvier', IconSchool]] },
 ];
 const PARTIE_DE = Object.fromEntries(PARTIES.flatMap(p => p.vues.map(([v]) => [v, p.cle])));
 /** Les vues qui lisent l'horaire d'Hyperplanning : sans export déposé, elles l'attendent. */
-const AVEC_HORAIRE = new Set(['controler', 'placer', 'retoucher', 'valider', 'occupation', 'perdues', 'bilan', 'impact']);
+const AVEC_HORAIRE = new Set(['classe', 'controler', 'placer', 'retoucher', 'valider', 'occupation', 'perdues', 'bilan', 'impact']);
 /** Une ancienne étape (lien gardé, sessionStorage) retrouve sa vue. */
 const ANCIENNES = { locaux: 'libre', horaire: 'retoucher' };
 export const vueLocaux = v => (PARTIE_DE[v] ? v : ANCIENNES[v] || null);
@@ -119,7 +121,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const [pertes, setPertes] = useState({ reglage: null });
   const reglage = useMemo(() => reglageComplet(pertes.reglage), [pertes.reglage]);
   const presents = reglage.presents;
-  const [faceH, setFaceH] = useState('section');
+  const [faceH, setFaceH] = useState('grille');   // l'horaire d'une classe a sa vue (Horaire → L'horaire d'une classe)
   const [salleAgenda, setSalleAgenda] = useState(null);   // ouverte depuis un plan : l'agenda de cette salle
   // Les actions du rail qui ouvrent quelque chose DANS une vue (ajouter un local, importer) : un compteur que la vue écoute.
   const [demande, setDemande] = useState({ cle: null, n: 0 });
@@ -223,6 +225,10 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {loc && ['registre', 'plans', 'libre'].includes(vue) && <EtapeLocaux vueRail={vue} versAgenda={h ? versAgenda : null} donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur}
         demande={['ajouter-local', 'importer-locaux'].includes(demande.cle) ? demande : null} />}
       {/* 4 STATISTIQUES */}
+      {h && vue === 'classe' && <HoraireCampus key={`c${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
+        horaire={h} onHoraire={setH} face="section" sansChoix />}
+      {vue === 'janvier' && (donnees?.examens ? <SessionJanvier key={simulationId || jeton} donnees={donnees} simulationId={simulationId} />
+        : <Encadre etat="neutre">L’horaire des examens n’est pas encore déposé pour cette période. {pub ? 'Demandez-le à la direction de l’IIP.' : <>Configuration → La période → menu <b>Plus</b> de la période → « Déposer l’horaire des examens (janvier) » : le fichier Excel du campus, sans effectifs ; Lucie les calcule.</>}</Encadre>)}
       {h && vue === 'occupation' && <StatsSalles donnees={donnees} />}
       {h && loc && vue === 'perdues' && <VuePlacesPerdues h={h} loc={loc} bes={bes} effectifs={effectifs} inscrits={inscrits} donnees={donnees} reglage={reglage} />}
       {h && vue === 'bilan' && <VueBilanPertes h={h} donnees={donnees} inscrits={inscrits} reglage={reglage} versReglage={pub ? null : () => aller('pertes')} />}
@@ -858,7 +864,7 @@ function EtapeControler({ defauts, presents, donnees, simulationId, allerA }) {
     <div className="space-y-3">
       <div className="flex items-center gap-3 flex-nowrap overflow-x-auto">
         <div className="segments flex-none" role="group" aria-label="Vue">
-          {[['defauts', 'Ce qui ne va pas'], ['creneau', 'Un créneau'], ...(donnees?.examens ? [['janvier', 'La session de janvier']] : [])].map(([v, l]) =>
+          {[['defauts', 'Ce qui ne va pas'], ['creneau', 'Un créneau']].map(([v, l]) =>
             <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)}>{l}</button>)}
         </div>
         <span className="flex-1" />
@@ -866,7 +872,6 @@ function EtapeControler({ defauts, presents, donnees, simulationId, allerA }) {
           title="Les inscrits baissent au fil du quadrimestre (pertes par bloc), puis seuls les présents comptent">Pertes et {Math.round(presents * 100)} % de présents comptés</button>}
       </div>
       {vue === 'creneau' && <SimulateurSalles donnees={donnees} />}
-      {vue === 'janvier' && <SessionJanvier donnees={donnees} simulationId={simulationId} />}
       {vue === 'defauts' && <>
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
           {['places', 'conflit', 'type', 'equipement', 'pmr', 'batiment'].map(c => <TuileEtat key={c} taille="compacte" etat={compte(c) ? NATURES[c].etat : 'reussi'} valeur={compte(c)} libelle={NATURES[c].libelle} />)}
