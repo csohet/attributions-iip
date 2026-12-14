@@ -336,25 +336,42 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
       {void B}
     </g>;
   };
-  // Le Nile va du N au P (Charles, 14/12 : « de côté, un trapèze, du N vers le P, jusqu'au P5 en hauteur ») : son verre noir s'étire
-  // d'une barre à l'autre, plus long en haut qu'en bas, et monte jusqu'au haut du niveau 5 du P.
+  /* LE NILE (Charles, 14/12, schémas validés) : posé sur le BLOC P1-P2, qui fait toute la longueur du P et va jusqu'au N ; un volume de
+     verre noir HAUT côté P (jusqu'au toit du P5) et BAS côté N — vu de la rue, un trapèze ; vu face au P, deux rectangles l'un dans
+     l'autre (la face côté N, petite, derrière la face côté P, grande). Le remplissage de la salle monte dans son socle vitré. */
   const nile = (b, bas, r, k) => {
     const P = bats.find(x => x.k === 'P'), N = ctx.find(x => x.k === 'N');
-    const v0 = P ? P.v + P.dv + 1 : b.v, v1 = N ? N.v - 1 : b.v + b.dv;
-    const u0 = b.u, u1 = b.u + b.du, L = v1 - v0, zw = eau[k] || 0;
-    const zHaut = P && P.p.niveaux.includes(5) ? zDe(5) + HS : bas + 2 * HS;
-    const socle = 0.4 * HS;
-    const s0 = [u0 + b.du * 0.15, v0 + L * 0.22, u1 - b.du * 0.15, v1 - L * 0.22];   // le socle vitré, au milieu, en retrait
+    const v0 = P ? P.v + P.dv : b.v, v1 = N ? N.v : b.v + b.dv, zw = eau[k] || 0;
+    const zSocle = P ? zDe(Math.min(...P.p.niveaux)) : 0;
+    const zBloc = P && P.p.niveaux.includes(3) ? zDe(3) : bas;          // le dessus du bloc P1-P2
+    const zHaut = P && P.p.niveaux.includes(5) ? zDe(5) + HS : zBloc + 2 * HS;
+    const uc = b.u + b.du / 2, demi = b.du / 2, socle = 0.35 * HS;
+    // Les deux bouts : côté P (petit, bas) et côté N (grand, haut), en [u gauche, u droite, z bas, z haut].
+    // Charles, 14/12 : « plus haut vers le P, bas vers le N, et plus grand ». Le bout côté P monte au toit du P5, sur toute la largeur ;
+    // le bout côté N, plus bas et un peu plus étroit. Le volume occupe toute l'esplanade, du P au N.
+    const bout0 = [uc - demi * 1.08, uc + demi * 1.08, zBloc + socle * 0.6, zHaut];
+    const bout1 = [uc - demi * 0.86, uc + demi * 0.86, zBloc + socle, zBloc + socle + (zHaut - zBloc - socle) * 0.42];
+    const vA = v0 + 0.5, vB = v1 - 0.5;
+    const c0 = [[bout0[0], vA, bout0[2]], [bout0[1], vA, bout0[2]], [bout0[1], vA, bout0[3]], [bout0[0], vA, bout0[3]]];
+    const c1 = [[bout1[0], vB, bout1[2]], [bout1[1], vB, bout1[2]], [bout1[1], vB, bout1[3]], [bout1[0], vB, bout1[3]]];
+    const facesN = [
+      { p: c0, o: -0.1 }, { p: c1, o: -0.05 },
+      { p: [c0[0], c0[1], c1[1], c1[0]], o: -0.35 }, { p: [c0[3], c0[2], c1[2], c1[3]], o: 0.15 },
+      { p: [c0[0], c0[3], c1[3], c1[0]], o: -0.2 }, { p: [c0[1], c0[2], c1[2], c1[1]], o: -0.28 },
+    ].map(f => ({ ...f, d: profondeur(f.p.reduce((t, q) => t + q[0], 0) / 4, f.p.reduce((t, q) => t + q[1], 0) / 4) + f.p.reduce((t, q) => t + q[2], 0) / 4 * 0.001 }))
+      .sort((a, c) => a.d - c.d);
+    const sx0 = uc - demi * 0.6, sx1 = uc + demi * 0.6, sy0 = v0 + (v1 - v0) * 0.25, sy1 = v1 - (v1 - v0) * 0.2;
     return <>
-      {/* les caissons de verre dépoli sur l'esplanade, devant le Nile */}
-      {[[u1 + 3, v0 + L * 0.1, 3, L * 0.2], [u1 + 3, v0 + L * 0.42, 3, L * 0.12], [u1 + 3, v0 + L * 0.68, 3, L * 0.2]].map(([a2, b2, da, db], i) =>
-        <g key={`c${i}`}>{face(a2, b2, a2 + da, b2 + db, bas, bas + 0.32 * HS, '#CDE7E4', 0.9, '#9DBDB9')}</g>)}
-      <polygon points={pts([iso(s0[0], s0[1], bas), iso(s0[2], s0[1], bas), iso(s0[2], s0[3], bas), iso(s0[0], s0[3], bas)])} style={{ fill: '#F7F9FC', stroke: TRAIT, strokeWidth: 0.5 }} />
-      {zw > 0.01 && face(s0[0], s0[1], s0[2], s0[3], bas, bas + socle * zw, r?.salles ? couleurRemplissage(r) : '#E9EDF2', 0.9)}
-      {face(s0[0], s0[1], s0[2], s0[3], bas, bas + socle, '#9FB8C9', 0.3, '#5B6C86')}
-      {/* le verre noir : un trapèze de côté, court en bas, long en haut, d'une barre à l'autre */}
-      {tronc([u0 + b.du * 0.05, v0 + L * 0.12, u1 - b.du * 0.05, v1 - L * 0.12], [u0 - 1, v0, u1 + 1, v1], bas + socle, zHaut, '#1B2430', 0.96, '#0B1118', 'corps')}
-      {tronc([u0 + b.du * 0.03, v0 + L * 0.08, u1 - b.du * 0.03, v1 - L * 0.08], [u0 - 0.5, v0 + L * 0.03, u1 + 0.5, v1 - L * 0.03], bas + socle + (zHaut - bas - socle) * 0.5, bas + socle + (zHaut - bas - socle) * 0.78, '#8FA8C4', 0.2, null, 'reflet')}
+      {/* le bloc P1-P2 : toute la longueur du P, jusqu'au N */}
+      {P && face(P.u, v0, P.u + P.du, v1, zSocle, zBloc - 0.4, '#B9C0C9', 1, '#8A96A6')}
+      {/* les caissons de verre dépoli sur le bloc, devant le Nile */}
+      {[[P.u + P.du * 0.72, sy0, 4, (sy1 - sy0) * 0.3], [P.u + P.du * 0.72, sy0 + (sy1 - sy0) * 0.6, 4, (sy1 - sy0) * 0.35]].map(([a2, b2, da, db], i) =>
+        <g key={`c${i}`}>{face(a2, b2, a2 + da, b2 + db, zBloc, zBloc + 0.3 * HS, '#CDE7E4', 0.9, '#9DBDB9')}</g>)}
+      {/* le socle vitré, où monte l'eau du remplissage */}
+      {zw > 0.01 && face(sx0, sy0, sx1, sy1, zBloc, zBloc + socle * zw, r?.salles ? couleurRemplissage(r) : '#E9EDF2', 0.9)}
+      {face(sx0, sy0, sx1, sy1, zBloc, zBloc + socle, '#9FB8C9', 0.3, '#5B6C86')}
+      {/* le verre noir, haut côté P, bas côté N */}
+      {facesN.map((f, i) => <polygon key={`n${i}`} points={pts(f.p.map(q => iso(...q)))} style={{ fill: nuance('#1B2430', f.o), opacity: 0.97, stroke: '#3A4656', strokeWidth: 0.5 }} />)}
     </>;
   };
   // Les façades : un bandeau de fenêtres sombre par étage, sur le verre de l'étage — le bâtiment se lit comme un immeuble.
@@ -377,8 +394,8 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
             onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onChoisirBat(b.k); } }}>
             <title>{`${b.p.nom} — ouvrir ses étages en 3D`}</title>
             {/* le socle : les murs de granit sombre de l'esplanade (photo de Charles, 14/12) */}
-            {bas > 0 && face(b.u, b.v, b.u + b.du, b.v + b.dv, 0, bas - 0.4, '#4A505A', 1, '#2E333A')}
-            {face(b.u - 1.5, b.v - 1.5, b.u + b.du + (b.k === 'Nile' ? 8 : 1.5), b.v + b.dv + 1.5, bas - 2, bas, b.k === 'Nile' ? '#AFB4BB' : '#C9D2DE', 1, TRAIT)}
+            {b.k !== 'Nile' && bas > 0 && face(b.u, b.v, b.u + b.du, b.v + b.dv, 0, bas - 0.4, '#4A505A', 1, '#2E333A')}
+            {b.k !== 'Nile' && face(b.u - 1.5, b.v - 1.5, b.u + b.du + 1.5, b.v + b.dv + 1.5, bas - 2, bas, '#C9D2DE', 1, TRAIT)}
             {b.k === 'Nile' ? nile(b, bas, rs[`${b.k}|${niv[0]}`], `${b.k}|${niv[0]}`) : niv.map(n => {
               const [du, dv, ou, ov] = b.boiteDe(b.p.etages[n], n); const x0 = b.u + ou, y0 = b.v + ov, x1 = x0 + du, y1 = y0 + dv;
               const z0 = zDe(n), z1 = z0 + HS - 0.8, k = `${b.k}|${n}`, r = rs[k];
