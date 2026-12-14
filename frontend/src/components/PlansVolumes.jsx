@@ -8,7 +8,7 @@
 // Le remplissage (étudiants ÷ places) vient de lib/remplissage.js ; l'eau monte et descend en douceur quand le créneau change.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconRotate, IconRotateClockwise, IconChevronUp, IconChevronDown } from '@tabler/icons-react';
-import { couleurRemplissage, niveauRemplissage, pctRemplissage, surcharge } from '../lib/remplissage';
+import { COULEURS_REMPLISSAGE, couleurRemplissage, niveauRemplissage, pctRemplissage, surcharge } from '../lib/remplissage';
 
 const COURS = ['salle', 'aud', 'labo'];
 const TRAIT = '#5b6c86';
@@ -80,7 +80,7 @@ export function Elevation({ plan, indexDe, remplir, choisi, onChoisir }) {
                     onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onChoisir(li.n, c.l[0]); } }}>
                     <title>{`${c.l[0]} · ${c.l[1]} — ${c.r.occupe ? `${c.r.etudiants} étudiants / ${c.r.places ?? '?'} places · ${pctRemplissage(c.r)}` : 'libre'}`}</title>
                     <clipPath id={id}><rect x={c.x + 3} y={y + 4} width={c.w - 6} height={H - 8} /></clipPath>
-                    <rect x={c.x + 3} y={y + 4} width={c.w - 6} height={H - 8} style={{ fill: '#fff', stroke: TRAIT, strokeWidth: 1.5 }} />
+                    <rect x={c.x + 3} y={y + 4} width={c.w - 6} height={H - 8} style={{ fill: c.r.occupe ? '#fff' : COULEURS_REMPLISSAGE.libre, stroke: TRAIT, strokeWidth: 1.5 }} />
                     {h > 0.5 && <g clipPath={`url(#${id})`}>
                       <rect x={c.x} y={y + H - 4 - h + 3} width={c.w} height={h} style={{ fill: coul, opacity: 0.9 }} />
                     </g>}
@@ -143,7 +143,7 @@ export function useOrbite() {
 }
 const pts = a => a.map(p => p.join(',')).join(' ');
 
-export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage = null, emprise = null }) {
+export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage = null, emprise = null, gauche = null }) {
   const orbite = useOrbite(); regler(orbite.cam);
   const [ecartCible, setEcart] = useState(0);
   useEffect(() => { const t = setTimeout(() => setEcart(34), 120); return () => clearTimeout(t); }, [plan]);   // à l'ouverture, les étages s'écartent comme des couches
@@ -187,14 +187,17 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
   };
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-3 mb-2 text-second" style={{ color: 'var(--cp-gris)' }}>
-        {orbite.boutons}
-        <label className="inline-flex items-center gap-2">Écarter les étages
+    <div className={gauche ? 'grid gap-4 md:grid-cols-[12.5rem_minmax(0,1fr)] items-start' : ''}>
+      {/* À gauche (Charles, 14/12) : le bâtiment, ses étages, puis la façon de regarder ; la 3D prend le reste. */}
+      <div className={gauche ? 'flex flex-col gap-3 text-second' : 'flex flex-wrap items-center gap-3 mb-2 text-second'} style={{ color: 'var(--cp-gris)' }}>
+        {gauche}
+        <div className={gauche ? '[&>div]:flex-wrap [&_span]:basis-full [&_span]:ml-0' : 'contents'}>{orbite.boutons}</div>
+        <label className={gauche ? 'flex flex-col gap-1' : 'inline-flex items-center gap-2'}>Écarter les étages
           <input type="range" min="0" max="60" step="1" value={ecartCible} onChange={ev => setEcart(Number(ev.target.value))} aria-label="Écart entre les étages" /></label>
         <label className="inline-flex items-center gap-2"><input type="checkbox" checked={seul} onChange={ev => setSeul(ev.target.checked)} /> Seulement le niveau {niv}</label>
         {plan.niveaux.some(n => !plan.etages[n]) && <span>Les niveaux {plan.niveaux.filter(n => !plan.etages[n]).join(', ')} ne sont pas encore redessinés.</span>}
       </div>
+      <div className="min-w-0">
       {!etages.length ? <p className="p-8 text-center" style={{ color: 'var(--cp-gris)' }}>Aucun étage de ce bâtiment n’est encore redessiné.</p> :
       <svg {...orbite.surface} viewBox={vb.join(' ')} className="w-full h-auto max-h-[75vh] block mx-auto select-none" role="img" aria-label={`${plan.nom} en 3D : les salles se remplissent comme de l'eau`}>
         {etages.map(e => <g key={e.n}>
@@ -215,7 +218,7 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
                 onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onChoisir(e.n, o.l[0]); } }}>
                 <title>{`${o.l[0]} · ${o.l[1]} — ${r.occupe ? `${r.etudiants} étudiants / ${r.places ?? '?'} places · ${pctRemplissage(r)}${surcharge(r) ? ' (surcharge)' : ''}` : 'libre'}`}</title>
                 {/* le fond de la cuve */}
-                <polygon points={pts([iso(x0, y0, e.z), iso(x1, y0, e.z), iso(x1, y1, e.z), iso(x0, y1, e.z)])} style={{ fill: '#F7F9FC', stroke: TRAIT, strokeWidth: 0.3 }} />
+                <polygon points={pts([iso(x0, y0, e.z), iso(x1, y0, e.z), iso(x1, y1, e.z), iso(x0, y1, e.z)])} style={{ fill: r.occupe ? '#F7F9FC' : COULEURS_REMPLISSAGE.libre, stroke: TRAIT, strokeWidth: 0.3 }} />
                 {/* les parois du fond (celles qu'on voit de l'intérieur, selon l'angle) */}
                 {cotes(x0, y0, x1, y1, false).map(([[ax, ay], [bx, by]], i) => <polygon key={`f${i}`} points={pts([iso(ax, ay, e.z), iso(bx, by, e.z), iso(bx, by, haut), iso(ax, ay, haut)])} style={{ fill: '#EAEFF5', opacity: 0.7, stroke: TRAIT, strokeWidth: 0.25 }} />)}
                 {/* l'eau */}
@@ -229,6 +232,7 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
           })}
         </g>)}
       </svg>}
+      </div>
     </div>);
 }
 
