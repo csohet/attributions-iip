@@ -12,6 +12,7 @@ import { remplissageCreneau, remplissageCumule, remplissageSemaine, couleurRempl
 import { Elevation, Vue3D, Campus3D, PlanCampus, useLisse, useResteFenetre } from './PlansVolumes.jsx';
 import { sectionBlocDe } from '../lib/statsSalles.js';
 import { couleurCursus } from '../lib/teinteCours.js';
+import { proposerSessionJanvier, locauxExamen } from '../lib/sessionJanvier.js';
 import './campus.css';
 
 /** La formation d'Hyperplanning en badges (Charles, 14/12) : la section, le bloc (l'année), puis le nombre d'étudiants. */
@@ -74,7 +75,37 @@ function placeDe(nom, code = codeLocal(nom)) {
   return { bat: 'Autres', niv: 0, code: null };
 }
 
-export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = null, onRenommer = null, vue: vueImposee = null, onVue = null, devant = null }) {
+function avecExamens(D) {
+  if (!D?.examens?.lignes?.length || !D.salles) return D;
+  const P = proposerSessionJanvier(D); if (!P) return D;
+  const salleDe = new Map(locauxExamen(D).map(l => [l.nom, l.salle]));
+  const idx = new Map(D.salles.map((x, i) => [x[0], i]));
+  const lundiDe = d => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
+  const lundis = [...new Set(D.examens.lignes.map(l => l.date).filter(Boolean).map(lundiDe))].sort()
+    .filter(lu => !(D.semaines || []).some(s => s.lundi === lu));
+  if (!lundis.length) return D;
+  const wDe = new Map(lundis.map((lu, k) => [lu, 1000 + k]));
+  const slots = { ...D.slots };
+  for (const l of D.examens.lignes) {
+    const r = P.parLigne.get(l.ri); if (!r?.locaux?.length || !l.date) continue;
+    const jj = (new Date(`${l.date}T12:00:00Z`).getUTCDay() + 6) % 7; if (jj > 4) continue;
+    const w = wDe.get(lundiDe(l.date)); if (w == null) continue;
+    BLOCS.forEach(([a, z], bb) => {
+      const m = Math.min(l.h2, z) - Math.max(l.h1, a); if (m <= 0) return;
+      for (const [nom, n] of r.locaux) {
+        const i = idx.get(salleDe.get(nom) || nom); if (i == null) continue;
+        (slots[`${w}-${jj}-${bb}`] ??= []).push([i, l.intitule, `${l.section || ''}${l.annee ? ` ${l.annee}` : ''}`.trim(), n ?? null, 0, l.ri, m]);
+      }
+    });
+  }
+  return { ...D, slots, semaines: [...(D.semaines || []), ...lundis.map(lu => ({ w: wDe.get(lu), lundi: lu, examens: true }))] };
+}
+
+export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAgenda = null, onRenommer = null, vue: vueImposee = null, onVue = null, devant = null }) {
+  // LES SEMAINES D'EXAMENS OCCUPENT LES LOCAUX (Charles, 14/12 : « pourquoi les examens n'occupent pas les locaux ? ») : chaque
+  // semaine qui porte des épreuves de la session devient une semaine de la simulation (w = 1000 + rang), ses créneaux remplis par les
+  // locaux que la session propose (retouches et locaux du fichier compris) ; un écrit compte ses étudiants, un oral ou un cours aussi.
+  const D = useMemo(() => avecExamens(Dcours), [Dcours]);
   const [vueLibre, setVueLibre] = useState('plat');
   const vue = vueImposee || vueLibre; const setVue = v => (onVue ? onVue(v) : setVueLibre(v));   // « À plat » : tout le campus, ce qui est libre ; « Les plans » : un étage dessiné
   const [platChoisi, setPlatChoisi] = useState(null);
@@ -322,11 +353,11 @@ const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 
 function FriseSemaines({ D, w, onW }) {
   const sem = useMemo(() => {
     const S = (D?.semaines || []).filter(s => s.w != null);
-    const ref = S.find(s => s.lundi); if (!ref) return [];
+    const ref = S.find(s => s.lundi && !s.examens); if (!ref) return [];
     const jour = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
     const lundiDe = x => jour(ref.lundi, 7 * (x - ref.w));
-    const parLundi = new Map(S.map(s => [s.lundi || lundiDe(s.w), s.w]));
-    const premier = lundiDe(Math.min(...S.map(s => s.w))), dernier = lundiDe(Math.max(...S.map(s => s.w)));
+    const parLundi = new Map(S.map(s => [s.lundi || lundiDe(s.w), s.w])), estExamen = new Set(S.filter(s => s.examens).map(s => s.lundi));
+    const C = S.filter(s => !s.examens), premier = lundiDe(Math.min(...C.map(s => s.w))), dernier = lundiDe(Math.max(...C.map(s => s.w)));
     // La rentrée : le lundi de la semaine du 1er septembre de l'année de la période.
     const an = Number(premier.slice(0, 4)) - (Number(premier.slice(5, 7)) < 9 ? 1 : 0);
     const sept = new Date(Date.UTC(an, 8, 1, 12)); sept.setUTCDate(sept.getUTCDate() - ((sept.getUTCDay() + 6) % 7));
@@ -334,7 +365,7 @@ function FriseSemaines({ D, w, onW }) {
     const exam = new Set((D?.examens?.lignes || []).map(l => l.date).filter(Boolean).map(d => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); }));
     return Array.from({ length: 52 }, (_, i) => {
       const lundi = jour(debut, 7 * i), wk = parLundi.get(lundi), m = Number(lundi.slice(5, 7));
-      const type = wk != null ? 'cours' : exam.has(lundi) ? 'examens' : lundi > premier && lundi < dernier ? 'conge' : m === 7 || m === 8 ? 'ete' : 'hors';
+      const type = estExamen.has(lundi) || (wk == null && exam.has(lundi)) ? 'examens' : wk != null ? 'cours' : lundi > premier && lundi < dernier ? 'conge' : m === 7 || m === 8 ? 'ete' : 'hors';
       return { n: i + 1, lundi, w: wk, type };
     });
   }, [D]);
