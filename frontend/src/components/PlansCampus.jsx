@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { releveDOrigine, PLANS, TYPES_LOCAL, COULEUR_TYPE, TYPE_FONCE, IMPLANTATION, codeLocal, codeDeLaSalle } from '../lib/plansCampus';
 import { remplissageCreneau, remplissageCumule, remplissageSemaine, couleurRemplissage, pctRemplissage, surcharge, COULEURS_REMPLISSAGE, LIBELLES_REMPLISSAGE } from '../lib/remplissage';
-import { Elevation, Vue3D, Campus3D, PlanCampus, useLisse } from './PlansVolumes.jsx';
+import { Elevation, Vue3D, Campus3D, PlanCampus, useLisse, useResteFenetre } from './PlansVolumes.jsx';
 import './campus.css';
 
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
@@ -93,6 +93,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
   const locaux = etage?.locaux || [];
   // L'ÉCHELLE À L'ÉCRAN : k = unités du plan par pixel affiché ; un texte de 14 * k fait 14 px quelle que soit la forme de l'étage.
   const refSvg = useRef(null);
+  const restePlan = useResteFenetre(refSvg);
   const [taillePx, setTaillePx] = useState([900, 600]);
   useEffect(() => {
     const el = refSvg.current; if (!el) return undefined;
@@ -201,7 +202,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
               <b className="text-lg">{plan.nom} · niveau {niv}</b>
               <span className="text-second" style={{ color: 'var(--cp-gris)' }}>{locaux.length} locaux · {salles.length} salles de cours</span>
             </div>
-            <svg ref={refSvg} viewBox={etage.vue} className="w-full h-auto max-h-[70vh] block mx-auto" role="img" aria-label={`Plan du ${plan.nom}, niveau ${niv}`}>
+            <svg ref={refSvg} viewBox={etage.vue} style={{ maxHeight: restePlan }} className="w-full h-auto block mx-auto" role="img" aria-label={`Plan du ${plan.nom}, niveau ${niv}`}>
               <defs><marker id="plan-fleche" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" style={{ fill: '#5b6c86' }} /></marker>
                 <pattern id="plan-hach" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" style={{ stroke: '#5b6c86', strokeWidth: 1, opacity: 0.35 }} /></pattern></defs>
               {etage.terrasse && <g><rect x={etage.terrasse[0]} y={etage.terrasse[1]} width={etage.terrasse[2]} height={etage.terrasse[3]} style={{ fill: 'var(--cp-pale)', stroke: '#5b6c86', strokeWidth: 2 }} />

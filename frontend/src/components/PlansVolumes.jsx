@@ -42,6 +42,8 @@ function sallesDe(etage, indexDe) {
   return (etage?.locaux || []).filter(l => indexDe(l[0]) != null || COURS.includes(l[3]));
 }
 
+// Le Wybran (Tc) est à l'hôpital, loin de l'esplanade : le dessiner écraserait le campus. Il s'ouvre par « Un bâtiment ».
+const LOIN = ['Tc'];
 const COUL_NIV = ['#6B7A90', '#EEA83B', '#4AA8DE', '#23406B', '#3C93CE', '#8E3A8F', '#6AA843', '#D2334A'];
 
 /* ───────────────────────── L'ÉLÉVATION ─────────────────────────
@@ -145,6 +147,21 @@ export function useOrbite() {
   return { cam, surface, boutons };
 }
 const pts = a => a.map(p => p.join(',')).join(' ');
+/** Les unités du dessin par pixel affiché : un texte de 12 * k fait 12 px à l'écran, quelle que soit la taille du dessin (les polices de Lucie). */
+function useEchelle(vb) {
+  const ref = useRef(null); const [k, setK] = useState(1);
+  useEffect(() => { const el = ref.current; if (!el) return undefined;
+    const f = () => { const r = el.getBoundingClientRect(); if (r.width && r.height) setK(Math.max(vb[2] / r.width, vb[3] / r.height)); };
+    f(); const o = new ResizeObserver(f); o.observe(el); return () => o.disconnect(); }, [vb[2], vb[3]]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return [ref, k];
+}
+/** La place qui reste sous un élément, jusqu'au bas de la fenêtre (Charles : « on doit rester sur une page »). */
+export function useResteFenetre(ref, marge = 70, min = 260) {
+  const [h, setH] = useState(560);
+  useEffect(() => { const f = () => { const el = ref.current; if (!el) return; const t = el.getBoundingClientRect().top + window.scrollY; setH(Math.max(min, window.innerHeight - t - marge)); };
+    f(); const t = setTimeout(f, 300); window.addEventListener('resize', f); return () => { clearTimeout(t); window.removeEventListener('resize', f); }; }, [ref, marge, min]);
+  return h;
+}
 
 export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage = null, emprise = null, gauche = null }) {
   const orbite = useOrbite(); regler(orbite.cam);
@@ -180,6 +197,8 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
   const tous = etages.flatMap(e => [[e.dalle[0], e.dalle[1]], [e.dalle[2], e.dalle[1]], [e.dalle[0], e.dalle[3]], [e.dalle[2], e.dalle[3]]].flatMap(([x, y]) => [iso(x, y, e.z - 2), iso(x, y, e.z + HS + 2)]));
   const xs = tous.map(p => p[0]), ys = tous.map(p => p[1]);
   const vb = tous.length ? [Math.min(...xs) - 6, Math.min(...ys) - 6, Math.max(...xs) - Math.min(...xs) + 12, Math.max(...ys) - Math.min(...ys) + 12] : [0, 0, 100, 100];
+  const [refE, kE] = useEchelle(vb);
+  const resteE = useResteFenetre(refE);
 
   const prisme = (b, z0, z1, coul, opac = 1, trait = null) => {
     const [x0, y0, x1, y1] = b;
@@ -202,7 +221,7 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
       </div>
       <div className="min-w-0">
       {!etages.length ? <p className="p-8 text-center" style={{ color: 'var(--cp-gris)' }}>Aucun étage de ce bâtiment n’est encore redessiné.</p> :
-      <svg {...orbite.surface} viewBox={vb.join(' ')} className="w-full h-auto max-h-[calc(100vh-300px)] block mx-auto select-none" role="img" aria-label={`${plan.nom} en 3D : les salles se remplissent comme de l'eau`}>
+      <svg ref={refE} {...orbite.surface} viewBox={vb.join(' ')} style={{ maxHeight: resteE }} className="w-full h-auto block mx-auto select-none" role="img" aria-label={`${plan.nom} en 3D : les salles se remplissent comme de l'eau`}>
         {etages.map(e => <g key={e.n}>
           {/* la dalle, en verre : on voit les étages du dessous à travers */}
           {prisme(e.dalle, e.z - 1.2, e.z, '#C9D2DE', 0.35, TRAIT)}
@@ -210,7 +229,7 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
           {e.loc.filter(o => !o.cours).map(o => { const [x0, y0, x1, y1] = o.b; return <polygon key={`p${o.l[0]}`} points={pts([iso(x0, y0, e.z), iso(x1, y0, e.z), iso(x1, y1, e.z), iso(x0, y1, e.z)])}
             style={{ fill: '#EEF1F5', opacity: 0.85, stroke: '#9AA7B8', strokeWidth: 0.25 }}><title>{`${o.l[0]} · ${o.l[1]}`}</title></polygon>; })}
           {(() => { const [x, y] = iso(e.dalle[0], e.dalle[3], e.z - 1); return <g><rect x={x - 9} y={y - 4} width={7} height={7} style={{ fill: COUL_NIV[e.n] || '#6B7A90' }} />
-            <text x={x - 5.5} y={y + 1.6} textAnchor="middle" style={{ fill: '#fff', fontSize: 5, fontWeight: 900 }}>{e.n}</text></g>; })()}
+            <text x={x - 5.5} y={y + 1.6} textAnchor="middle" style={{ fill: '#fff', fontSize: 5, fontWeight: 700 }}>{e.n}</text></g>; })()}
           {[...e.loc].sort((a, c) => profondeur((a.b[0] + a.b[2]) / 2, (a.b[1] + a.b[3]) / 2) - profondeur((c.b[0] + c.b[2]) / 2, (c.b[1] + c.b[3]) / 2)).map(o => {
             if (!o.cours) return null;   // vue simplifiée : la dalle, et les seules salles de cours
             const k = `${e.n}|${o.l[0]}`, r = rs[k], zw = e.z + HS * (eau[k] || 0), coul = couleurRemplissage(r), ici = choisi === o.l[0] && e.n === niv;
@@ -229,8 +248,8 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
                 {/* le verre devant */}
                 {cotes(x0, y0, x1, y1).map(([[ax, ay], [bx, by]], i) => <polygon key={`v${i}`} points={pts([iso(ax, ay, e.z), iso(bx, by, e.z), iso(bx, by, haut), iso(ax, ay, haut)])} style={{ fill: '#DCEBFA', opacity: 0.14, stroke: TRAIT, strokeWidth: 0.35 }} />)}
                 <polygon points={pts([iso(x0, y0, haut), iso(x1, y0, haut), iso(x1, y1, haut), iso(x0, y1, haut)])} style={{ fill: 'none', stroke: ici ? 'var(--cp-orange)' : TRAIT, strokeWidth: ici ? 1.4 : 0.4 }} />
-                {(x1 - x0) + (y1 - y0) > 22 && <text x={tx} y={ty + 1} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 5.2, fontWeight: 900, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 1.2 }}>
-                  {`${o.l[0].replace(/^[A-Za-z]+\.\d\./, '')} · ${r.occupe ? pctRemplissage(r) + (surcharge(r) ? ' ⚠' : '') : 'libre'}`}</text>}
+                {((x1 - x0) + (y1 - y0)) / kE > 70 && <text x={tx} y={ty + 1} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 12 * kE, fontWeight: 700, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 * kE }}>
+                  {`${o.l[0].replace(/^[A-Za-z]+\.\d\./, '')} · ${r.occupe ? (r.taux == null ? 'occupée' : pctRemplissage(r) + (surcharge(r) ? ' ⚠' : '')) : 'libre'}`}</text>}
               </g>);
           })}
         </g>)}
@@ -254,11 +273,11 @@ export function remplissageEtage(etage, indexDe, remplir) {
 export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisirBat }) {
   const orbite = useOrbite(); regler(orbite.cam);
   const HS = 10, m = implantation.metresParPixel;
-  const rects = Object.values(implantation.batiments).concat(Object.values(implantation.contexte || {}).map(c => c.rect));
+  const rects = Object.entries(implantation.batiments).filter(([k]) => !LOIN.includes(k)).map(([, r]) => r).concat(Object.values(implantation.contexte || {}).map(c => c.rect));
   const ox = Math.min(...rects.map(r => r[0])), oy = Math.min(...rects.map(r => r[1]));
   // Plan du campus (x vers l'est, y vers le sud) → repère 3D (u vers le sud, v vers l'est) : on regarde depuis le sud-est.
   const emprise = r => ({ u: (r[1] - oy) * m, v: (r[0] - ox) * m, du: r[3] * m, dv: r[2] * m });
-  const bats = Object.entries(implantation.batiments).filter(([k]) => plans[k]).map(([k, r]) => {
+  const bats = Object.entries(implantation.batiments).filter(([k]) => plans[k] && !LOIN.includes(k)).map(([k, r]) => {
     const p = plans[k], e = emprise(r); const et = Object.values(p.etages || {}).filter(x => x?.contour);
     const ns = !!implantation.nordSud?.[k];   // la longueur des plans court du nord au sud : on tourne l'étage d'un quart de tour
     const maxL = Math.max(1, ...et.map(x => x.contour[2])), maxH = Math.max(1, ...et.map(x => x.contour[3]));
@@ -284,17 +303,19 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
   const coins = tout.flatMap(b => [[b.u, b.v], [b.u + b.du, b.v], [b.u, b.v + b.dv], [b.u + b.du, b.v + b.dv]].flatMap(([u, v]) => [iso(u, v, -3), iso(u, v, b.haut + 18)]));
   const xs = coins.map(p => p[0]), ys = coins.map(p => p[1]);
   const vb = [Math.min(...xs) - 30, Math.min(...ys) - 12, Math.max(...xs) - Math.min(...xs) + 60, Math.max(...ys) - Math.min(...ys) + 24];
+  const [refE, kE] = useEchelle(vb);
+  const resteE = useResteFenetre(refE);
   const face = (x0, y0, x1, y1, z0, z1, coul, opac, trait) => <>
     {cotes(x0, y0, x1, y1).map(([[ax, ay], [bx, by], o], i) => <polygon key={i} points={pts([iso(ax, ay, z0), iso(bx, by, z0), iso(bx, by, z1), iso(ax, ay, z1)])} style={{ fill: nuance(coul, o), opacity: opac, stroke: trait || 'none', strokeWidth: 0.6 }} />)}
     <polygon points={pts([iso(x0, y0, z1), iso(x1, y0, z1), iso(x1, y1, z1), iso(x0, y1, z1)])} style={{ fill: nuance(coul, 0.12), opacity: opac, stroke: trait || 'none', strokeWidth: 0.6 }} /></>;
   const dessin = [...tout].sort((a, c) => profondeur(a.u + a.du / 2, a.v + a.dv / 2) - profondeur(c.u + c.du / 2, c.v + c.dv / 2));   // du plus loin au plus près
   return (<div>
     <div className="mb-2">{orbite.boutons}</div>
-    <svg {...orbite.surface} viewBox={vb.join(' ')} className="w-full h-auto max-h-[calc(100vh-300px)] block mx-auto select-none" role="img" aria-label="Le campus en 3D, à l'implantation réelle : chaque bâtiment, étage par étage, rempli selon ses salles">
+    <svg ref={refE} {...orbite.surface} viewBox={vb.join(' ')} style={{ maxHeight: resteE }} className="w-full h-auto block mx-auto select-none" role="img" aria-label="Le campus en 3D, à l'implantation réelle : chaque bâtiment, étage par étage, rempli selon ses salles">
       {dessin.map(b => {
         if (!b.p) { const [tx, ty] = iso(b.u + b.du / 2, b.v + b.dv / 2, b.haut + 6);
           return <g key={b.k} style={{ pointerEvents: 'none' }}>{face(b.u, b.v, b.u + b.du, b.v + b.dv, 0, b.haut, '#E4E7EC', 0.12, '#B4BECB')}
-            <text x={tx} y={ty} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 11, fontWeight: 800 }}>{b.nom}</text></g>; }
+            <text x={tx} y={ty} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 12 * kE, fontWeight: 700 }}>{b.nom}</text></g>; }
         const niv = [...b.p.niveaux].sort((a, c) => a - c), bas = zDe(niv[0]);
         const [tx, ty] = iso(b.u + b.du / 2, b.v + b.dv / 2, b.haut + 7);
         return (
@@ -312,23 +333,23 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
                 <polygon points={pts([iso(x0, y0, z0), iso(x1, y0, z0), iso(x1, y1, z0), iso(x0, y1, z0)])} style={{ fill: '#F7F9FC', stroke: TRAIT, strokeWidth: 0.5 }} />
                 {zw > z0 + 0.05 && face(x0, y0, x1, y1, z0, zw, r.salles ? couleurRemplissage(r) : '#E9EDF2', 0.9)}
                 {face(x0, y0, x1, y1, z0, z1, '#DCEBFA', 0.14, TRAIT)}
-                {(() => { const [lx, ly] = iso(x1, y1, (z0 + z1) / 2); return <text x={lx + 4} y={ly + 3} style={{ fill: 'var(--cp-encre)', fontSize: 9, fontWeight: 800, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 2 }}>{`${n} · ${r.salles ? (r.occupe ? pctRemplissage(r) : 'libre') : '—'}`}</text>; })()}
+                {bat === b.k && (() => { const [lx, ly] = iso(x1, y1, (z0 + z1) / 2); return <text x={lx + 4} y={ly + 3} style={{ fill: 'var(--cp-encre)', fontSize: 11 * kE, fontWeight: 600, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 * kE }}>{`${n} · ${r.salles ? (r.occupe ? (r.taux == null ? 'occupé' : pctRemplissage(r)) : 'libre') : '—'}`}</text>; })()}
               </g>;
             })}
-            <text x={tx} y={ty} textAnchor="middle" style={{ fill: bat === b.k ? 'var(--cp-orange)' : 'var(--cp-encre)', fontSize: 17, fontWeight: 900, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 }}>{b.k}</text>
+            <text x={tx} y={ty} textAnchor="middle" style={{ fill: bat === b.k ? 'var(--cp-orange)' : 'var(--cp-encre)', fontSize: 15 * kE, fontWeight: 700, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 * kE }}>{b.k}</text>
           </g>);
       })}
       {(() => { const [x, y] = iso(-6, (tout.reduce((a, b) => Math.max(a, b.v + b.dv), 0)) + 10, 0); return <g transform={`translate(${x} ${y})`}>
-        <text x={0} y={0} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 10, fontWeight: 800 }}>↑ N</text></g>; })()}
+        <text x={0} y={0} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 11 * kE, fontWeight: 600 }}>↑ N</text></g>; })()}
     </svg></div>);
 }
 
 /* ─────────────── LE PLAN DU CAMPUS, vu du ciel : on touche un bâtiment, il s'ouvre en couches ─────────────── */
 export function PlanCampus({ plans, implantation, indexDe, remplir, bat, onChoisirBat }) {
-  const rects = Object.values(implantation.batiments).concat(Object.values(implantation.contexte || {}).map(c => c.rect));
+  const rects = Object.entries(implantation.batiments).filter(([k]) => !LOIN.includes(k)).map(([, r]) => r).concat(Object.values(implantation.contexte || {}).map(c => c.rect));
   const x0 = Math.min(...rects.map(r => r[0])) - 30, y0 = Math.min(...rects.map(r => r[1])) - 30;
   const x1 = Math.max(...rects.map(r => r[0] + r[2])) + 30, y1 = Math.max(...rects.map(r => r[1] + r[3])) + 30;
-  const etat = Object.fromEntries(Object.keys(implantation.batiments).filter(k => plans[k]).map(k => {
+  const etat = Object.fromEntries(Object.keys(implantation.batiments).filter(k => plans[k] && !LOIN.includes(k)).map(k => {
     const p = plans[k]; const r = p.niveaux.map(n => p.etages[n]).filter(Boolean).map(e => remplissageEtage(e, indexDe, remplir));
     const occ = r.filter(x => x.occupe && x.taux != null);
     const salles = r.reduce((t, x) => t + x.salles, 0), etu = r.reduce((t, x) => t + (x.etudiants || 0), 0);
@@ -336,27 +357,29 @@ export function PlanCampus({ plans, implantation, indexDe, remplir, bat, onChois
     return [k, { occupe: r.some(x => x.occupe), taux, etudiants: etu, salles }];
   }));
   const px = 100 / implantation.metresParPixel;   // 100 m
+  const [refE, kE] = useEchelle([x0, y0, x1 - x0, y1 - y0]);
+  const resteE = useResteFenetre(refE);
   return (
-    <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} className="w-full h-auto max-h-[70vh] block mx-auto" role="img" aria-label="Le plan du campus : touchez un bâtiment pour l'ouvrir en 3D">
+    <svg ref={refE} viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} style={{ maxHeight: resteE }} className="w-full h-auto block mx-auto" role="img" aria-label="Le plan du campus : touchez un bâtiment pour l'ouvrir en 3D">
       <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} style={{ fill: '#EEF1F5' }} />
       {Object.entries(implantation.contexte || {}).map(([k, c]) => { const [x, y, w, h] = c.rect;
         return <g key={k}><rect x={x} y={y} width={w} height={h} style={{ fill: 'none', stroke: '#B4BECB', strokeWidth: 1, strokeDasharray: '4 3' }} />
-          <text x={x + w / 2} y={y + h / 2 + 4} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 10, fontWeight: 800 }}>{c.nom}</text></g>; })}
-      {Object.entries(implantation.batiments).filter(([k]) => plans[k]).map(([k, [x, y, w, h]]) => {
+          <text x={x + w / 2} y={y + h / 2 + 4} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 11 * kE, fontWeight: 600 }}>{c.nom}</text></g>; })}
+      {Object.entries(implantation.batiments).filter(([k]) => plans[k] && !LOIN.includes(k)).map(([k, [x, y, w, h]]) => {
         const r = etat[k]; const coul = r.salles ? couleurRemplissage(r) : '#FFFFFF';
         return (
           <g key={k} role="button" tabIndex={0} className="cursor-pointer" onClick={() => onChoisirBat(k)}
             onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onChoisirBat(k); } }}>
             <title>{`${plans[k].nom} — ${r.occupe ? `${r.etudiants} étudiants · ${pctRemplissage(r)}` : 'libre'} — ouvrir en 3D`}</title>
             <rect x={x} y={y} width={w} height={h} style={{ fill: coul, stroke: bat === k ? 'var(--cp-orange)' : 'var(--cp-marine)', strokeWidth: bat === k ? 3.5 : 2, transition: 'fill .5s' }} />
-            <text x={x + w / 2} y={y + h / 2 - 2} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: w < 35 ? 11 : 15, fontWeight: 900, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 }}>{k}</text>
-            <text x={x + w / 2} y={y + h / 2 + 12} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 9, fontWeight: 800, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 2.5 }}>{r.salles ? (r.occupe ? pctRemplissage(r) : 'libre') : '—'}</text>
+            <text x={x + w / 2} y={y + h / 2 - 2} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: (w < 35 ? 12 : 15) * kE, fontWeight: 700, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 }}>{k}</text>
+            <text x={x + w / 2} y={y + h / 2 + 12} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 11 * kE, fontWeight: 600, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 2.5 }}>{r.salles ? (r.occupe ? (r.taux == null ? 'occupé' : pctRemplissage(r)) : 'libre') : '—'}</text>
           </g>);
       })}
       <g transform={`translate(${x0 + 14} ${y1 - 14})`}>
         <line x1={0} x2={px} y1={0} y2={0} style={{ stroke: 'var(--cp-encre)', strokeWidth: 2 }} />
-        <text x={px / 2} y={-5} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 9, fontWeight: 700 }}>100 m</text>
-        <text x={px + 16} y={4} style={{ fill: 'var(--cp-gris)', fontSize: 10, fontWeight: 800 }}>↑ N</text>
+        <text x={px / 2} y={-5} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 11 * kE, fontWeight: 600 }}>100 m</text>
+        <text x={px + 16} y={4} style={{ fill: 'var(--cp-gris)', fontSize: 11 * kE, fontWeight: 600 }}>↑ N</text>
       </g>
     </svg>);
 }
