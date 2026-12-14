@@ -160,11 +160,11 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
   const choixBatNiv = colonne => <>
     <div className={colonne ? 'grid grid-cols-2 gap-1' : 'flex gap-1.5'} role="group" aria-label="Bâtiment">
       {ORDRE_BATIMENTS.filter(k => PLANS[k]).map(k => <button key={k} type="button" aria-pressed={bat === k} onClick={() => { setBat(k); const n = Object.keys(PLANS[k].etages)[0]; setNiv(Number(n ?? PLANS[k].niveaux[0])); setChoisi(null); }}
-        className={`${colonne ? 'h-8 text-second' : 'min-w-11 px-2 h-11 text-lg'} font-black border`} style={bat === k ? { background: 'var(--cp-marine)', color: '#fff', borderColor: 'var(--cp-marine)' } : { background: '#fff', borderColor: 'var(--cp-filet)', color: 'var(--cp-encre)' }}>{k}</button>)}
+        className={`${colonne ? 'h-8 text-second' : 'min-w-9 px-2 h-9 text-sm font-semibold'} ${colonne ? 'font-black' : ''} border`} style={bat === k ? { background: 'var(--cp-marine)', color: '#fff', borderColor: 'var(--cp-marine)' } : { background: '#fff', borderColor: 'var(--cp-filet)', color: 'var(--cp-encre)' }}>{k}</button>)}
     </div>
     <div className={colonne ? 'flex flex-col-reverse gap-1 items-stretch' : 'flex gap-1'} role="group" aria-label="Niveau">
       {plan.niveaux.map(n => <button key={n} type="button" aria-pressed={niv === n} onClick={() => { setNiv(n); setChoisi(null); }} title={plan.etages[n] ? `Niveau ${n}` : `Niveau ${n} — à redessiner`}
-        className={`${colonne ? 'h-7 w-full text-left px-2 text-mention' : 'w-9 h-9'} font-black text-white`} style={{ background: COUL_NIV[n], opacity: plan.etages[n] ? 1 : 0.35, outline: niv === n ? '3px solid var(--cp-encre)' : undefined, outlineOffset: 2 }}>{colonne ? `Niv. ${n}` : n}</button>)}
+        className={`${colonne ? 'h-7 w-full text-left px-2 text-mention' : 'w-9 h-9 text-sm font-semibold'} ${colonne ? 'font-black' : ''} text-white`} style={{ background: COUL_NIV[n], opacity: plan.etages[n] ? 1 : 0.35, outline: niv === n ? '3px solid var(--cp-encre)' : undefined, outlineOffset: 2 }}>{colonne ? `Niv. ${n}` : n}</button>)}
     </div>
   </>;
   /** La colonne de gauche des plans (Charles, 14/12 : « que tout tienne en une page… en mode vertical pour le choix ») :
