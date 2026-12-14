@@ -285,7 +285,9 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
                   <span>{JOURS[j]}{lundi ? ` (semaine du ${new Date(lundi).toLocaleDateString('fr-BE')})` : ''}, {PLAGES[b]}</span></>}
             </div>
           </div>
-          {choix && <div className={`min-w-0 overflow-y-auto lg:col-start-2 ${allonge ? '' : 'xl:col-start-auto'}`} ref={refFiche} style={{ maxHeight: resteFiche }}><FicheLocal key={choix[0]} onRenommer={onRenommer} l={choix} i={indexDe(choix[0])} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage={mode === 'remplissage'} /></div>}
+          {/* Un étage en longueur : la fiche passe sous le plan, entière, sans ascenseur à elle (Charles, 14/12 : « mise en page ? » —
+              bornée au reste de la fenêtre, elle ne montrait qu'une tranche qui défilait sous le plan). */}
+          {choix && <div className={`min-w-0 lg:col-start-2 ${allonge ? '' : 'overflow-y-auto xl:col-start-auto'}`} ref={refFiche} style={allonge ? undefined : { maxHeight: resteFiche }}><FicheLocal key={choix[0]} onRenommer={onRenommer} l={choix} i={indexDe(choix[0])} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage={mode === 'remplissage'} /></div>}
         </div>))}
 
       {(vue === 'elevation' || vue === '3d') && (

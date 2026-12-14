@@ -52,9 +52,10 @@ function Tuile({ fond, etat, chiffre, libelle }) {
   return <div style={{ background: f, color: '#fff', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 2 }}><b style={{ fontSize: 28, lineHeight: 1.15 }}>{chiffre}</b><span style={{ fontSize: 13 }}>{libelle}</span></div>;
 }
 const Bloc = ({ angle, style, children }) => <section className="campus-angle" style={{ '--cp-angle': angle, padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 12, ...style }}>{children}</section>;
-const H2 = ({ children }) => <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: COUL.marine }}>{children}</h2>;
-const Th = ({ children, droite }) => <th style={{ padding: '8px 6px', borderBottom: `1px solid ${COUL.marine}`, textAlign: droite ? 'right' : 'left', color: COUL.marine, fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', fontWeight: 800, background: 'transparent' }}>{children}</th>;
-const Td = ({ children, style }) => <td style={{ padding: '10px 6px', borderBottom: `1px solid ${COUL.filet}`, verticalAlign: 'top', ...style }}>{children}</td>;
+// LES TITRES ET TABLEAUX SUIVENT LES RÉGLAGES DE LUCIE (Charles, 14/12 : « la police de caractère… ? ») : plus de capitales espacées ni de titres à part.
+const H2 = ({ children }) => <h3 className="titre-carte" style={{ margin: '0 0 4px' }}>{children}</h3>;
+const Th = ({ children, droite }) => <th style={{ textAlign: droite ? 'right' : 'left' }}>{children}</th>;
+const Td = ({ children, style }) => <td style={{ padding: '6px', verticalAlign: 'top', ...style }}>{children}</td>;
 const bouton = (actif, coul) => ({ padding: '6px 10px', fontSize: 12, fontWeight: 700, border: `1px solid ${actif ? coul : COUL.filet}`, background: actif ? coul : '#fff', color: actif ? '#fff' : COUL.marine, cursor: 'pointer' });
 const BoutonFort = ({ children, ...p }) => <button type="button" {...p} style={{ padding: '11px 18px', background: COUL.marine, color: '#fff', border: 0, fontWeight: 700, fontSize: 14, cursor: p.disabled ? 'default' : 'pointer', opacity: p.disabled ? 0.5 : 1, ...p.style }}>{children}</button>;
 const BoutonCadre = ({ children, ...p }) => <button type="button" {...p} style={{ padding: '8px 14px', background: '#fff', color: COUL.marine, border: `1px solid ${COUL.marine}`, fontWeight: 700, fontSize: 13, cursor: p.disabled ? 'default' : 'pointer', opacity: p.disabled ? 0.45 : 1, ...p.style }}>{children}</button>;
