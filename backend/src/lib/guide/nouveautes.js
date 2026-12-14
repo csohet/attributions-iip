@@ -134,6 +134,13 @@ export const ajouts = {
       savoir: ["Un seul lien de chaque sorte par période : « Nouveau lien » coupe l'ancien ; « Couper le lien » retire l'accès."],
     },
     {
+      titre: "L'horaire d'une section, sur le campus",
+      pour: 'sec coo dir',
+      ou: "Locaux du campus → 5 Retoucher → [[L’agenda : une salle, une section]] → [[Une section]].",
+      texte: "Toutes les formations d'une section ensemble (TIM bloc 1, 2, 3…) sur la semaine, à l'échelle des heures : une couleur par formation, le bloc et la salle sur chaque séance. Une séance se glisse comme dans l'agenda d'une salle ; la fenêtre qui s'ouvre demande pour quelles semaines.",
+      savoir: ["La section est lue dans le nom de la formation d'Hyperplanning ; une réservation sans formation n'y paraît pas."],
+    },
+    {
       titre: "Les voyages d'études",
       pour: 'ens sec coo dir',
       ou: "Organisation → Les étudiants → Voyages d'études ; dans l'espace enseignant : L'école → Voyages d'études.",

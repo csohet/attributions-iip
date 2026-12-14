@@ -118,7 +118,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
     { cle: 'cours', libelle: 'Les cours', compte: bes.size || null, detail: 'Places et besoins pédagogiques de chaque cours' },
     { cle: 'controler', libelle: 'Contrôler', compte: seancesEnDefaut || null, etatCompte: 'corriger', detail: 'Ce qui ne va pas, séance par séance' },
     { cle: 'placer', libelle: 'Placer', detail: 'La proposition : le strict nécessaire' },
-    { cle: 'horaire', libelle: 'Retoucher', detail: 'Grille du campus, agenda d’une salle' },
+    { cle: 'horaire', libelle: 'Retoucher', detail: 'Grille du campus, agenda d’une salle ou d’une section' },
     { cle: 'valider', libelle: 'Valider et sortir', compte: actifs || null, etatCompte: valide ? 'reussi' : 'neutre', detail: 'Le registre, la validation, le fichier pour Hyperplanning' },
   ].map(e => ({ ...e, desactive: e.cle !== 'periode' && !loc }));
 
@@ -202,7 +202,7 @@ function placeDuLocal(x) {
 }
 
 function EtapeLocaux({ versAgenda, donnees, loc, ecriture, appel, recharger, setErreur }) {
-  const [face, setFace] = useState('liste');   // la liste des locaux, ou les plans des bâtiments
+  const [face, setFace] = useState('plat');   // d'abord ce qui est libre ; la liste des locaux reste une face
   const [filtre, setFiltre] = useState(() => (loc.locaux.some(x => x.dans_horaire) ? 'horaire' : 'tous'));
   const [q, setQ] = useState('');
   const fichier = useRef(null);
@@ -238,13 +238,10 @@ function EtapeLocaux({ versAgenda, donnees, loc, ecriture, appel, recharger, set
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
-        <div className="segments flex-none" role="group" aria-label="Liste ou plans">
-          <button type="button" aria-pressed={face === 'liste'} onClick={() => setFace('liste')}>La liste</button>
-          <button type="button" aria-pressed={face === 'plat'} onClick={() => setFace('plat')}>À plat : ce qui est libre</button>
-          <button type="button" aria-pressed={face === 'plans'} onClick={() => setFace('plans')}>Les plans</button>
-          <button type="button" aria-pressed={face === 'elevation'} onClick={() => setFace('elevation')}>En élévation</button>
-          <button type="button" aria-pressed={face === '3d'} onClick={() => setFace('3d')}>En 3D</button>
-          <button type="button" aria-pressed={face === 'rapprocher'} onClick={() => setFace('rapprocher')}>Rapprocher les salles</button>
+        {/* Voir (cinq façons de regarder les locaux) ; « Rapprocher les salles » est un travail, il est à part, à droite. */}
+        <div className="segments flex-none" role="group" aria-label="Voir les locaux">
+          {[['plat', 'Ce qui est libre'], ['plans', 'Plans'], ['elevation', 'Élévation'], ['3d', '3D'], ['liste', 'Liste']]
+            .map(([v, t]) => <button key={v} type="button" aria-pressed={face === v} onClick={() => setFace(v)}>{t}</button>)}
         </div>
         {face === 'liste' && <>
         <div className="segments flex-none" role="group" aria-label="Quels locaux">
@@ -252,6 +249,8 @@ function EtapeLocaux({ versAgenda, donnees, loc, ecriture, appel, recharger, set
         </div>
         <input className="controle w-64" placeholder="Chercher un local, un équipement…" value={q} onChange={e => setQ(e.target.value)} aria-label="Chercher un local" /></>}
         <span className="flex-1" />
+        <button type="button" className={`controle flex-none ${face === 'rapprocher' ? 'bouton-fort' : 'bouton'}`} aria-pressed={face === 'rapprocher'} onClick={() => setFace(face === 'rapprocher' ? 'plat' : 'rapprocher')}
+          title="Relier chaque salle d’Hyperplanning à son local sur les plans">Rapprocher les salles</button>
         {ecriture && face === 'liste' && <><input ref={fichier} type="file" accept=".xlsx,.csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} />
           <button type="button" className="bouton controle flex-none" onClick={() => setNouveau(true)}><IconPlus size={15} /> Ajouter un local</button>
           <button type="button" className="bouton controle flex-none" onClick={() => fichier.current?.click()}><IconUpload size={15} /> Importer des locaux</button></>}
@@ -884,10 +883,11 @@ function RapprocherSalles({ loc, ecriture, appel, recharger, setErreur }) {
   const groupes = useMemo(() => { const g = new Map(); plans.forEach(p => { const k = `${p.batNom} · niveau ${p.niv}`; (g.get(k) || g.set(k, []).get(k)).push(p); }); return [...g.entries()]; }, [plans]);
   return (
     <div className="space-y-3">
-      <p className="text-second text-slate-600">Chaque salle que cite l’horaire d’Hyperplanning doit être reliée à son local sur les plans : c’est ce lien qui la fait passer en vert ou en rouge. Lucie propose d’après le nom ; vérifiez, corrigez, ou marquez « hors du campus ». Le lien vaut pour toutes les périodes.</p>
       <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
+        <BulleAide titre="Rapprocher les salles">Chaque salle que cite l’horaire d’Hyperplanning doit être reliée à son local sur les plans : c’est ce lien qui la fait passer en vert ou en rouge. Lucie propose d’après le nom ; vérifiez, corrigez, ou marquez « hors du campus ». Le lien vaut pour toutes les périodes.</BulleAide>
         <div className="segments flex-none" role="group" aria-label="Filtre">
           {[['a_faire', `À vérifier (${n.manque + n.propose})`], ['manque', `Pas trouvées (${n.manque})`], ['propose', `Proposées (${n.propose})`], ['verifie', `Vérifiées (${n.verifie})`], ['ecarts', `Places différentes (${n.ecarts})`], ['tous', `Toutes (${lignes.length})`]]
+            .filter(([k, t]) => k === filtre || k === 'tous' || !/\(0\)$/.test(t))   // un filtre vide ne s'affiche pas
             .map(([k, t]) => <button key={k} type="button" aria-pressed={filtre === k} onClick={() => setFiltre(k)}>{t}</button>)}
         </div>
         {ecriture && n.propose > 0 && <button type="button" className="bouton-fort controle flex-none ml-auto" disabled={enCours}

@@ -10,6 +10,8 @@
  * — le nom donné une fois signe chaque geste. Serveur : `routes/simulateurSalles.js`, `lib/horaireCampus.js`.
  */
 import { codeLocal } from '../lib/plansCampus';
+import { sectionDeFormation } from '../lib/entitesSalles.js';
+import { sectionBlocDe } from '../lib/statsSalles.js';
 import { useEffect, useMemo, useState } from 'react';
 import { IconChevronLeft, IconChevronRight, IconPlus, IconFileSpreadsheet, IconLock, IconLockOpen, IconCalendarEvent } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
@@ -125,7 +127,7 @@ export default function HoraireCampus({ simulationId, jeton, code, donnees, onDo
             <button key={v} type="button" role="tab" aria-selected={face === v} onClick={() => setFace(v)} className={face === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
         </div>}
         {faceFixe === 'grille' || faceFixe === 'agenda' ? <div className="segments flex-none" role="group" aria-label="Grille ou agenda">
-          {[['grille', 'La grille du campus'], ['agenda', 'L’agenda d’une salle']].map(([v, l]) => <button key={v} type="button" aria-pressed={face === v} onClick={() => onFace?.(v)}>{l}</button>)}
+          {[['grille', 'La grille du campus'], ['agenda', 'L’agenda : une salle, une section']].map(([v, l]) => <button key={v} type="button" aria-pressed={face === v} onClick={() => onFace?.(v)}>{l}</button>)}
         </div> : null}
         {face !== 'changements' && <div className="flex items-center gap-1 flex-none">
           <button type="button" className="bouton controle" aria-label="Semaine précédente" disabled={iw <= 0} onClick={() => setW(semaines[iw - 1].w)}><IconChevronLeft size={16} /></button>
@@ -258,11 +260,18 @@ function Grille({ h, w, enConflit, trop, ecriture, ouvrir, reserver }) {
 function Agenda({ salle = null, h, w, enConflit, trop, ecriture, ouvrir }) {
   const [lecture, setLecture] = useState('salle');
   const formations = useMemo(() => [...new Set(h.lignes.map(l => l.dip).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')), [h]);
+  // L'horaire d'une SECTION (Charles, 14/12) : toutes ses formations ensemble (TIM bloc 1, 2, 3…), une couleur par formation.
+  const secDe = useMemo(() => { const m = new Map(); formations.forEach(f => m.set(f, sectionDeFormation(f))); return m; }, [formations]);
+  const sections = useMemo(() => { const m = new Map(); for (const s of secDe.values()) if (s && !m.has(s.code)) m.set(s.code, s);
+    return [...m.values()].sort((a, b) => (a.entite === 'iip' ? 0 : 1) - (b.entite === 'iip' ? 0 : 1) || a.nom.localeCompare(b.nom, 'fr')); }, [secDe]);
   // Ouvert depuis le plan d'un local : sa salle d'abord (même code, quelle que soit l'écriture du nom).
-  const [choix, setChoix] = useState(() => ({ salle: (salle && h.salles.find(s => codeLocal(s.nom) && codeLocal(s.nom) === codeLocal(salle))?.nom) || h.salles[0]?.nom || '', formation: formations[0] || '' }));
+  const [choix, setChoix] = useState(() => ({ salle: (salle && h.salles.find(s => codeLocal(s.nom) && codeLocal(s.nom) === codeLocal(salle))?.nom) || h.salles[0]?.nom || '', formation: formations[0] || '', section: '' }));
   const [glisse, setGlisse] = useState(null);   // { ligne, decalage (minutes) }
-  const val = choix[lecture];
-  const semaine = h.lignes.filter(l => l.ws.includes(w) && (lecture === 'salle' ? l.sal.includes(val) : l.dip === val));
+  const val = lecture === 'section' ? (choix.section || sections[0]?.code || '') : choix[lecture];
+  const dansSection = l => secDe.get(l.dip)?.code === val;
+  const semaine = h.lignes.filter(l => l.ws.includes(w) && (lecture === 'salle' ? l.sal.includes(val) : lecture === 'section' ? dansSection(l) : l.dip === val));
+  const formsSection = lecture === 'section' ? [...new Set(semaine.map(l => l.dip))].sort((a, b) => a.localeCompare(b, 'fr')) : [];
+  const couleurForm = d => `var(--c-serie_${(formsSection.indexOf(d) % 8) + 1}, var(--c-principal))`;
   const jours = semaine.some(l => l.j === 5) ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4];
   // Des séances qui se chevauchent dans une colonne se rangent côte à côte.
   const couloirs = j => {
@@ -284,15 +293,20 @@ function Agenda({ salle = null, h, w, enConflit, trop, ecriture, ouvrir }) {
     <div className="space-y-2">
       <div className="flex items-center gap-3 flex-nowrap overflow-x-auto">
         <div className="segments flex-none" role="group" aria-label="Lecture">
-          {[['salle', 'Une salle'], ['formation', 'Une formation']].map(([v, l]) => (
+          {[['salle', 'Une salle'], ['section', 'Une section'], ['formation', 'Une formation']].map(([v, l]) => (
             <button key={v} type="button" aria-pressed={lecture === v} onClick={() => setLecture(v)}>{l}</button>))}
         </div>
-        <select className="controle" aria-label={lecture === 'salle' ? 'Salle' : 'Formation'} value={val} onChange={e => setChoix(c => ({ ...c, [lecture]: e.target.value }))}>
-          {(lecture === 'salle' ? h.salles.map(s => [s.nom, `${s.nom}${s.places != null ? ` — ${s.places} places` : ''}`]) : formations.map(f => [f, f])).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        <select className="controle" aria-label={lecture === 'salle' ? 'Salle' : lecture === 'section' ? 'Section' : 'Formation'} value={val} onChange={e => setChoix(c => ({ ...c, [lecture]: e.target.value }))}>
+          {(lecture === 'salle' ? h.salles.map(s => [s.nom, `${s.nom}${s.places != null ? ` — ${s.places} places` : ''}`])
+            : lecture === 'section' ? sections.map(s => [s.code, `${s.nom} (${s.entite === 'iip' ? 'IIP' : s.entite === 'helb' ? 'HELB' : s.entite.toUpperCase()})`])
+            : formations.map(f => [f, f])).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         <span className="flex-1" />
         <span className="text-second text-slate-500 flex-none">{lecture === 'salle' ? `Occupée ${Math.round(occupees / 60)} h cette semaine` : `${semaine.length} séances cette semaine`}</span>
       </div>
+      {lecture === 'section' && formsSection.length > 0 && <div className="flex flex-wrap gap-x-4 gap-y-1 text-mention text-slate-600">
+        {formsSection.map(d => <span key={d} className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3" style={{ background: couleurForm(d) }} />{d}</span>)}
+      </div>}
       <div className="carte overflow-x-auto">
         <div className="grid" style={{ gridTemplateColumns: `52px repeat(${jours.length}, minmax(130px, 1fr))`, minWidth: 52 + jours.length * 130 }}>
           <div className="tab-entete border-b border-slate-200" />
@@ -306,6 +320,7 @@ function Agenda({ salle = null, h, w, enConflit, trop, ecriture, ouvrir }) {
               onDragOver={e => { if (glisse) e.preventDefault(); }} onDrop={e => deposer(e, j)}>
               {couloirs(j).map(({ x, c, n }) => {
                 const bord = enConflit.has(x.k) ? 'var(--c-refuse)' : trop(x) ? 'var(--c-attente)' : x.chg ? 'var(--c-disponible)' : 'var(--c-principal)';
+                const liseré = lecture === 'section' ? couleurForm(x.dip) : bord;
                 return (
                   <button key={x.k} type="button" draggable={ecriture && x.ri != null}
                     onDragStart={e => { const r = e.currentTarget.getBoundingClientRect(); setGlisse({ ligne: x, decalage: (e.clientY - r.top) / PX }); }}
@@ -314,8 +329,8 @@ function Agenda({ salle = null, h, w, enConflit, trop, ecriture, ouvrir }) {
                     className="absolute text-left rounded-md px-1.5 py-1 overflow-hidden text-mention leading-tight bg-white"
                     style={{ top: (Math.max(x.h1, H0) - H0) * PX + 1, height: Math.max(18, (Math.min(x.h2, H1) - Math.max(x.h1, H0)) * PX - 2),
                       left: `calc(${(c / n) * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)`,
-                      border: x.p ? '1px dashed rgb(100 116 139)' : `1px solid ${bord}`, borderLeftWidth: x.p ? 1 : 4 }}>
-                    <div className="font-semibold truncate">{lecture === 'salle' ? court(x) : x.sal[0]}</div>
+                      border: x.p ? '1px dashed rgb(100 116 139)' : `1px solid ${bord}`, borderLeftWidth: x.p ? 1 : 4, borderLeftColor: x.p ? undefined : liseré }}>
+                    <div className="font-semibold truncate">{lecture === 'salle' ? court(x) : lecture === 'section' ? `${sectionBlocDe(x.dip).bloc || x.dip} · ${x.sal[0] || ''}` : x.sal[0]}</div>
                     <div className="text-slate-500 truncate">{hm(x.h1)}-{hm(x.h2)} · {x.mat}</div>
                   </button>);
               })}
