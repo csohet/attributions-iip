@@ -14,7 +14,7 @@ import { demander, saisir } from '../lib/dialogue.jsx';
 import { Fenetre, EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide, RailLateral } from './ui.jsx';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { reglageComplet, effectifsAvecPertes, bilanPertes, placesPerdues, uesPourExceptions, BLOCS_ABANDON, TAUX_DEFAUT, MOIS_Q2, reste } from '../lib/pertesLocaux.js';
-import { IconChevronRight, IconChevronDown, IconChevronUp, IconChevronLeft, IconLink, IconSchool, IconCalendarWeek } from '@tabler/icons-react';
+import { IconChevronRight, IconChevronDown, IconGripVertical, IconLink, IconSchool, IconCalendarWeek } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 import StatsSalles from './StatsSalles.jsx';
@@ -280,9 +280,6 @@ function FenetreLocal({ types, existants, poser, onFermer }) {
 const ORDRE_BAT = ['P', 'R', 'Tc', 'HUB'];
 const NOM_BAT = { P: 'Bâtiment P', R: 'Bâtiment R', Tc: 'Wybran (Tc)', HUB: 'HUB' };
 const BATIMENTS_CAMPUS = ['P', 'Nile', 'N', 'R', 'Tc'];
-/** Le bâtiment voisin dans l'ordre du terrain (P, Nile, N, R, Tc) ; un local « à ranger » part de P. */
-const batVoisin = (b, d) => { const i = BATIMENTS_CAMPUS.indexOf(b); if (i < 0) return d > 0 ? BATIMENTS_CAMPUS[0] : BATIMENTS_CAMPUS[BATIMENTS_CAMPUS.length - 1];
-  return BATIMENTS_CAMPUS[(i + d + BATIMENTS_CAMPUS.length) % BATIMENTS_CAMPUS.length]; };
 const COUL_NIV = ['#6B7A90', '#E8A20C', '#05B7E6', '#19537E', '#3E7D5E', '#B45309', '#9D4A38', '#6B46C1', '#0E7490', '#7A5C2E'];
 const couleurNiveau = n => (n === '—' ? '#9AA5B5' : COUL_NIV[Number(n) % COUL_NIV.length]);
 /** Le bâtiment et le niveau d'un local : la fiche d'abord (bâtiment, étage), sinon son nom (« P2 210 », « P2.210 », « Tc. 103 », le Nile au P2,
@@ -305,6 +302,7 @@ function EtapeLocaux({ vueRail = 'libre', titreVue = null, demande = null, versA
   useEffect(() => { setFace(FACE_DU_RAIL[vueRail] || 'plat'); }, [vueRail]);
   const [filtre, setFiltre] = useState(() => (loc.locaux.some(x => x.dans_horaire) ? 'horaire' : 'tous'));
   const [q, setQ] = useState('');
+  const [cible, setCible] = useState(null);
   const fichier = useRef(null);
   const [nouveau, setNouveau] = useState(false);
   const liste = loc.locaux.filter(x => (filtre === 'tous' || (filtre === 'horaire' ? x.dans_horaire : (x.dans_horaire && x.places == null)))
@@ -369,9 +367,21 @@ function EtapeLocaux({ vueRail = 'libre', titreVue = null, demande = null, versA
           <tbody>
             {!liste.length && <TableauVide colonnes={8}>Aucun local ici.</TableauVide>}
             {arbre.map(([bat, niveaux]) => {
+              /* TIRER UN LOCAL (Charles, 14/12 : « un système de flèches à tirer pour déplacer ») : on saisit la poignée d'un local et on le
+                 lâche sur un bâtiment (il garde son niveau) ou sur un niveau (bâtiment et niveau). */
+              const deposer = (ev, b, n) => {
+                ev.preventDefault(); setCible(null);
+                let x; try { x = JSON.parse(ev.dataTransfer.getData('application/x-lucie-local')); } catch { return; }
+                if (!x) return;
+                const c = { ...x, batiment: b === 'Autres' ? '' : b, ...(n != null ? { etage: n === '—' ? '' : n } : {}) };
+                appel('locaux', { method: 'PUT', body: c }).then(recharger).catch(e => setErreur(e.message));
+              };
+              const survol = (ev, k) => { if (!ecriture || !ev.dataTransfer.types.includes('application/x-lucie-local')) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'move'; if (cible !== k) setCible(k); };
               const nb = niveaux.reduce((t2, [, l]) => t2 + l.length, 0), pl = niveaux.reduce((t2, [, l]) => t2 + l.reduce((u, x) => u + (Number(x.places) || 0), 0), 0);
               return [
-                <TrGroupe key={`b-${bat}`} className="cursor-pointer" onClick={() => plier(bat)}>
+                <TrGroupe key={`b-${bat}`} className="cursor-pointer" onClick={() => plier(bat)}
+                  onDragOver={ev => survol(ev, bat)} onDragLeave={() => setCible(null)} onDrop={ev => deposer(ev, bat, null)}
+                  style={cible === bat ? { outline: '2px dashed var(--c-principal)', outlineOffset: -2 } : undefined}>
                   <td colSpan={8} className="px-3 py-2">
                     <span className="inline-flex items-center gap-2.5">
                       {ferme(bat) ? <IconChevronRight size={15} /> : <IconChevronDown size={15} />}
@@ -382,7 +392,9 @@ function EtapeLocaux({ vueRail = 'libre', titreVue = null, demande = null, versA
                 ...(ferme(bat) ? [] : niveaux.flatMap(([niv, l]) => {
                   const k = `${bat}|${niv}`;
                   return [
-                    <tr key={`n-${k}`} className="cursor-pointer hover:bg-slate-50" onClick={() => plier(k)}>
+                    <tr key={`n-${k}`} className="cursor-pointer hover:bg-slate-50" onClick={() => plier(k)}
+                      onDragOver={ev => survol(ev, k)} onDragLeave={() => setCible(null)} onDrop={ev => deposer(ev, bat, niv)}
+                      style={cible === k ? { outline: '2px dashed var(--c-principal)', outlineOffset: -2, background: 'color-mix(in srgb, var(--c-principal) 6%, white)' } : undefined}>
                       <td colSpan={8} className="py-1.5 pr-3 relative" style={{ paddingLeft: 52 }}>
                         <span aria-hidden className="absolute" style={{ left: 28, top: 0, bottom: '50%', borderLeft: '2px solid rgb(var(--gris-200))', borderBottom: '2px solid rgb(var(--gris-200))', width: 16, borderBottomLeftRadius: 6 }} />
                         <span className="inline-flex items-center gap-2">
@@ -420,21 +432,12 @@ function LigneLocal({ x, types, ecriture, poser, arbre = false, dernier = false,
           {/* Le même lien gris que du bâtiment au niveau : un coude arrondi, sans flèche ; le trait continue vers le local suivant. */}
           <span aria-hidden className="absolute" style={{ left: 66, top: 0, height: '50%', width: 16, borderLeft: '2px solid rgb(var(--gris-200))', borderBottom: '2px solid rgb(var(--gris-200))', borderBottomLeftRadius: 6 }} />
           {!dernier && <span aria-hidden className="absolute" style={{ left: 66, top: '50%', bottom: 0, borderLeft: '2px solid rgb(var(--gris-200))' }} />}</>}
+        {ecriture && arbre && <span draggable title="Tirer ce local sur un bâtiment ou un niveau pour le déplacer" aria-label="Déplacer ce local"
+          onDragStart={ev => { ev.dataTransfer.setData('application/x-lucie-local', JSON.stringify(f)); ev.dataTransfer.effectAllowed = 'move'; }}
+          className="absolute inline-grid place-items-center text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing" style={{ left: 40, top: '50%', transform: 'translateY(-50%)' }}><IconGripVertical size={16} /></span>}
         {x.nom}{!x.fiche && <span className="ml-1 text-mention text-slate-400" title={x.lucie ? `Repris de la fiche « ${x.lucie} » de Lucie` : 'Ni fiche ici ni dans Organisation → Locaux'}>{x.lucie ? '(Lucie)' : '(inconnu de Lucie)'}</span>}</Td>
-      {/* BOUGER UN LOCAL (Charles, 14/12 : « d'un niveau à l'autre ou d'un bâtiment à l'autre, avec des flèches ») : le bâtiment au menu,
-          le niveau aux flèches. Le local change de groupe dans l'arbre dès que c'est enregistré. */}
-      <Td><span className="inline-flex items-center gap-1">
-        <button type="button" className="inline-grid place-items-center w-7 h-7 border border-slate-300 bg-white rounded-champ text-slate-600 hover:border-slate-500 disabled:opacity-40" disabled={!ecriture} aria-label="Bâtiment précédent" title="Bâtiment précédent"
-          onClick={() => garder('batiment', batVoisin(batiment, -1))}><IconChevronLeft size={15} /></button>
-        <span className="min-w-[2.5rem] text-center font-bold">{batiment || '?'}</span>
-        <button type="button" className="inline-grid place-items-center w-7 h-7 border border-slate-300 bg-white rounded-champ text-slate-600 hover:border-slate-500 disabled:opacity-40" disabled={!ecriture} aria-label="Bâtiment suivant" title="Bâtiment suivant"
-          onClick={() => garder('batiment', batVoisin(batiment, 1))}><IconChevronRight size={15} /></button></span></Td>
-      <Td><span className="inline-flex items-center gap-1">
-        <button type="button" className="inline-grid place-items-center w-7 h-7 border border-slate-300 bg-white rounded-champ text-slate-600 hover:border-slate-500 disabled:opacity-40" disabled={!ecriture} aria-label="Descendre d'un niveau" title="Descendre d'un niveau"
-          onClick={() => garder('etage', String(Math.max(0, (etage !== '' ? +etage : 1) - 1)))}><IconChevronDown size={15} /></button>
-        <span className="w-7 text-center font-bold tabular-nums">{etage === '' ? '?' : etage}</span>
-        <button type="button" className="inline-grid place-items-center w-7 h-7 border border-slate-300 bg-white rounded-champ text-slate-600 hover:border-slate-500 disabled:opacity-40" disabled={!ecriture} aria-label="Monter d'un niveau" title="Monter d'un niveau"
-          onClick={() => garder('etage', String((etage !== '' ? +etage : -1) + 1))}><IconChevronUp size={15} /></button></span></Td>
+      <Td className="font-bold">{batiment || '?'}</Td>
+      <Td className="font-bold tabular-nums">{etage === '' ? '?' : etage}</Td>
       <Td align="droite"><input className="controle h-8 text-second text-right" style={{ width: 72, borderColor: manque && x.dans_horaire ? 'var(--c-attente)' : undefined }} disabled={!ecriture} inputMode="numeric"
         value={f.places ?? ''} onChange={e => setF({ ...f, places: e.target.value })} onBlur={e => garder('places', e.target.value)} aria-label="places" /></Td>
       <Td><select className="controle h-8 text-second" disabled={!ecriture} value={f.type || ''} onChange={e => garder('type', e.target.value)} aria-label="type">
