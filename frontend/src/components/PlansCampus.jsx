@@ -357,7 +357,7 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
               return <span key={jj} title={o ? `${D.noms[o[1]]} — ${D.noms[o[2]]}${r?.occupe ? ` · ${pctRemplissage(r)}` : ''}` : 'libre'} className="h-4"
                 style={{ background: remplissage && o ? couleurRemplissage(r) : o ? 'var(--cp-marine)' : 'var(--cp-pale)', border: remplissage ? '1px solid var(--cp-filet)' : undefined, outline: jj === j && bb === b ? '2px solid var(--cp-orange)' : undefined, outlineOffset: 1 }} />; })])}
             {remplissage && rs && [<span key="jour" className="font-bold">jour</span>, ...rs.parJour.map((r, jj) => <span key={`j${jj}`} className="text-center font-bold leading-5"
-              style={{ background: r.occupe ? couleurRemplissage(r) : 'var(--cp-pale)', color: 'var(--cp-encre)' }}>{r.occupe ? pctRemplissage(r).replace(' ', '') : '—'}</span>)]}
+              style={{ background: r.occupe ? couleurRemplissage(r) : 'var(--cp-pale)', color: r.occupe && r.taux != null ? '#fff' : 'var(--cp-encre)' }}>{r.occupe ? pctRemplissage(r).replace(' ', '') : '—'}</span>)]}
           </div>
           {cours.size > 0 && <ul className="text-second divide-y" style={{ borderColor: 'var(--cp-filet)' }}>
             {[...cours.values()].slice(0, 6).map(c => <li key={c.nom + c.form} className="py-1.5 space-y-1"><b className="block">{c.nom}</b><span className="flex flex-wrap items-center gap-1.5"><BadgesCours form={c.form} eff={c.eff} /><span className="text-mention" style={{ color: 'var(--cp-gris)' }}>{c.quand}</span></span></li>)}

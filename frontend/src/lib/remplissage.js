@@ -6,29 +6,28 @@
 // Les heures où le local est vide ne comptent pas : la jauge dit si le local est bien rempli quand il sert, pas s'il sert souvent
 // (ça, c'est l'occupation : créneaux pris ÷ 25, déjà dans la fiche du local).
 //
-// Couleurs (décision de Charles) : ≥ 100 % vert (au-delà : vert et ⚠ surcharge) · 75–99 % jaune · 50–74 % orange · < 50 % rouge ;
-// un local libre a un sol mauve (Charles, 14/12 : « si un local est libre, son sol est mauve »), un local occupé dont l'effectif est inconnu est bleu pâle.
+// Couleurs (Charles, 14/12, option A) : un local VIDE est vert · ≥ 100 % mauve (au-delà : mauve et ⚠ surcharge) · 50–99 % orange ·
+// < 50 % rouge ; un local occupé dont l'effectif est inconnu est bleu pâle.
 
-export const SEUILS_REMPLISSAGE = [0.5, 0.75, 1];
+export const SEUILS_REMPLISSAGE = [0.5, 1];
 
 export const COULEURS_REMPLISSAGE = {
-  plein: '#6AA843',      // vert du campus
-  presque: '#F2C230',    // jaune
+  libre: '#6AA843',      // vert du campus : un local vide
+  plein: '#8E3A8F',      // mauve : plein
   moitie: '#EE8A2F',     // orange
   faible: '#D2334A',     // rouge du campus
-  libre: '#D7C2E8',      // mauve pâle : le sol d'un local libre
   inconnu: '#9DBFE3',   // bleu pâle : occupé, mais le nombre d'étudiants n'est pas connu (Charles : « gris, je ne comprends pas »)
 };
 export const LIBELLES_REMPLISSAGE = {
-  plein: '100 % et plus', presque: '75 à 99 %', moitie: '50 à 74 %', faible: 'moins de 50 %', libre: 'libre', inconnu: 'occupé, nombre d’étudiants inconnu',
+  plein: '100 % et plus', moitie: '50 à 99 %', faible: 'moins de 50 %', libre: 'libre', inconnu: 'occupé, nombre d’étudiants inconnu',
 };
 
-/** Le niveau d'un taux : 'plein' | 'presque' | 'moitie' | 'faible' ; 'libre' si rien ; 'inconnu' si occupé sans effectif. */
+/** Le niveau d'un taux : 'plein' | 'moitie' | 'faible' ; 'libre' si rien ; 'inconnu' si occupé sans effectif. */
 export function niveauRemplissage(r) {
   if (!r || !r.occupe) return 'libre';
   if (r.taux == null) return 'inconnu';
   const t = r.taux;
-  return t >= SEUILS_REMPLISSAGE[2] ? 'plein' : t >= SEUILS_REMPLISSAGE[1] ? 'presque' : t >= SEUILS_REMPLISSAGE[0] ? 'moitie' : 'faible';
+  return t >= SEUILS_REMPLISSAGE[1] ? 'plein' : t >= SEUILS_REMPLISSAGE[0] ? 'moitie' : 'faible';
 }
 export const couleurRemplissage = r => COULEURS_REMPLISSAGE[niveauRemplissage(r)];
 /** Un taux pour l'écran : « 83 % », « — » s'il n'y en a pas. */

@@ -318,14 +318,32 @@ const typeLu = v => {
     : /reunion/.test(s) ? 'reunion' : /classe|cours|seminaire/.test(s) ? 'classe' : 'autre';
 };
 
-/** Importe des locaux. Rend { lus, poses, refuses }. Avec `ecrire: false`, ne fait que lire. */
-export async function importerLocaux(buf, { ecrire = true, par } = {}) {
+/** Le code d'un local, quelle que soit son écriture : « R3 101 », « R.3.101 », « R3.101 Cl. » → « R3.101 » (règle de `codeLocal`, écran). */
+export function codeDuLocal(nom) {
+  const m = /^\s*(P|R|Tc|N|A)\s*\.?\s*(\d)\s*[.\s]\s*(\d{1,3}[a-z]?)\b/i.exec(String(nom || ''));
+  if (!m) return null;
+  const b = m[1].toLowerCase() === 'tc' ? 'Tc' : m[1].toUpperCase();
+  return `${b}${m[2]}.${m[3].toLowerCase().replace(/^0+(?=\d)/, '')}`;
+}
+
+/** Importe des locaux. Rend { lus, poses, refuses, rapproches }. Avec `ecrire: false`, ne fait que lire.
+ *  UN LOCAL, UN NOM (Charles, 14/12 — le registre de la gestionnaire des locaux écrit « R3 101 », Hyperplanning « R3 101 Cl. ») :
+ *  une ligne dont le code est celui d'UN SEUL local déjà connu (horaire, outil) se range sous ce nom-là, au lieu d'en créer un second. */
+export async function importerLocaux(buf, { ecrire = true, par, noms = [] } = {}) {
+  const connus = new Map();
+  for (const n of new Set([...noms, ...essai(() => db.prepare('SELECT nom FROM campus_local').all(), []).map(r => r.nom)])) {
+    const k = codeDuLocal(n); if (!k) continue; connus.set(k, [...(connus.get(k) || []), n]);
+  }
+  const rapproches = [];
   const rows = await lireTableau(buf); if (rows.length < 2) throw refus('Le fichier est vide.');
   const c = colonnes(rows[0], { nom: /^(nom|local|salle|nom_sal|libelle)/, batiment: /^bat/, etage: /^(etage|niveau)/, places: /(places|capacite|nb)/, type: /^type/, equipements: /equip/, pmr: /(pmr|accessib)/, note: /^(note|remarque)/ });
   if (c.nom == null) throw refus('Colonne du nom du local introuvable (Nom, Local ou Salle).');
   const lus = [], refuses = [];
   for (const r of rows.slice(1)) {
-    const nom = r[c.nom]; if (!nom) continue;
+    const lu = String(r[c.nom] ?? '').trim(); if (!lu) continue;
+    const k = codeDuLocal(lu), memes = k ? (connus.get(k) || []) : [];
+    const nom = memes.includes(lu) ? lu : memes.length === 1 ? memes[0] : lu;
+    if (nom !== lu) rapproches.push({ fichier: lu, nom });
     try {
       const champ = { batiment: c.batiment != null ? r[c.batiment] : undefined, etage: c.etage != null ? r[c.etage] : undefined, places: c.places != null ? r[c.places] : undefined,
         type: c.type != null ? typeLu(r[c.type]) : undefined, equipements: c.equipements != null ? r[c.equipements] : undefined, pmr: c.pmr != null ? oui(r[c.pmr]) : undefined, note: c.note != null ? r[c.note] : undefined };
@@ -336,11 +354,11 @@ export async function importerLocaux(buf, { ecrire = true, par } = {}) {
   if (ecrire) db.transaction(() => {
     for (const { nom, champ } of lus) {
       const avant = listeLocaux([nom]).find(x => x.nom === nom) || {};
-      // Une colonne absente du fichier garde ce qui était là.
-      poserLocal(nom, Object.fromEntries(Object.entries({ ...avant, ...Object.fromEntries(Object.entries(champ).filter(([, v]) => v !== undefined)) })), par);
+      // Une colonne absente du fichier, ou une case vide, garde ce qui était là.
+      poserLocal(nom, Object.fromEntries(Object.entries({ ...avant, ...Object.fromEntries(Object.entries(champ).filter(([, v]) => v !== undefined && v !== null && v !== '')) })), par);
     }
   })();
-  return { lus: lus.length, poses: ecrire ? lus.length : 0, refuses, colonnes: Object.keys(c) };
+  return { lus: lus.length, poses: ecrire ? lus.length : 0, refuses, rapproches, colonnes: Object.keys(c) };
 }
 
 /** Importe des besoins de cours (cours, formation, places, type, équipements, même salle, bâtiment, PMR). */
