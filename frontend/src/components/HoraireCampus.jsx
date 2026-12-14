@@ -12,6 +12,7 @@
 import { codeLocal } from '../lib/plansCampus';
 import { sectionDeFormation } from '../lib/entitesSalles.js';
 import { sectionBlocDe } from '../lib/statsSalles.js';
+import { teinteCours, styleTuileCours } from '../lib/teinteCours.js';
 import { useEffect, useMemo, useState } from 'react';
 import { IconChevronLeft, IconChevronRight, IconPlus, IconFileSpreadsheet, IconLock, IconLockOpen, IconCalendarEvent } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
@@ -126,8 +127,8 @@ export default function HoraireCampus({ simulationId, jeton, code, donnees, onDo
           {[['grille', 'La grille du campus'], ['agenda', 'L’agenda'], ['changements', `Les changements (${actifs.length})`]].map(([v, l]) => (
             <button key={v} type="button" role="tab" aria-selected={face === v} onClick={() => setFace(v)} className={face === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
         </div>}
-        {faceFixe === 'grille' || faceFixe === 'agenda' ? <div className="segments flex-none" role="group" aria-label="Grille ou agenda">
-          {[['grille', 'La grille du campus'], ['agenda', 'L’agenda : une salle, une section']].map(([v, l]) => <button key={v} type="button" aria-pressed={face === v} onClick={() => onFace?.(v)}>{l}</button>)}
+        {faceFixe === 'grille' || faceFixe === 'agenda' || faceFixe === 'section' ? <div className="segments flex-none" role="group" aria-label="Grille ou agenda">
+          {[['section', 'L’horaire d’une section'], ['grille', 'La grille du campus'], ['agenda', 'L’agenda d’une salle']].map(([v, l]) => <button key={v} type="button" aria-pressed={face === v} onClick={() => onFace?.(v)}>{l}</button>)}
         </div> : null}
         {face !== 'changements' && <div className="flex items-center gap-1 flex-none">
           <button type="button" className="bouton controle" aria-label="Semaine précédente" disabled={iw <= 0} onClick={() => setW(semaines[iw - 1].w)}><IconChevronLeft size={16} /></button>
@@ -148,6 +149,7 @@ export default function HoraireCampus({ simulationId, jeton, code, donnees, onDo
 
       {face === 'grille' && <Grille h={h} w={w} enConflit={enConflit} trop={trop} ecriture={ecriture} ouvrir={ouvrir}
         reserver={(sal, j, b) => setEdition({ ponctuelle: true, init: { sal, j, debut: hm(PLAGES[b][0]), fin: hm(PLAGES[b][1]), ws: [w] } })} />}
+      {face === 'section' && <HoraireSection h={h} w={w} lundi={sem?.lundi} enConflit={enConflit} ouvrir={ouvrir} />}
       {face === 'agenda' && <Agenda salle={salle} h={h} w={w} enConflit={enConflit} trop={trop} ecriture={ecriture} ouvrir={ouvrir} conflits={conflits} />}
       {face === 'changements' && <Changements h={h} actifs={actifs} ecriture={ecriture} retirer={retirer} valider={valider} rouvrir={rouvrir} occupe={occupe} />}
 
@@ -252,6 +254,96 @@ function Grille({ h, w, enConflit, trop, ecriture, ouvrir, reserver }) {
         </table>
       </div>
       <p className="text-mention text-slate-500">Un clic sur une séance l’ouvre ; glisser une séance sur une autre case propose de la déplacer (salle, jour, plage){ecriture ? ' ; un clic sur une case libre la réserve' : ''}.</p>
+    </div>
+  );
+}
+
+
+/* ─── L'horaire d'une section : la semaine entière, comme l'Horaire de la semaine de Lucie ───
+   (Charles, 14/12 : « un vrai horaire par section, comme dans Lucie ; agenda complet mode semaine »).
+   Les jours en colonnes, chaque jour partagé entre les blocs de la section ; une tuile par séance, à la teinte de son cours,
+   avec le cours, l'heure, la salle et le groupe. Un clic ouvre la séance (déplacer, changer de salle, pour quelles semaines). */
+const PXS = 1.15;   // pixels par minute
+function HoraireSection({ h, w, lundi = null, enConflit, ouvrir }) {
+  const dateDuJour = j => { if (!lundi) return ''; const d = new Date(`${String(lundi).slice(0, 10)}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + j); return ` ${String(d.getUTCDate()).padStart(2, '0')}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+  const formations = useMemo(() => [...new Set(h.lignes.map(l => l.dip).filter(Boolean))], [h]);
+  const secDe = useMemo(() => { const m = new Map(); formations.forEach(f => m.set(f, sectionDeFormation(f))); return m; }, [formations]);
+  const sections = useMemo(() => { const m = new Map(); for (const x of secDe.values()) if (x && !m.has(x.code)) m.set(x.code, x);
+    return [...m.values()].sort((a, b) => (a.entite === 'iip' ? 0 : 1) - (b.entite === 'iip' ? 0 : 1) || a.nom.localeCompare(b.nom, 'fr')); }, [secDe]);
+  const [sec, setSec] = useState(() => { try { return localStorage.getItem('lucie.campus.section') || ''; } catch { return ''; } });
+  const code = sections.some(x => x.code === sec) ? sec : sections[0]?.code || '';
+  useEffect(() => { try { localStorage.setItem('lucie.campus.section', code); } catch { /* */ } }, [code]);
+  const blocDe = d => sectionBlocDe(d).bloc || 'Autres';
+  const toutes = h.lignes.filter(l => secDe.get(l.dip)?.code === code);
+  const blocs = [...new Set(toutes.map(l => blocDe(l.dip)))].sort((a, b) => (a === 'Autres') - (b === 'Autres') || a.localeCompare(b, 'fr', { numeric: true }));
+  const [filtre, setFiltre] = useState(() => { try { return localStorage.getItem('lucie.campus.bloc') || ''; } catch { return ''; } });
+  useEffect(() => { try { localStorage.setItem('lucie.campus.bloc', filtre); } catch { /* */ } }, [filtre]);
+  const vus = filtre === 'tous' ? blocs : blocs.includes(filtre) ? [filtre] : blocs.slice(0, 1);
+  const semaine = toutes.filter(l => l.ws.includes(w) && vus.includes(blocDe(l.dip)));
+  const jours = semaine.some(l => l.j === 5) ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4];
+  const debut = Math.min(H0, ...semaine.map(l => l.h1)), fin = Math.max(1080, ...semaine.map(l => l.h2));
+  const H = (fin - debut) * PXS;
+  // Des séances qui se chevauchent dans une colonne (des groupes) se rangent côte à côte.
+  const couloirs = liste => { const l = [...liste].sort((a, b) => a.h1 - b.h1 || a.h2 - b.h2), f = [];
+    const r = l.map(x => { let c = f.findIndex(t => t <= x.h1); if (c < 0) { c = f.length; f.push(0); } f[c] = x.h2; return { x, c }; });
+    return r.map(o => ({ ...o, n: Math.max(...r.filter(y => y.x.h1 < o.x.h2 && o.x.h1 < y.x.h2).map(y => y.c)) + 1 })); };
+  const groupe = d => { const reste = String(d || '').replace(/^.*?bloc\s*\d+/i, '').replace(/^[\s·,-]+/, '').trim(); return reste; };
+  const heures = Math.round(semaine.reduce((t, l) => t + (l.h2 - l.h1), 0) / 60);
+  const largeurBloc = vus.length > 2 ? 120 : 160;
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-3 flex-nowrap overflow-x-auto">
+        <span className="text-second font-semibold flex-none">Classe</span>
+        <select className="controle flex-none min-w-64" aria-label="Classe" value={`${code}|${filtre}`} onChange={e => { const [c, b] = e.target.value.split('|'); setSec(c); setFiltre(b); }}>
+          {sections.map(x => { const bl = [...new Set(h.lignes.filter(l => secDe.get(l.dip)?.code === x.code).map(l => blocDe(l.dip)))].sort((a, b) => (a === 'Autres') - (b === 'Autres') || a.localeCompare(b, 'fr', { numeric: true }));
+            return <optgroup key={x.code} label={`${x.nom} — ${x.entite === 'iip' ? 'IIP' : x.entite === 'helb' ? 'HELB' : x.entite.toUpperCase()}`}>
+              {bl.map(b => <option key={b} value={`${x.code}|${b}`}>{x.nom} {b === 'Autres' ? '(sans bloc)' : b}</option>)}
+              {bl.length > 1 && <option value={`${x.code}|tous`}>{x.nom} — tous les blocs côte à côte</option>}
+            </optgroup>; })}
+        </select>
+        <span className="flex-1" />
+        <span className="text-second text-slate-500 flex-none">{semaine.length} séances · {heures} h cette semaine</span>
+      </div>
+      {!sections.length ? <div className="carte p-6 text-center text-slate-500">L’horaire ne nomme aucune section.</div> : (
+      <div className="carte overflow-x-auto">
+        <div className="grid" style={{ gridTemplateColumns: `48px repeat(${jours.length}, minmax(${vus.length * largeurBloc}px, 1fr))`, minWidth: 48 + jours.length * vus.length * largeurBloc }}>
+          <div className="tab-entete border-b border-slate-200" />
+          {jours.map(j => (
+            <div key={j} className="tab-entete border-b border-l border-slate-200">
+              <div className="px-2 pt-2 pb-1 text-second font-semibold text-center">{JOURS[j].toLowerCase()}{dateDuJour(j)}</div>
+              {vus.length > 1 && <div className="grid text-mention text-slate-500" style={{ gridTemplateColumns: `repeat(${vus.length}, 1fr)` }}>
+                {vus.map(b => <div key={b} className="px-2 pb-1 border-t border-slate-200 truncate">{b}</div>)}</div>}
+            </div>))}
+          <div className="relative" style={{ height: H }}>
+            {Array.from({ length: Math.ceil((fin - debut) / 60) + 1 }, (_, i) => Math.ceil(debut / 60) + i).filter(hh => hh * 60 <= fin).map(hh => (
+              <div key={hh} className="absolute right-1.5 text-mention text-slate-500" style={{ top: (hh * 60 - debut) * PXS - 6 }}>{hh} h</div>))}
+          </div>
+          {jours.map(j => (
+            <div key={j} className="relative border-l border-slate-200 grid" style={{ height: H, gridTemplateColumns: `repeat(${vus.length}, 1fr)`,
+              backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${60 * PXS - 1}px, rgb(226 232 240) ${60 * PXS - 1}px ${60 * PXS}px)`, backgroundPositionY: `${(60 - (debut % 60)) % 60 * PXS}px` }}>
+              {vus.map((b, ib) => (
+                <div key={b} className={`relative ${ib ? 'border-l border-dashed border-slate-200' : ''}`}>
+                  {couloirs(semaine.filter(l => l.j === j && blocDe(l.dip) === b)).map(({ x, c, n }) => {
+                    const g = groupe(x.dip), haut = (Math.min(x.h2, fin) - Math.max(x.h1, debut)) * PXS - 2;
+                    return (
+                      <button key={x.k} type="button" onClick={() => ouvrir(x)} title={`${x.mat}\n${x.dip}\n${hm(x.h1)}-${hm(x.h2)} · ${x.sal.join(', ') || 'sans salle'}`}
+                        className="absolute flex flex-col justify-start items-stretch text-left rounded-md px-1.5 py-1 overflow-hidden text-mention leading-tight"
+                        style={{ ...styleTuileCours(x.mat), top: (Math.max(x.h1, debut) - debut) * PXS + 1, height: Math.max(20, haut),
+                          left: `calc(${(c / n) * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)`,
+                          ...(enConflit.has(x.k) ? { outline: '2px solid var(--c-refuse)' } : {}), ...(x.chg ? { borderLeftColor: 'var(--c-disponible)' } : {}) }}>
+                        <div className="flex items-start gap-1">
+                          <span className="font-semibold min-w-0 flex-1" style={{ display: '-webkit-box', WebkitLineClamp: haut > 90 ? 2 : 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{x.mat}</span>
+                          {g && <span className="flex-none px-1 border bg-white font-semibold" style={{ borderColor: teinteCours(x.mat), lineHeight: '1.25' }}>{g.length > 10 ? g.slice(0, 10) + '…' : g}</span>}
+                        </div>
+                        {haut > 40 && <div className="truncate text-slate-700">{x.sal.length ? x.sal.join(', ') : 'salle à préciser'}</div>}
+                        {haut > 56 && <div className="truncate text-slate-500">{hm(x.h1).replace(':', 'h')}–{hm(x.h2).replace(':', 'h')}</div>}
+                      </button>);
+                  })}
+                </div>))}
+            </div>))}
+        </div>
+      </div>)}
+      <p className="text-mention text-slate-500">Une couleur par cours (la même dans tout Lucie). Un clic sur une séance l’ouvre : la déplacer, changer de salle, pour quelles semaines. Un contour rouge : deux séances dans la même salle au même moment.</p>
     </div>
   );
 }

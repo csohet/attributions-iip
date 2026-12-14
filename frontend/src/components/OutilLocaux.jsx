@@ -89,7 +89,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const [rs, setRs] = useState({ rattachements: {}, sections: {}, types: [], lucie: [], annulables: 0 });
   const [erreur, setErreur] = useState(null);
   const [presents, setPresents] = useState(0.8);
-  const [faceH, setFaceH] = useState('grille');
+  const [faceH, setFaceH] = useState('section');
   const [salleAgenda, setSalleAgenda] = useState(null);   // ouverte depuis un plan : l'agenda de cette salle
   const versAgenda = salle => { setSalleAgenda(salle); setFaceH('agenda'); setEtape('horaire'); };
   const chargerLocaux = () => appel('locaux').then(x => { poserCorrections(x?.plan_locaux); setLoc(x); });
@@ -118,7 +118,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
     { cle: 'cours', libelle: 'Les cours', compte: bes.size || null, detail: 'Places et besoins pédagogiques de chaque cours' },
     { cle: 'controler', libelle: 'Contrôler', compte: seancesEnDefaut || null, etatCompte: 'corriger', detail: 'Ce qui ne va pas, séance par séance' },
     { cle: 'placer', libelle: 'Placer', detail: 'La proposition : le strict nécessaire' },
-    { cle: 'horaire', libelle: 'Retoucher', detail: 'Grille du campus, agenda d’une salle ou d’une section' },
+    { cle: 'horaire', libelle: 'Horaire et retouches', detail: 'L’horaire de chaque section, la grille du campus, l’agenda d’une salle' },
     { cle: 'valider', libelle: 'Valider et sortir', compte: actifs || null, etatCompte: valide ? 'reussi' : 'neutre', detail: 'Le registre, la validation, le fichier pour Hyperplanning' },
   ].map(e => ({ ...e, desactive: e.cle !== 'periode' && !loc }));
 
