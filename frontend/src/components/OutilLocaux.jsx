@@ -18,7 +18,7 @@ import { IconChevronRight, IconChevronDown, IconChevronUp, IconChevronLeft, Icon
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 import StatsSalles from './StatsSalles.jsx';
-import SessionJanvier from './SessionJanvier.jsx';
+import SessionJanvier, { DepotExamens } from './SessionJanvier.jsx';
 import { ImpactQ1 } from './AttributionSalles.jsx';
 import PlansCampus from './PlansCampus.jsx';
 import { locauxDesPlans, propositionDuPlan, poserCorrections, codeLocal } from '../lib/plansCampus.js';
@@ -228,7 +228,8 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {h && vue === 'classe' && <HoraireCampus key={`c${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face="section" sansChoix />}
       {vue === 'janvier' && (donnees?.examens ? <SessionJanvier key={simulationId || jeton} donnees={donnees} simulationId={simulationId} />
-        : <Encadre etat="neutre">L’horaire des examens n’est pas encore déposé pour cette période. {pub ? 'Demandez-le à la direction de l’IIP.' : <>Configuration → La période → menu <b>Plus</b> de la période → « Déposer l’horaire des examens (janvier) » : le fichier Excel du campus, sans effectifs ; Lucie les calcule.</>}</Encadre>)}
+        : <Encadre etat="neutre"><div className="flex items-center gap-3 flex-wrap"><span className="flex-1 min-w-[16rem]">L’horaire des examens n’est pas encore déposé pour cette période.{pub ? ' Demandez-le à la direction de l’IIP.' : ''}</span>
+            {!pub && simulationId && <DepotExamens simulationId={simulationId} />}</div></Encadre>)}
       {h && vue === 'occupation' && <StatsSalles donnees={donnees} />}
       {h && loc && vue === 'perdues' && <VuePlacesPerdues h={h} loc={loc} bes={bes} effectifs={effectifs} inscrits={inscrits} donnees={donnees} reglage={reglage} />}
       {h && vue === 'bilan' && <VueBilanPertes h={h} donnees={donnees} inscrits={inscrits} reglage={reglage} versReglage={pub ? null : () => aller('pertes')} />}

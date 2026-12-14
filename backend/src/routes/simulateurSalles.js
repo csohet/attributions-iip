@@ -12,7 +12,7 @@ import { authRequired, roleRequired } from '../middleware/auth.js';
 import { migrerAttributionSalles, attributionDe, enregistrerProposition, decider, valider, rouvrir, repondre, pourLaHelb, commenterDepuisLeLien, lignesHyperplanning, classeurHyperplanning } from '../lib/attributionSalles.js';
 import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
-import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier } from '../lib/retouchesJanvier.js';
+import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier, viderJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
 import { migrerLocauxCampus, listeLocaux, poserLocal, poserRapprochement, poserLocalPlan, locauxDesPlansCorriges, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
 import { reglagePertes, poserReglagePertes } from '../lib/pertesSalles.js';
@@ -214,9 +214,7 @@ r.put('/:id/examens', ...gerer, async (req, res) => {
     res.json({ ok: true, lignes: x.lignes.length, connus: x.lignes.filter(l => l.eff != null).length, helb: x.helb });
   } catch (e) { res.status(400).json({ error: `L’horaire des examens ne se lit pas : ${e.message}` }); }
 });
-r.delete('/:id/examens', ...gerer, (req, res) => {
-  res.json({ ok: true, retire: db.prepare('UPDATE salles_simulation SET fichier_examens = NULL, examens = NULL WHERE id = ?').run(Number(req.params.id)).changes });
-});
+r.delete('/:id/examens', ...gerer, essaye((id, req) => viderJanvier(id, qui(req))));
 /** Retoucher, valider, rouvrir la session de janvier. Rouvrir : la direction. */
 r.get('/:id/examens/retouches', ...gerer, essaye(id => retouchesJanvier(id)));
 r.put('/:id/examens/retouche', ...gerer, essaye((id, req) => retoucher(id, req.body || {}, qui(req))));
