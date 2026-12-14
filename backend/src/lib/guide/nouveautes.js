@@ -102,6 +102,20 @@ export const ajouts = {
   ],
   organisation: [
     {
+      titre: "Les locaux des examens",
+      pour: 'sec dir',
+      ou: "Locaux du campus → rail → [[Examens]] → La session de janvier.",
+      texte: "La session de janvier, que Hyperplanning ne gère pas : l'horaire des examens du campus (déposé avec la période), les effectifs calculés par Lucie, la proposition des locaux (les écrits d'abord, du plus grand groupe au plus petit), les retouches à la main, la validation et le PDF à présenter.",
+      savoir: ["L'horaire des examens se dépose dans Configuration → La période → Plus → « Déposer l'horaire des examens (janvier) »."],
+    },
+    {
+      titre: "L'horaire d'une classe, sur le campus",
+      pour: 'sec coo dir',
+      ou: "Locaux du campus → rail → [[Horaire]] → L'horaire d'une classe.",
+      texte: "Une classe (une section et un bloc, IIP comme HELB, ou toute la section, ses blocs côte à côte) sur la semaine, comme l'Horaire de la semaine de Lucie : les jours en colonnes, les groupes côte à côte, une couleur par cours, sur chaque séance le cours, le groupe, la salle et l'heure.",
+      savoir: ["Pour déplacer une séance ou changer de salle : Horaire → Retoucher."],
+    },
+    {
       titre: "Les locaux du campus : quatre parties dans le rail",
       pour: 'sec dir',
       ou: "Barre du haut → Locaux du campus → le rail à gauche.",
