@@ -11,6 +11,7 @@ import { releveDOrigine, PLANS, TYPES_LOCAL, COULEUR_TYPE, TYPE_FONCE, IMPLANTAT
 import { remplissageCreneau, remplissageCumule, remplissageSemaine, couleurRemplissage, pctRemplissage, surcharge, COULEURS_REMPLISSAGE, LIBELLES_REMPLISSAGE } from '../lib/remplissage';
 import { Elevation, Vue3D, Campus3D, PlanCampus, useLisse, useResteFenetre } from './PlansVolumes.jsx';
 import { sectionBlocDe } from '../lib/statsSalles.js';
+import { couleurCursus } from '../lib/teinteCours.js';
 import './campus.css';
 
 /** La formation d'Hyperplanning en badges (Charles, 14/12) : la section, le bloc (l'année), puis le nombre d'étudiants. */
@@ -21,8 +22,8 @@ function BadgesCours({ form, eff, petit = false }) {
     <span className="inline-flex flex-wrap items-center gap-1 align-middle">
       {parts.map(p0 => { const { section, bloc } = sectionBlocDe(p0); const k = `${section}|${bloc}`; if (vus.has(k)) return null; vus.add(k); return (
         <span key={k} className={`inline-flex items-center font-semibold leading-none ${petit ? 'text-[10px]' : 'text-mention'}`}>
-          <span className={`${petit ? 'px-1 py-0.5' : 'px-1.5 py-1'} text-white`} style={{ background: 'var(--cp-marine)' }}>{section}</span>
-          {bloc && <span className={`${petit ? 'px-1 py-0.5' : 'px-1.5 py-1'} border`} style={{ borderColor: 'var(--cp-marine)', color: 'var(--cp-marine)' }}>{bloc}</span>}
+          <span className={`${petit ? 'px-1 py-0.5' : 'px-1.5 py-1'} text-white`} style={{ background: couleurCursus(p0) }}>{section}</span>
+          {bloc && <span className={`${petit ? 'px-1 py-0.5' : 'px-1.5 py-1'} border`} style={{ borderColor: couleurCursus(p0), color: 'var(--cp-encre)' }}>{bloc}</span>}
         </span>); })}
       {(!petit || eff) && <span className={`${petit ? 'px-1 py-0.5 text-[10px]' : 'px-1.5 py-1 text-mention'} font-semibold leading-none border`} style={{ borderColor: 'var(--cp-filet)', color: 'var(--cp-encre)' }}>{eff ? `${eff} étud.` : 'effectif inconnu'}</span>}
     </span>);
@@ -375,7 +376,7 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
               return <button type="button" key={jj} disabled={!o} onClick={() => setVu(touche ? null : [jj, bb])}
                 title={o ? `${D.noms[o[1]]} — ${D.noms[o[2]]}${r?.occupe ? ` · ${pctRemplissage(r)}` : ''}` : 'libre'}
                 className="h-5 text-[9px] font-black leading-5 text-center overflow-hidden text-white"
-                style={{ background: remplissage && o ? couleurRemplissage(r) : o ? 'var(--cp-marine)' : 'var(--cp-pale)', border: remplissage ? '1px solid var(--cp-filet)' : undefined, cursor: o ? 'pointer' : 'default',
+                style={{ background: remplissage && o ? couleurRemplissage(r) : o ? couleurCursus(D.noms[o[2]]) : 'var(--cp-pale)', border: remplissage ? '1px solid var(--cp-filet)' : undefined, cursor: o ? 'pointer' : 'default',
                   outline: touche ? '2px solid var(--cp-encre)' : jj === j && bb === b ? '2px solid var(--cp-orange)' : undefined, outlineOffset: 1 }}>{o ? sigleCursus(D.noms[o[2]]) : ''}</button>; })])}
             {remplissage && rs && [<span key="jour" className="font-bold">jour</span>, ...rs.parJour.map((r, jj) => <span key={`j${jj}`} className="text-center font-bold leading-5"
               style={{ background: r.occupe ? couleurRemplissage(r) : 'var(--cp-pale)', color: r.occupe && r.taux != null ? '#fff' : 'var(--cp-encre)' }}>{r.occupe ? pctRemplissage(r).replace(' ', '') : '—'}</span>)]}
