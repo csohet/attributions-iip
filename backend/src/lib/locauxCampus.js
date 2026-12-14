@@ -332,6 +332,9 @@ const typeLu = v => {
 
 /** Le code d'un local, quelle que soit son écriture : « R3 101 », « R.3.101 », « R3.101 Cl. » → « R3.101 » (règle de `codeLocal`, écran). */
 export function codeDuLocal(nom) {
+  // Le Wybran s'écrit « Tc. 104 » : le chiffre des centaines est le niveau (Tc. 104 = Tc1.104).
+  const w = /^\s*Tc\s*\.?\s*([1-9])(\d{2}[a-z]?)\b/i.exec(String(nom || ''));
+  if (w) return `Tc${w[1]}.${w[1]}${w[2].toLowerCase()}`;
   const m = /^\s*(P|R|Tc|N|A)\s*\.?\s*(\d)\s*[.\s]\s*(\d{1,3}[a-z]?)\b/i.exec(String(nom || ''));
   if (!m) return null;
   const b = m[1].toLowerCase() === 'tc' ? 'Tc' : m[1].toUpperCase();
