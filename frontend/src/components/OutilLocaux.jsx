@@ -338,13 +338,9 @@ function EtapeLocaux({ vueRail = 'libre', demande = null, versAgenda, donnees, l
   };
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
+      <div className={`flex items-center gap-2 flex-nowrap overflow-x-auto ${face === 'liste' || nouveau ? '' : 'hidden'}`}>
         {/* 3.2 : trois façons de dessiner les locaux. Le registre et ce qui est libre sont leurs propres rubriques du rail ;
             « Rapprocher les salles » est passé dans la Configuration (1.3). */}
-        {vueRail === 'plans' && <div className="segments flex-none" role="group" aria-label="Dessiner les locaux">
-          {[['plans', 'Plans'], ['elevation', 'Élévation'], ['3d', '3D']]
-            .map(([v, t]) => <button key={v} type="button" aria-pressed={face === v} onClick={() => setFace(v)}>{t}</button>)}
-        </div>}
         {face === 'liste' && <>
         <div className="segments flex-none" role="group" aria-label="Quels locaux">
           {[['horaire', 'Dans l’horaire'], ['completer', 'Sans places'], ['tous', 'Tous']].map(([v, l]) => <button key={v} type="button" aria-pressed={filtre === v} onClick={() => setFiltre(v)}>{l}</button>)}
@@ -357,6 +353,9 @@ function EtapeLocaux({ vueRail = 'libre', demande = null, versAgenda, donnees, l
           poser={async c => { await appel('locaux', { method: 'PUT', body: c }); await recharger(); setFiltre('tous'); setQ(c.nom); setNouveau(false); }} />}
       </div>
       {['plat', 'plans', 'elevation', '3d'].includes(face) && <PlansCampus D={donnees} locaux={loc.locaux} onAgenda={versAgenda} vue={face} onVue={setFace}
+        devant={vueRail === 'plans' ? <div className="segments flex-none" role="group" aria-label="Dessiner les locaux">
+          {[['plans', 'Plans'], ['elevation', 'Élévation'], ['3d', '3D']].map(([v, t]) => <button key={v} type="button" aria-pressed={face === v} onClick={() => setFace(v)}>{t}</button>)}
+        </div> : null}
         onRenommer={ecriture ? async (code, c) => { try { await appel('locaux/plan', { method: 'PUT', body: { code: codeLocal(code), ...c } }); await recharger(); return true; } catch (e) { setErreur(e.message); return false; } } : null} />}
       {face === 'liste' && <div className="carte">
         <EnteteCarte titre={<>{`Les locaux (${liste.length})`} <BulleAide titre="Comment lire">Une ligne par local, au nom qu’Hyperplanning lui donne, avec ce que Lucie sait déjà (Organisation → Locaux : places, type, équipements). Une case vide ici est vide dans Lucie aussi : la remplir une fois suffit. Un local sans places ne reçoit personne dans la proposition. Chaque case s’enregistre en la quittant.</BulleAide></>} />
