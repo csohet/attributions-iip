@@ -12,7 +12,7 @@
 import { codeLocal } from '../lib/plansCampus';
 import { sectionDeFormation } from '../lib/entitesSalles.js';
 import { sectionBlocDe } from '../lib/statsSalles.js';
-import { teinteCours, styleTuileCours } from '../lib/teinteCours.js';
+import { teinteCours, styleTuileCours, couleurCursus, cursusDe } from '../lib/teinteCours.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useResteFenetre } from './PlansVolumes.jsx';
 import { IconChevronLeft, IconChevronRight, IconPlus, IconFileSpreadsheet, IconLock, IconLockOpen, IconCalendarEvent } from '@tabler/icons-react';
@@ -401,6 +401,9 @@ function Agenda({ salle = null, h, w, enConflit, trop, ecriture, ouvrir, seulLir
         <span className="flex-1" />
         <span className="text-second text-slate-500 flex-none">{lecture === 'salle' ? `Occupée ${Math.round(occupees / 60)} h cette semaine` : `${semaine.length} séances cette semaine`}</span>
       </div>
+      {lecture !== 'section' && (() => { const cs = [...new Set(semaine.map(x => cursusDe(x.dip || x.mat)).filter(Boolean))];
+        return cs.length > 0 && <div className="flex flex-wrap gap-x-4 gap-y-1 text-mention text-slate-600">
+          {cs.map(c => <span key={c} className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3" style={{ background: couleurCursus(c) }} />{c}</span>)}</div>; })()}
       {lecture === 'section' && formsSection.length > 0 && <div className="flex flex-wrap gap-x-4 gap-y-1 text-mention text-slate-600">
         {formsSection.map(d => <span key={d} className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3" style={{ background: couleurForm(d) }} />{d}</span>)}
       </div>}
@@ -416,15 +419,17 @@ function Agenda({ salle = null, h, w, enConflit, trop, ecriture, ouvrir, seulLir
             <div key={j} className="relative border-l border-slate-200" style={{ height: (H1 - H0) * PX, backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${60 * PX - 1}px, rgb(226 232 240) ${60 * PX - 1}px ${60 * PX}px)` }}
               onDragOver={e => { if (glisse) e.preventDefault(); }} onDrop={e => deposer(e, j)}>
               {couloirs(j).map(({ x, c, n }) => {
-                const bord = enConflit.has(x.k) ? 'var(--c-refuse)' : trop(x) ? 'var(--c-attente)' : x.chg ? 'var(--c-disponible)' : 'var(--c-principal)';
-                const liseré = lecture === 'section' ? couleurForm(x.dip) : bord;
+                // Le LISERÉ et le fond pâle disent le cursus ; le CONTOUR dit l'alerte (conflit, trop petite, changée).
+                const cc = lecture === 'section' ? couleurForm(x.dip) : couleurCursus(x.dip || x.mat);
+                const bord = enConflit.has(x.k) ? 'var(--c-refuse)' : trop(x) ? 'var(--c-attente)' : x.chg ? 'var(--c-disponible)' : `color-mix(in srgb, ${cc} 45%, #fff)`;
+                const liseré = cc;
                 return (
                   <button key={x.k} type="button" draggable={ecriture && x.ri != null}
                     onDragStart={e => { const r = e.currentTarget.getBoundingClientRect(); setGlisse({ ligne: x, decalage: (e.clientY - r.top) / PX }); }}
                     onDragEnd={() => setGlisse(null)} onClick={() => ouvrir(x)}
                     title={`${x.mat} — ${x.dip}\n${hm(x.h1)}-${hm(x.h2)} · ${x.sal.join(', ')}`}
-                    className="absolute text-left rounded-md px-1.5 py-1 overflow-hidden text-mention leading-tight bg-white"
-                    style={{ top: (Math.max(x.h1, H0) - H0) * PX + 1, height: Math.max(18, (Math.min(x.h2, H1) - Math.max(x.h1, H0)) * PX - 2),
+                    className="absolute text-left rounded-md px-1.5 py-1 overflow-hidden text-mention leading-tight"
+                    style={{ background: `color-mix(in srgb, ${cc} 12%, #fff)`, top: (Math.max(x.h1, H0) - H0) * PX + 1, height: Math.max(18, (Math.min(x.h2, H1) - Math.max(x.h1, H0)) * PX - 2),
                       left: `calc(${(c / n) * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)`,
                       border: x.p ? '1px dashed rgb(100 116 139)' : `1px solid ${bord}`, borderLeftWidth: x.p ? 1 : 4, borderLeftColor: x.p ? undefined : liseré }}>
                     <div className="font-semibold truncate">{lecture === 'salle' ? court(x) : lecture === 'section' ? `${sectionBlocDe(x.dip).bloc || x.dip} · ${x.sal[0] || ''}` : x.sal[0]}</div>

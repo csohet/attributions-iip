@@ -37,3 +37,18 @@ export function styleTuileCours(code, { fond = 18, filet = true } = {}) {
     ...(filet ? { boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${c} 35%, var(--blanc, #fff))` } : {}),
   };
 }
+
+/* LA COULEUR D'UN CURSUS (Charles, 14/12 : « un lien de couleur avec les horaires… tout doit faire sens ») : une teinte par cursus
+   (la formation sans son bloc ni son groupe), la même dans l'agenda d'une salle, la grille de la fiche du local et le badge du cours.
+   Une réservation sans cours (sans cursus) est grise. Repère, jamais un état : le rouge du conflit reste un contour. */
+export const GRIS_RESERVATION = '#94A3B8';
+export function cursusDe(form) {
+  const premier = String(form || '').split(' + ')[0].split(' · ')[0].trim();
+  const m = /^(.*?)\s+bloc\s*\d+/i.exec(premier);
+  return (m ? m[1] : premier).replace(/\s+\d+$/, '').trim();
+}
+export function couleurCursus(form) {
+  const c = cursusDe(form);
+  if (!c || c === '—' || /r[ée]servation/i.test(c)) return GRIS_RESERVATION;
+  return PALETTE[hache(c.toLowerCase()) % PALETTE.length];
+}
