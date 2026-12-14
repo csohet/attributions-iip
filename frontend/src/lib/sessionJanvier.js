@@ -120,22 +120,37 @@ export function affectationPourLeFichier(P) {
 }
 
 /** LES SURVEILLANTS (Charles, 14/12) : chaque personne, ses surveillances, et celles qui se chevauchent (deux salles à la même heure).
- *  Rend [{ nom, n, lignes: [ri], conflits: [[ri, ri]] }], du plus chargé au moins chargé. Le titulaire n'est pas compté : il examine. */
+ *  Rend [{ nom, n, titulaire (surveillances comme titulaire), lignes: [ri], conflits: [[ri, ri]] }], du plus chargé au moins chargé. */
 /** Un nombre dans les colonnes SURVEILLANCE (« 2 », « 1 surveillant supplémentaire ») est un nombre de surveillants demandés, pas une
  *  personne (Charles, 14/12 : « c'est quoi ces nombres ? »). Pour les horaires lus avant que le serveur ne les sépare. */
 export const estNombreSurv = x => /^\d+(\s+surveillants?\b.*)?$/i.test(String(x).trim());
 export const nomsSurveillants = l => (l.surveillants || []).filter(x => !estNombreSurv(x));
 export const besoinSurveillants = l => (l.surv_besoin || 0) + (l.surveillants || []).filter(estNombreSurv).reduce((t, x) => t + Number(/^\d+/.exec(String(x).trim())[0]), 0);
 
+/** Les titulaires d'une épreuve (la colonne TITULAIRE(S) peut en nommer plusieurs). */
+export const titulairesDe = l => String(l.titulaire || '').split(/[,;\/\n]|\s+et\s+/).map(x => x.trim()).filter(Boolean);
+/** QUI SURVEILLE UNE ÉPREUVE (Charles, 14/12 : « tous surveillent ») : à un écrit, chaque titulaire nommé est présent et surveille,
+ *  avec les personnes des colonnes SURVEILLANCE ; ailleurs, seules ces colonnes. Rend [{ nom, titulaire }], sans doublon. */
+export function surveillantsDe(l) {
+  const vus = new Set(), out = [];
+  const ajouter = (nom, titulaire) => { const k = nom.toUpperCase(); if (!vus.has(k)) { vus.add(k); out.push({ nom, titulaire }); } };
+  if (l.nature === 'ecrit') for (const t of titulairesDe(l)) ajouter(t, true);
+  for (const n of nomsSurveillants(l)) ajouter(n, false);
+  return out;
+}
+
 export function surveillantsSession(D) {
   const ex = D.examens; if (!ex) return [];
   const par = new Map();
-  for (const l of ex.lignes) for (const nom of nomsSurveillants(l)) (par.get(nom) || par.set(nom, []).get(nom)).push(l);
+  const tit = new Map();
+  for (const l of ex.lignes) for (const { nom, titulaire } of surveillantsDe(l)) {
+    (par.get(nom) || par.set(nom, []).get(nom)).push(l); if (titulaire) tit.set(nom, (tit.get(nom) || 0) + 1);
+  }
   return [...par.entries()].map(([nom, L]) => {
     L.sort((a, b) => a.date.localeCompare(b.date) || a.h1 - b.h1);
     const conflits = [];
     for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length && L[k].date === L[i].date; k++) if (chevauche(L[i], L[k])) conflits.push([L[i].ri, L[k].ri]);
-    return { nom, n: L.length, lignes: L.map(l => l.ri), conflits };
+    return { nom, n: L.length, titulaire: tit.get(nom) || 0, lignes: L.map(l => l.ri), conflits };
   }).sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'fr'));
 }
 

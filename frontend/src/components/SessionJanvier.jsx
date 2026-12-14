@@ -4,7 +4,7 @@
  * Onglet de la simulation (Lucie et lien de la HELB). La règle : `lib/sessionJanvier.js`.
  */
 import { useMemo, useRef, useState } from 'react';
-import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite, surveillantsSession, nomsSurveillants, besoinSurveillants } from '../lib/sessionJanvier.js';
+import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite, surveillantsSession, nomsSurveillants, besoinSurveillants, surveillantsDe } from '../lib/sessionJanvier.js';
 import { saisir, demander, informer } from '../lib/dialogue.jsx';
 import { COUL } from './AttributionSalles.jsx';
 import { authHeaders } from '../lib/api.js';
@@ -107,9 +107,7 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
   const surv = surveillantsSession(D);
   // SURVEILLANT ET ENSEIGNANT ? (Charles, 14/12) : un surveillant dont le nom revient comme titulaire d'une épreuve du fichier est aussi
   // enseignant ; on compte ses épreuves. Rapprochement par le nom (mots de plus de deux lettres, sans accents ni casse).
-  const motsNom = t => String(t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(w => w.length > 2);
-  const titulaireDe = nom => { const m = motsNom(nom); return m.length ? D.examens.lignes.filter(l => l.titulaire && motsNom(l.titulaire).some(w => m.includes(w))).length : 0; };
-  const enseignants = surv.filter(x => titulaireDe(x.nom) > 0).length;
+  const enseignants = surv.filter(x => x.titulaire > 0).length;
   const parRi = new Map(D.examens.lignes.map(l => [l.ri, l]));
   const SV = new Set(surv.flatMap(x => x.conflits.flatMap(([a, b2]) => [`${a}|${x.nom}`, `${b2}|${x.nom}`])));
   const peutRetoucher = !!simulationId && !valide;
@@ -214,7 +212,7 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
                       className="absolute top-px bottom-px rounded-sm px-1 overflow-hidden whitespace-nowrap text-ellipsis text-white font-semibold flex items-center"
                       style={{ left: `${((Math.max(H0, l.h1) - H0) / (H1 - H0)) * 100}%`, width: `${((Math.min(H1, l.h2) - Math.max(H0, l.h1)) / (H1 - H0)) * 100}%`,
                         background: TEINTE[l.nature], outline: r?.manque ? '2px solid var(--c-refuse)' : '1px solid #fff', opacity: r?.deux ? 0.8 : 1 }}>
-                      {l.section}{l.annee ? ` ${l.annee}` : ''}{l.gr && !/^tous$/i.test(l.gr) ? ` gr. ${l.gr}` : ''} {n != null ? `· ${n}` : ''}{nomsSurveillants(l).length ? ` · ${nomsSurveillants(l).length} surv.` : ''}
+                      {l.section}{l.annee ? ` ${l.annee}` : ''}{l.gr && !/^tous$/i.test(l.gr) ? ` gr. ${l.gr}` : ''} {n != null ? `· ${n}` : ''}{surveillantsDe(l).length ? ` · ${surveillantsDe(l).length} surv.` : ''}
                     </div>); })}
                 </div>
               </div>))}
@@ -286,7 +284,7 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
                       <Td align="droite" className="tabular-nums">{l.eff != null ? fmt(l.eff) : <span className="text-slate-500">—</span>}</Td>
                       <Td>{r?.locaux?.length ? r.locaux.map(([nom]) => nom).join(', ') : <span className="text-slate-500">—</span>}{r?.manque > 0 ? <b style={{ color: 'var(--c-refuse)' }}> · {r.manque} de trop</b> : null}</Td>
                       <Td>{l.titulaire || <span className="text-slate-500">—</span>}</Td>
-                      <Td>{nomsSurveillants(l).length ? nomsSurveillants(l).map((n, k) => <span key={n}>{k ? ', ' : ''}<span style={SV.has(`${l.ri}|${n}`) ? { color: 'var(--c-refuse)', fontWeight: 700 } : undefined}>{n}</span></span>)
+                      <Td>{surveillantsDe(l).length ? <>{surveillantsDe(l).map(({ nom: n, titulaire }, k) => <span key={n}>{k ? ', ' : ''}<span style={SV.has(`${l.ri}|${n}`) ? { color: 'var(--c-refuse)', fontWeight: 700 } : undefined}>{n}</span>{titulaire ? <span className="text-slate-500"> (tit.)</span> : null}</span>)}{besoinSurveillants(l) ? <span style={{ color: 'var(--c-attente)' }}> · + {besoinSurveillants(l)} à désigner</span> : null}</>
                         : besoinSurveillants(l) ? <span style={{ color: 'var(--c-attente)' }}>{besoinSurveillants(l)} à désigner</span>
                         : l.nature === 'ecrit' ? <span style={{ color: 'var(--c-attente)' }}>à désigner</span> : <span className="text-slate-500">—</span>}</Td>
                     </Tr>); })])}
@@ -298,13 +296,13 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
       {/* LES SURVEILLANTS DE LA SESSION (Charles, 14/12 : « toute la partie gestion dont on a besoin ») : qui surveille combien de fois, quand,
           et qui est pris à deux endroits à la même heure. Lus des colonnes SURVEILLANCE 1 à 6 du fichier. */}
       <div className="carte">
-        <EnteteCarte titre="Les surveillants" sous={surv.length ? `${surv.length} personnes (${enseignants} aussi titulaires d'une épreuve, ${surv.length - enseignants} surveillants seulement) · ${surv.reduce((t, x) => t + x.n, 0)} surveillances · ${L.filter(l => l.nature === 'ecrit' && !nomsSurveillants(l).length).length} écrits sans surveillant${L.some(l => besoinSurveillants(l)) ? ` · ${L.reduce((t, l) => t + besoinSurveillants(l), 0)} surveillants demandés sans nom` : ''}` : 'Le fichier ne nomme aucun surveillant (colonnes SURVEILLANCE 1 à 6).'} />
+        <EnteteCarte titre="Les surveillants" sous={surv.length ? `${surv.length} personnes (${enseignants} titulaires qui surveillent leur écrit, ${surv.length - enseignants} surveillants seulement) · ${surv.reduce((t, x) => t + x.n, 0)} surveillances · ${L.filter(l => l.nature === 'ecrit' && !surveillantsDe(l).length).length} écrits sans surveillant${L.some(l => besoinSurveillants(l)) ? ` · ${L.reduce((t, l) => t + besoinSurveillants(l), 0)} surveillants demandés sans nom` : ''}` : 'Le fichier ne nomme aucun surveillant (titulaires d\'un écrit, colonnes SURVEILLANCE 1 à 6).'} />
         {surv.length > 0 && <Tableau className="!border-0 !rounded-none" dense>
           <TableauEntete><Th>Surveillant</Th><Th>Rôle</Th><Th align="droite">Surveillances</Th><Th>Quand</Th></TableauEntete>
           <tbody>
             {surv.map(x => <Tr key={x.nom}>
               <Td className="whitespace-nowrap font-semibold">{x.nom}{x.conflits.length ? <span className="ml-2 text-mention font-bold" style={{ color: 'var(--c-refuse)' }}>pris deux fois à la même heure</span> : null}</Td>
-              <Td className="whitespace-nowrap">{(() => { const t = titulaireDe(x.nom); return t ? <PastilleEtat etat="disponible">aussi titulaire · {t} épreuve{t > 1 ? 's' : ''}</PastilleEtat> : <PastilleEtat etat="neutre">surveillant</PastilleEtat>; })()}</Td>
+              <Td className="whitespace-nowrap">{x.titulaire ? <PastilleEtat etat="disponible">{x.titulaire === x.n ? 'titulaire, surveille son écrit' : `titulaire de ${x.titulaire} · surveillant de ${x.n - x.titulaire}`}</PastilleEtat> : <PastilleEtat etat="neutre">surveillant</PastilleEtat>}</Td>
               <Td align="droite" className="tabular-nums">{x.n}</Td>
               <Td className="text-second">{x.lignes.map(ri => { const l = parRi.get(ri); return l ? `${dateC(l.date)} ${heure(l.h1)}` : ''; }).join(' · ')}</Td>
             </Tr>)}
