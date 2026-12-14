@@ -14,17 +14,17 @@ import { sectionBlocDe } from '../lib/statsSalles.js';
 import './campus.css';
 
 /** La formation d'Hyperplanning en badges (Charles, 14/12) : la section, le bloc (l'année), puis le nombre d'étudiants. */
-function BadgesCours({ form, eff }) {
+function BadgesCours({ form, eff, petit = false }) {
   const parts = [...new Set(String(form || '').split(/\s*\+\s*|,\s*(?=[A-Za-zÀ-ÿ])/).map(x => x.trim()).filter(Boolean))];
   const vus = new Set();
   return (
     <span className="inline-flex flex-wrap items-center gap-1 align-middle">
       {parts.map(p0 => { const { section, bloc } = sectionBlocDe(p0); const k = `${section}|${bloc}`; if (vus.has(k)) return null; vus.add(k); return (
-        <span key={k} className="inline-flex items-center text-mention font-semibold leading-none">
-          <span className="px-1.5 py-1 text-white" style={{ background: 'var(--cp-marine)' }}>{section}</span>
-          {bloc && <span className="px-1.5 py-1 border" style={{ borderColor: 'var(--cp-marine)', color: 'var(--cp-marine)' }}>{bloc}</span>}
+        <span key={k} className={`inline-flex items-center font-semibold leading-none ${petit ? 'text-[10px]' : 'text-mention'}`}>
+          <span className={`${petit ? 'px-1 py-0.5' : 'px-1.5 py-1'} text-white`} style={{ background: 'var(--cp-marine)' }}>{section}</span>
+          {bloc && <span className={`${petit ? 'px-1 py-0.5' : 'px-1.5 py-1'} border`} style={{ borderColor: 'var(--cp-marine)', color: 'var(--cp-marine)' }}>{bloc}</span>}
         </span>); })}
-      <span className="px-1.5 py-1 text-mention font-semibold leading-none border" style={{ borderColor: 'var(--cp-filet)', color: 'var(--cp-encre)' }}>{eff ? `${eff} étudiants` : 'effectif inconnu'}</span>
+      {(!petit || eff) && <span className={`${petit ? 'px-1 py-0.5 text-[10px]' : 'px-1.5 py-1 text-mention'} font-semibold leading-none border`} style={{ borderColor: 'var(--cp-filet)', color: 'var(--cp-encre)' }}>{eff ? `${eff} étud.` : 'effectif inconnu'}</span>}
     </span>);
 }
 
@@ -285,7 +285,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
                   <span>{JOURS[j]}{lundi ? ` (semaine du ${new Date(lundi).toLocaleDateString('fr-BE')})` : ''}, {PLAGES[b]}</span></>}
             </div>
           </div>
-          {choix && <div className={`min-w-0 overflow-y-auto ${allonge ? 'lg:col-start-2' : ''}`} ref={refFiche} style={{ maxHeight: resteFiche }}><FicheLocal key={choix[0]} onRenommer={onRenommer} l={choix} i={indexDe(choix[0])} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage={mode === 'remplissage'} /></div>}
+          {choix && <div className={`min-w-0 overflow-y-auto lg:col-start-2 ${allonge ? '' : 'xl:col-start-auto'}`} ref={refFiche} style={{ maxHeight: resteFiche }}><FicheLocal key={choix[0]} onRenommer={onRenommer} l={choix} i={indexDe(choix[0])} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage={mode === 'remplissage'} /></div>}
         </div>))}
 
       {(vue === 'elevation' || vue === '3d') && (
@@ -320,9 +320,11 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
   const cours = new Map(); grille.forEach((r, jj) => r.forEach((o, bb) => { if (o) { const k = `${D.noms[o[1]]}|${D.noms[o[2]]}`; if (!cours.has(k)) cours.set(k, { nom: D.noms[o[1]], form: D.noms[o[2]], eff: o[3], quand: `${JOURS[jj].toLowerCase()} ${PLAGES[bb].split(' – ')[0]}` }); } }));
   const ici = occupant(i, w, j, b);
   return (
-    <aside className="carte p-4 space-y-3 xl:sticky xl:top-3">
-      <div><div className="text-2xl font-black">{l[0]}</div><div style={{ color: 'var(--cp-gris)' }}>{l[1]}{lieu ? ` · ${lieu}` : ''}</div>
-        {onRenommer && !edite && <button type="button" className="bouton controle h-8 mt-2" onClick={() => setEdite({ nom: l[1] || '', type: l[3] || 'autre', places: l[8] || '' })}>Renommer, corriger</button>}
+    <aside className="carte p-3 space-y-2.5 xl:sticky xl:top-3">
+      {/* PLUS COMPACTE (Charles, 14/12 : « j'aime cette tuile, mais on peut un peu réduire ») : titre et bouton sur une ligne, chiffres plus petits. */}
+      <div><div className="flex items-start gap-2"><div className="text-xl font-black leading-tight flex-1 min-w-0">{l[0]}</div>
+        {onRenommer && !edite && <button type="button" className="bouton h-7 px-2 text-mention flex-none" onClick={() => setEdite({ nom: l[1] || '', type: l[3] || 'autre', places: l[8] || '' })}>Corriger</button>}</div>
+        <div className="text-second" style={{ color: 'var(--cp-gris)' }}>{l[1]}{lieu ? ` · ${lieu}` : ''}</div>
         {edite && <form className="mt-2 space-y-2 p-2" style={{ background: 'var(--cp-pale)' }} onSubmit={async e => { e.preventDefault(); if (await onRenommer(l[0], edite)) setEdite(null); }}>
           <label className="block text-mention">Nom du local<input className="controle w-full mt-0.5" autoFocus value={edite.nom} placeholder={orig.usage} onChange={e => setEdite(x => ({ ...x, nom: e.target.value }))} /></label>
           <div className="flex gap-2">
@@ -339,8 +341,8 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
         </form>}
       </div>
       <div className="grid grid-cols-3 gap-2">
-        {[[l[2], 'm²'], [places ?? '—', 'places'], [i != null ? `${Math.round(100 * pris / 25)} %` : '—', 'occupé cette semaine']].map(([v, t]) =>
-          <div key={t} className="pt-1" style={{ borderTop: '3px solid var(--cp-marine)' }}><b className="block text-2xl leading-tight">{v}</b><span className="text-mention" style={{ color: 'var(--cp-gris)' }}>{t}</span></div>)}
+        {[[l[2], 'm²'], [places ?? '—', 'places'], [i != null ? `${Math.round(100 * pris / 25)} %` : '—', 'occupé la semaine']].map(([v, t]) =>
+          <div key={t} className="pt-1" style={{ borderTop: '2px solid var(--cp-marine)' }}><b className="block text-lg leading-tight">{v}</b><span className="text-mention leading-tight block" style={{ color: 'var(--cp-gris)' }}>{t}</span></div>)}
       </div>
       {i == null
         ? <p className="text-second" style={{ color: 'var(--cp-gris)' }}>{['salle', 'aud', 'labo'].includes(l[3]) ? 'Ce local n’est pas réservé dans l’horaire de la période.' : 'Pas une salle de cours : il n’entre pas dans la répartition.'}</p>
@@ -353,6 +355,12 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
           </div>}
           {ici ? <div className="space-y-1"><p className="font-bold"><span style={{ color: 'var(--cp-rouge)' }}>● Occupé</span> — {D.noms[ici[1]]}</p><BadgesCours form={D.noms[ici[2]]} eff={ici[3]} /></div>
             : <p className="font-bold"><span style={{ color: 'var(--cp-vert)' }}>● Libre</span> à ce créneau</p>}
+          {/* LES COURS DE LA SEMAINE, en haut et une ligne chacun (Charles, 14/12 : « plus réduit et visible, pas en bas »). */}
+          {cours.size > 0 && <ul className="text-second divide-y" style={{ borderColor: 'var(--cp-filet)' }}>
+            {[...cours.values()].map(c => <li key={c.nom + c.form} className="py-1 flex items-center gap-1.5 min-w-0" title={`${c.nom} — ${c.form} · ${c.quand}`}>
+              <b className="truncate min-w-0 flex-1">{c.nom}</b><BadgesCours form={c.form} eff={c.eff} petit />
+              <span className="text-mention whitespace-nowrap" style={{ color: 'var(--cp-gris)' }}>{c.quand}</span></li>)}
+          </ul>}
           <div className="grid gap-[3px] text-mention items-center" style={{ gridTemplateColumns: '3.2rem repeat(5, 1fr)', color: 'var(--cp-gris)' }}>
             <span />{JOURS.map(x => <span key={x} className="text-center">{x.slice(0, 2)}</span>)}
             {PLAGES.map((p, bb) => [<span key={p}>{p.split(' – ')[0]}</span>, ...JOURS.map((_, jj) => { const o = grille[jj][bb];
@@ -362,9 +370,7 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
             {remplissage && rs && [<span key="jour" className="font-bold">jour</span>, ...rs.parJour.map((r, jj) => <span key={`j${jj}`} className="text-center font-bold leading-5"
               style={{ background: r.occupe ? couleurRemplissage(r) : 'var(--cp-pale)', color: r.occupe && r.taux != null ? '#fff' : 'var(--cp-encre)' }}>{r.occupe ? pctRemplissage(r).replace(' ', '') : '—'}</span>)]}
           </div>
-          {cours.size > 0 && <ul className="text-second divide-y" style={{ borderColor: 'var(--cp-filet)' }}>
-            {[...cours.values()].slice(0, 6).map(c => <li key={c.nom + c.form} className="py-1.5 space-y-1"><b className="block">{c.nom}</b><span className="flex flex-wrap items-center gap-1.5"><BadgesCours form={c.form} eff={c.eff} /><span className="text-mention" style={{ color: 'var(--cp-gris)' }}>{c.quand}</span></span></li>)}
-          </ul>}
+
           {onAgenda && <button type="button" className="bouton w-full justify-center" onClick={() => onAgenda(D.salles[i][0])}>L’agenda de cette salle — retoucher</button>}
         </>}
     </aside>);
