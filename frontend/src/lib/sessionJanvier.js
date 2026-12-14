@@ -121,10 +121,16 @@ export function affectationPourLeFichier(P) {
 
 /** LES SURVEILLANTS (Charles, 14/12) : chaque personne, ses surveillances, et celles qui se chevauchent (deux salles à la même heure).
  *  Rend [{ nom, n, lignes: [ri], conflits: [[ri, ri]] }], du plus chargé au moins chargé. Le titulaire n'est pas compté : il examine. */
+/** Un nombre dans les colonnes SURVEILLANCE (« 2 », « 1 surveillant supplémentaire ») est un nombre de surveillants demandés, pas une
+ *  personne (Charles, 14/12 : « c'est quoi ces nombres ? »). Pour les horaires lus avant que le serveur ne les sépare. */
+export const estNombreSurv = x => /^\d+(\s+surveillants?\b.*)?$/i.test(String(x).trim());
+export const nomsSurveillants = l => (l.surveillants || []).filter(x => !estNombreSurv(x));
+export const besoinSurveillants = l => (l.surv_besoin || 0) + (l.surveillants || []).filter(estNombreSurv).reduce((t, x) => t + Number(/^\d+/.exec(String(x).trim())[0]), 0);
+
 export function surveillantsSession(D) {
   const ex = D.examens; if (!ex) return [];
   const par = new Map();
-  for (const l of ex.lignes) for (const nom of l.surveillants || []) (par.get(nom) || par.set(nom, []).get(nom)).push(l);
+  for (const l of ex.lignes) for (const nom of nomsSurveillants(l)) (par.get(nom) || par.set(nom, []).get(nom)).push(l);
   return [...par.entries()].map(([nom, L]) => {
     L.sort((a, b) => a.date.localeCompare(b.date) || a.h1 - b.h1);
     const conflits = [];
