@@ -93,7 +93,7 @@ const AVEC_HORAIRE = new Set(['classe', 'controler', 'placer', 'retoucher', 'val
 const ANCIENNES = { locaux: 'libre', horaire: 'retoucher' };
 export const vueLocaux = v => (PARTIE_DE[v] ? v : ANCIENNES[v] || null);
 
-export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonnees, etapePeriode = null, etape, setEtape }) {
+export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonnees, etapePeriode = null, etape, setEtape, onTitreVue = null }) {
   const pub = !!jeton;
   const B = '/api/simulateur-salles';
   const url = q => (pub ? `${B}/public/${encodeURIComponent(jeton || '')}/${q}` : /^(horaire|pertes)/.test(q) ? `${B}/${simulationId}/${q}` : `${B}/campus/${q}${q === 'locaux' ? `?sim=${simulationId}` : ''}`);
@@ -193,13 +193,16 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
 
   const majHoraire = j => { if (j.horaire) setH(x => ({ ...j.horaire, ecriture: x?.ecriture ?? j.horaire.ecriture })); if (j.donnees) onDonnees?.(j.donnees); };
   // Le titre de la vue reprend le numéro du rail (« 2.3 Placer ») ; une vue hors des parties de cette porte n'a pas de numéro.
-  const titreVue = PARTIES.flatMap(p => p.vues.map(([v, l], i) => [v, parties.includes(p) ? `${parties.indexOf(p) + 1}.${i + 1} ${l}` : l])).find(([v]) => v === vue)?.[1];
+  const titreVueCalc = PARTIES.flatMap(p => p.vues.map(([v, l], i) => [v, parties.includes(p) ? `${parties.indexOf(p) + 1}.${i + 1} ${l}` : l])).find(([v]) => v === vue)?.[1];
+  const titreVue = titreVueCalc;
+  /* LE NUMÉRO DE LA VUE À CÔTÉ DU TITRE DE LA PAGE (Charles, 14/12) quand la page le reçoit ; sinon il reste en intertitre. */
+  useEffect(() => { onTitreVue?.(titreVue || null); }, [titreVue]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-4">
       <RailLateral icon={ICONE_AXE.locauxCampus} titre="Locaux du campus" sousTitre="IIP · HELB · ASBL" sections={sections}
         actions={actions} impression={pub ? null : 'etudiants'} />
-      {titreVue && vue !== 'plans' && <div className="intertitre !m-0">{titreVue}</div>}
+      {titreVue && !onTitreVue && vue !== 'plans' && <div className="intertitre !m-0">{titreVue}</div>}
       {erreur && vue !== 'periode' && <Encadre etat="corriger">{erreur}</Encadre>}
       {vue === 'periode' && etapePeriode}
       {vue !== 'periode' && !erreur && (avecHoraire ? !h : !loc) && <p className="text-sm text-slate-500">Chargement…</p>}
@@ -222,7 +225,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {h && vue === 'valider' && <HoraireCampus key={`v${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face="changements" />}
       {/* 3 LOCAUX */}
-      {loc && ['registre', 'plans', 'libre'].includes(vue) && <EtapeLocaux vueRail={vue} titreVue={titreVue} versAgenda={h ? versAgenda : null} donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur}
+      {loc && ['registre', 'plans', 'libre'].includes(vue) && <EtapeLocaux vueRail={vue} titreVue={onTitreVue ? null : titreVue} versAgenda={h ? versAgenda : null} donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur}
         demande={['ajouter-local', 'importer-locaux'].includes(demande.cle) ? demande : null} />}
       {/* 4 STATISTIQUES */}
       {h && vue === 'classe' && <HoraireCampus key={`c${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}

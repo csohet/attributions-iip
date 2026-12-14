@@ -17,6 +17,7 @@ export default function LocauxCampus() {
   const [ouverte, setOuverte] = useState(null);   // { id, nom, donnees }
   const [etape, setEtape] = useState('libre');   // l'outil s'ouvre sur ce qui est libre ; sans période, sur la période
   const [erreur, setErreur] = useState(null);
+  const [titreVue, setTitreVue] = useState(null);
 
   // Sans période gardée (ou retirée), la plus récente.
   useEffect(() => {
@@ -40,10 +41,11 @@ export default function LocauxCampus() {
         <h1 className="titre-ecran">Locaux du campus</h1>
         {ouverte && <span className="text-second text-slate-500">{ouverte.nom}</span>}
         <BulleAide titre="Locaux du campus">L’horaire des locaux de tout le campus (IIP, HELB, ASBL), à côté d’Hyperplanning qui reste la source. Quatre parties dans le rail : la Configuration (la période, les sections, les salles, les pertes, les accès), l’Horaire (besoins, contrôler, placer, retoucher, valider), les Locaux et les Statistiques.</BulleAide>
+        {titreVue && <span className="intertitre !m-0">{titreVue}</span>}
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
       <OutilLocaux key={sim || 'aucune'} simulationId={sim} donnees={ouverte?.donnees} onDonnees={d => setOuverte(o => (o ? { ...o, donnees: d } : o))}
-        etape={etape} setEtape={setEtape}
+        etape={etape} setEtape={setEtape} onTitreVue={setTitreVue}
         etapePeriode={<SallesCampus choisir={id => { setSim(id); setEtape('periode'); }} choisie={sim} />} />
     </div>
   );
