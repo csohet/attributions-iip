@@ -52,7 +52,7 @@
 /* Les boutons : rectangles nets, l'action principale en marine, l'angle orange au survol. */
 .campus .bouton { background: #fff; border: 1px solid var(--cp-marine); color: var(--cp-marine); font-weight: 600; box-shadow: none; }
 .campus .bouton-fort { background: var(--cp-marine); color: #fff; }
-.campus .bouton:hover { box-shadow: -3px -3px 0 0 var(--cp-orange); }
+.campus .bouton:hover { box-shadow: none; background: var(--cp-pale); } /* Charles, 14/12 : plus d’équerre orange décalée au survol */
 .campus .segments { border: 1px solid var(--cp-marine); background: #fff; }
 .campus .segments button { color: var(--cp-marine); }
 .campus .segments .bg-iip-blue { background: var(--cp-marine) !important; }
