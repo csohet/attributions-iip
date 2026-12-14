@@ -203,14 +203,14 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
         </div>}
         <button type="button" onClick={() => { if (mode === 'type') setMode('vie'); setJeu(x => !x); }} aria-label={jeu ? 'Arrêter le défilé' : 'Faire défiler la semaine'}
                 className="w-9 h-9 text-white font-black" style={{ background: 'var(--cp-marine)' }}>{jeu ? '❚❚' : '▶'}</button>
-              {W.length > 1 && <select className="controle h-9" value={w ?? ''} onChange={e => setW(Number(e.target.value))} aria-label="Semaine">
-                {D.semaines.map((s, i) => <option key={s.w} value={s.w}>Semaine {i + 1}{s.lundi ? ` · ${new Date(s.lundi).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' })}` : ''}</option>)}</select>}
               <div className="segments" role="group" aria-label="Jour">{JOURS.map((x, i) => <button key={x} type="button" aria-pressed={j === i} onClick={() => setJ(i)}>{x.slice(0, 3)}</button>)}</div>
               <div className="segments" role="group" aria-label="Créneau">{PLAGES.map((x, i) => <button key={x} type="button" aria-pressed={b === i} onClick={() => setB(i)}>{x.split(' – ')[0]}</button>)}</div>
               <button type="button" className="bouton controle" onClick={allerMaintenant} disabled={!now.dansPeriode} title={now.dansPeriode ? 'Le créneau en cours' : 'Aujourd’hui n’est pas dans la période de l’horaire'}
                 style={estMaintenant ? { background: 'var(--cp-orange)', color: '#fff', borderColor: 'var(--cp-orange)', boxShadow: 'none' } : undefined}>● Maintenant</button>
               {vue === 'plans' && etage && <span className="text-second ml-auto" style={{ color: 'var(--cp-gris)' }}><b className="text-base" style={{ color: 'var(--cp-encre)' }}>{presents}</b> étudiants à l’étage · {libres}/{salles.length} salles libres</span>}
             </div>
+
+      {W.length > 1 && <FriseSemaines D={D} w={w} onW={setW} />}
 
       {vue === 'plat' && <APlat D={D} locaux={locauxLucie} codeDe={codeDe} w={w} j={j} b={b} occupant={occupant} choisi={platChoisi} onChoisir={k => {
         const pl = placeDe(k, codeDe(k)); const e = PLANS[pl.bat]?.etages?.[pl.niv];
@@ -311,6 +311,60 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
           {!(vue === '3d' && vue3d !== 'batiment') && choisi && etage && locaux.find(l => l[0] === choisi) &&
             <FicheLocal key={choisi} onRenommer={onRenommer} l={locaux.find(l => l[0] === choisi)} i={indexDe(choisi)} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage />}
         </div>)}
+    </div>);
+}
+
+/* TOUTES LES SEMAINES DE L'ANNÉE (Charles, 14/12 : « comme dans l'agenda ou l'horaire, toutes les semaines, avec congés ») : la frise
+   de septembre à août, au dessin de la barre des semaines de l'Horaire. Les semaines de l'export (Hyperplanning les numérote à la
+   suite, congés compris) se choisissent ; un trou entre deux d'entre elles est un congé (C) ; une semaine qui porte une date de
+   l'horaire des examens est en examens (E) ; juillet et août sont l'été (É) ; le reste est hors de la période de l'export. */
+const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+function FriseSemaines({ D, w, onW }) {
+  const sem = useMemo(() => {
+    const S = (D?.semaines || []).filter(s => s.w != null);
+    const ref = S.find(s => s.lundi); if (!ref) return [];
+    const jour = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const lundiDe = x => jour(ref.lundi, 7 * (x - ref.w));
+    const parLundi = new Map(S.map(s => [s.lundi || lundiDe(s.w), s.w]));
+    const premier = lundiDe(Math.min(...S.map(s => s.w))), dernier = lundiDe(Math.max(...S.map(s => s.w)));
+    // La rentrée : le lundi de la semaine du 1er septembre de l'année de la période.
+    const an = Number(premier.slice(0, 4)) - (Number(premier.slice(5, 7)) < 9 ? 1 : 0);
+    const sept = new Date(Date.UTC(an, 8, 1, 12)); sept.setUTCDate(sept.getUTCDate() - ((sept.getUTCDay() + 6) % 7));
+    const debut = sept.toISOString().slice(0, 10);
+    const exam = new Set((D?.examens?.lignes || []).map(l => l.date).filter(Boolean).map(d => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); }));
+    return Array.from({ length: 52 }, (_, i) => {
+      const lundi = jour(debut, 7 * i), wk = parLundi.get(lundi), m = Number(lundi.slice(5, 7));
+      const type = wk != null ? 'cours' : exam.has(lundi) ? 'examens' : lundi > premier && lundi < dernier ? 'conge' : m === 7 || m === 8 ? 'ete' : 'hors';
+      return { n: i + 1, lundi, w: wk, type };
+    });
+  }, [D]);
+  if (!sem.length) return null;
+  const mois = []; sem.forEach(s => { const m = Number(s.lundi.slice(5, 7)) - 1; if (!mois.length || mois[mois.length - 1].m !== m) mois.push({ m, n: 0 }); mois[mois.length - 1].n++; });
+  const auj = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); })();
+  return (
+    <div className="carte px-3 py-2 select-none">
+      <div className="overflow-x-auto">
+        <div className="grid gap-[2px] min-w-[52rem]" style={{ gridTemplateColumns: `6rem repeat(${sem.length}, minmax(0, 1fr))` }}>
+          <span className="text-mention self-center" style={{ color: 'var(--cp-gris)' }}>Les semaines</span>
+          {sem.map(s => {
+            const on = s.w != null && s.w === w;
+            const lib = s.type === 'ete' ? 'É' : s.type === 'conge' ? 'C' : s.type === 'examens' ? 'E' : s.type === 'hors' ? '·' : s.n;
+            const style = on ? { background: 'var(--cp-marine)', color: '#fff', fontWeight: 700 }
+              : s.type === 'cours' ? { background: '#fff', border: '1px solid var(--cp-filet)', color: 'var(--cp-encre)' }
+              : s.type === 'examens' ? { background: 'color-mix(in srgb, var(--cp-orange) 12%, white)', color: 'var(--cp-orange)', border: '1px solid color-mix(in srgb, var(--cp-orange) 35%, white)' }
+              : { background: 'var(--cp-pale)', color: 'var(--cp-gris)' };
+            return <button key={s.lundi} type="button" disabled={s.w == null} onClick={() => onW(s.w)}
+              title={`Semaine ${s.n} — lundi ${s.lundi.slice(8, 10)}/${s.lundi.slice(5, 7)} · ${s.type === 'cours' ? 'cours' : s.type === 'conge' ? 'congé' : s.type === 'examens' ? 'examens' : s.type === 'ete' ? 'été' : 'hors de la période de l’export'}`}
+              className="h-6 text-[10px] leading-none flex items-center justify-center tabular-nums"
+              style={{ ...style, cursor: s.w == null ? 'default' : 'pointer', outline: s.lundi === auj ? '2px solid var(--cp-orange)' : 'none', outlineOffset: -1 }}>{lib}</button>;
+          })}
+          <span />
+          {mois.map((m, i) => <span key={i} className="text-mention border-t pt-0.5 truncate" style={{ gridColumn: `span ${m.n}`, borderColor: 'var(--cp-filet)', color: 'var(--cp-gris)' }}>{MOIS_COURTS[m.m]}</span>)}
+        </div>
+      </div>
+      <div className="flex gap-4 text-mention flex-wrap mt-1" style={{ color: 'var(--cp-gris)' }}>
+        <span><b>C</b> congé</span><span style={{ color: 'var(--cp-orange)' }}><b>E</b> examens</span><span><b>É</b> été</span><span><b>·</b> hors de la période de l’export</span><span>cadre orange : cette semaine</span>
+      </div>
     </div>);
 }
 
