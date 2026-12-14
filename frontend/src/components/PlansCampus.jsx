@@ -342,10 +342,10 @@ function FriseSemaines({ D, w, onW }) {
   const mois = []; sem.forEach(s => { const m = Number(s.lundi.slice(5, 7)) - 1; if (!mois.length || mois[mois.length - 1].m !== m) mois.push({ m, n: 0 }); mois[mois.length - 1].n++; });
   const auj = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); })();
   return (
-    <div className="carte px-3 py-2 select-none">
+    <div className="carte px-3 py-1.5 select-none">
       <div className="overflow-x-auto">
         <div className="grid gap-[2px] min-w-[52rem]" style={{ gridTemplateColumns: `6rem repeat(${sem.length}, minmax(0, 1fr))` }}>
-          <span className="text-mention self-center" style={{ color: 'var(--cp-gris)' }}>Les semaines</span>
+          <span className="text-mention self-center" style={{ color: 'var(--cp-gris)' }} title="C congé · E examens · É été · « · » hors de la période de l'export · cadre orange : cette semaine">Les semaines <b>?</b></span>
           {sem.map(s => {
             const on = s.w != null && s.w === w;
             const lib = s.type === 'ete' ? 'É' : s.type === 'conge' ? 'C' : s.type === 'examens' ? 'E' : s.type === 'hors' ? '·' : s.n;
@@ -361,9 +361,6 @@ function FriseSemaines({ D, w, onW }) {
           <span />
           {mois.map((m, i) => <span key={i} className="text-mention border-t pt-0.5 truncate" style={{ gridColumn: `span ${m.n}`, borderColor: 'var(--cp-filet)', color: 'var(--cp-gris)' }}>{MOIS_COURTS[m.m]}</span>)}
         </div>
-      </div>
-      <div className="flex gap-4 text-mention flex-wrap mt-1" style={{ color: 'var(--cp-gris)' }}>
-        <span><b>C</b> congé</span><span style={{ color: 'var(--cp-orange)' }}><b>E</b> examens</span><span><b>É</b> été</span><span><b>·</b> hors de la période de l’export</span><span>cadre orange : cette semaine</span>
       </div>
     </div>);
 }

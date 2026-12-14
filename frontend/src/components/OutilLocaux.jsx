@@ -424,7 +424,7 @@ function LigneLocal({ x, types, ecriture, poser, arbre = false, dernier = false,
   const [f, setF] = useState(x);
   useEffect(() => setF(x), [x]);
   const garder = (k, v) => { const n = { ...f, [k]: v }; setF(n); if (String(x[k] ?? '') !== String(v ?? '')) poser(n); };
-  const champ = (k, w, attrs = {}) => <input className="controle h-8 text-second" style={{ width: w }} disabled={!ecriture} value={f[k] ?? ''} onChange={e => setF({ ...f, [k]: e.target.value })} onBlur={e => garder(k, e.target.value)} aria-label={k} {...attrs} />;
+  const champ = (k, w, attrs = {}) => <input className="controle h-7 text-second" style={{ width: w }} disabled={!ecriture} value={f[k] ?? ''} onChange={e => setF({ ...f, [k]: e.target.value })} onBlur={e => garder(k, e.target.value)} aria-label={k} {...attrs} />;
   const manque = f.places == null || f.places === '';
   // Le niveau et le bâtiment lus, à défaut de valeur posée : ceux du groupe où l'arbre range le local.
   const etage = f.etage !== '' && f.etage != null ? String(f.etage) : niv && niv !== '—' ? String(niv) : '';
@@ -439,12 +439,16 @@ function LigneLocal({ x, types, ecriture, poser, arbre = false, dernier = false,
         {ecriture && arbre && <span draggable title="Tirer ce local sur un bâtiment ou un niveau pour le déplacer" aria-label="Déplacer ce local"
           onDragStart={ev => { ev.dataTransfer.setData('application/x-lucie-local', JSON.stringify(f)); ev.dataTransfer.effectAllowed = 'move'; }}
           className="absolute inline-grid place-items-center text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing" style={{ left: 40, top: '50%', transform: 'translateY(-50%)' }}><IconGripVertical size={16} /></span>}
-        {x.nom}{!x.fiche && <span className="ml-1 text-mention text-slate-400" title={x.lucie ? `Repris de la fiche « ${x.lucie} » de Lucie` : 'Ni fiche ici ni dans Organisation → Locaux'}>{x.lucie ? '(Lucie)' : '(inconnu de Lucie)'}</span>}</Td>
-      <Td className="font-bold">{batiment || '?'}</Td>
-      <Td className="font-bold tabular-nums">{etage === '' ? '?' : etage}</Td>
-      <Td align="droite"><input className="controle h-8 text-second text-right" style={{ width: 72, borderColor: manque && x.dans_horaire ? 'var(--c-attente)' : undefined }} disabled={!ecriture} inputMode="numeric"
+        <span title="Le nom d'Hyperplanning : il relie le local aux lignes de l'horaire et ne se change pas ici.">{x.nom}</span>{!x.fiche && <span className="ml-1 text-mention text-slate-400" title={x.lucie ? `Repris de la fiche « ${x.lucie} » de Lucie` : 'Ni fiche ici ni dans Organisation → Locaux'}>{x.lucie ? '(Lucie)' : '(inconnu de Lucie)'}</span>}</Td>
+      {/* TOUT SE MODIFIE SUR LA LIGNE (Charles, 14/12) : bâtiment et niveau aussi. Le NOM reste celui d'Hyperplanning : c'est lui qui relie
+          le local aux lignes de l'horaire. */}
+      <Td><input className="controle h-7 text-second font-bold" style={{ width: 52 }} disabled={!ecriture} value={f.batiment || batiment} placeholder="?"
+        onChange={e => setF({ ...f, batiment: e.target.value })} onBlur={e => { const v = e.target.value.trim(); if (v !== String(x.batiment || batiment)) garder('batiment', v); }} aria-label="bâtiment" /></Td>
+      <Td><input className="controle h-7 text-second font-bold tabular-nums" style={{ width: 44 }} disabled={!ecriture} inputMode="numeric" value={f.etage === '' || f.etage == null ? etage : f.etage} placeholder="?"
+        onChange={e => setF({ ...f, etage: e.target.value })} onBlur={e => { const v = e.target.value.trim(); if (v !== String(x.etage === '' || x.etage == null ? etage : x.etage)) garder('etage', v); }} aria-label="niveau" /></Td>
+      <Td align="droite"><input className="controle h-7 text-second text-right" style={{ width: 72, borderColor: manque && x.dans_horaire ? 'var(--c-attente)' : undefined }} disabled={!ecriture} inputMode="numeric"
         value={f.places ?? ''} onChange={e => setF({ ...f, places: e.target.value })} onBlur={e => garder('places', e.target.value)} aria-label="places" /></Td>
-      <Td><select className="controle h-8 text-second" disabled={!ecriture} value={f.type || ''} onChange={e => garder('type', e.target.value)} aria-label="type">
+      <Td><select className="controle h-7 text-second" disabled={!ecriture} value={f.type || ''} onChange={e => garder('type', e.target.value)} aria-label="type">
         <option value="">—</option>{types.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Td>
       <Td>{champ('equipements', 200, { placeholder: 'projecteur, PC…' })}</Td>
       <Td><input type="checkbox" disabled={!ecriture} checked={!!f.pmr} onChange={e => garder('pmr', e.target.checked ? 1 : 0)} aria-label="PMR" /></Td>
