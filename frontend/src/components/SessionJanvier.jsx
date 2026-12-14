@@ -191,17 +191,17 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
         </div>
         {/* La journée des locaux : une ligne par local, à l'échelle du temps. */}
         <div className="px-4 py-3 overflow-x-auto">
-          <div className="grid gap-y-[3px] text-mention" style={{ minWidth: 760, gridTemplateColumns: '9rem 1fr' }}>
+          <div className="grid gap-y-[3px] text-mention" style={{ minWidth: 760, gridTemplateColumns: '12rem 1fr' }}>
             <div />
             <div className="relative h-4 text-slate-500">
               {Array.from({ length: (H1 - H0) / 60 + 1 }, (_, k) => <span key={k} className="absolute -translate-x-1/2" style={{ left: `${(k * 60 / (H1 - H0)) * 100}%` }}>{8 + k} h</span>)}
             </div>
             {P.locaux.slice().reverse().map(lc => (
               <div key={lc.nom} className="contents">
-                <div className="self-center font-semibold truncate">{lc.nom} <span className="font-normal text-slate-500">{lc.p1 ?? '?'} pl.</span></div>
+                <div className="self-center font-semibold truncate" title={`${lc.nom} : ${lc.p1 ?? '?'} places en examen (un étudiant sur deux), ${lc.cap ?? '?'} places en cours`}>{lc.nom} <span className="font-normal text-slate-500">{lc.p1 ?? '?'} exam · {lc.cap ?? '?'} cours</span></div>
                 <div className="relative h-6 rounded-sm" style={{ background: 'rgb(var(--gris-100, 241 245 249))', backgroundImage: `repeating-linear-gradient(to right, transparent 0, transparent calc(100% / ${(H1 - H0) / 60} - 1px), rgb(226 232 240) calc(100% / ${(H1 - H0) / 60} - 1px), rgb(226 232 240) calc(100% / ${(H1 - H0) / 60}))` }}>
                   {occ.get(lc.nom).map(({ l, n }, k) => { const r = P.parLigne.get(l.ri); return (
-                    <div key={k} title={`${heure(l.h1)}–${heure(l.h2)} · ${l.section} ${l.annee} · ${l.intitule}${n != null ? ` · ${n} étudiants` : ''}`}
+                    <div key={k} title={`${heure(l.h1)}–${heure(l.h2)} · ${l.section} ${l.annee} · ${l.intitule}${n != null ? ` · ${n} étudiants` : ''}${r?.manque ? ` — ${r.manque} de trop : ${l.nature === 'ecrit' ? `${lc.p1 ?? '?'} places en examen` : `${lc.cap ?? '?'} places en cours`}` : ''}`}
                       className="absolute top-px bottom-px rounded-sm px-1 overflow-hidden whitespace-nowrap text-ellipsis text-white font-semibold flex items-center"
                       style={{ left: `${((Math.max(H0, l.h1) - H0) / (H1 - H0)) * 100}%`, width: `${((Math.min(H1, l.h2) - Math.max(H0, l.h1)) / (H1 - H0)) * 100}%`,
                         background: TEINTE[l.nature], outline: r?.manque ? '2px solid var(--c-refuse)' : '1px solid #fff', opacity: r?.deux ? 0.8 : 1 }}>
