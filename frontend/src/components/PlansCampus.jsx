@@ -10,7 +10,23 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { releveDOrigine, PLANS, TYPES_LOCAL, COULEUR_TYPE, TYPE_FONCE, IMPLANTATION, codeLocal, codeDeLaSalle } from '../lib/plansCampus';
 import { remplissageCreneau, remplissageCumule, remplissageSemaine, couleurRemplissage, pctRemplissage, surcharge, COULEURS_REMPLISSAGE, LIBELLES_REMPLISSAGE } from '../lib/remplissage';
 import { Elevation, Vue3D, Campus3D, PlanCampus, useLisse, useResteFenetre } from './PlansVolumes.jsx';
+import { sectionBlocDe } from '../lib/statsSalles.js';
 import './campus.css';
+
+/** La formation d'Hyperplanning en badges (Charles, 14/12) : la section, le bloc (l'année), puis le nombre d'étudiants. */
+function BadgesCours({ form, eff }) {
+  const parts = [...new Set(String(form || '').split(/\s*\+\s*|,\s*(?=[A-Za-zÀ-ÿ])/).map(x => x.trim()).filter(Boolean))];
+  const vus = new Set();
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1 align-middle">
+      {parts.map(p0 => { const { section, bloc } = sectionBlocDe(p0); const k = `${section}|${bloc}`; if (vus.has(k)) return null; vus.add(k); return (
+        <span key={k} className="inline-flex items-center text-mention font-semibold leading-none">
+          <span className="px-1.5 py-1 text-white" style={{ background: 'var(--cp-marine)' }}>{section}</span>
+          {bloc && <span className="px-1.5 py-1 border" style={{ borderColor: 'var(--cp-marine)', color: 'var(--cp-marine)' }}>{bloc}</span>}
+        </span>); })}
+      <span className="px-1.5 py-1 text-mention font-semibold leading-none border" style={{ borderColor: 'var(--cp-filet)', color: 'var(--cp-encre)' }}>{eff ? `${eff} étudiants` : 'effectif inconnu'}</span>
+    </span>);
+}
 
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
 const PLAGES = ['8 h – 10 h', '10 h 15 – 12 h 15', '13 h 15 – 15 h 15', '15 h 30 – 17 h 30', '17 h 45 – 21 h 30'];
@@ -56,7 +72,7 @@ function placeDe(nom, code = codeLocal(nom)) {
   return { bat: 'Autres', niv: 0, code: null };
 }
 
-export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = null, onRenommer = null, vue: vueImposee = null, onVue = null }) {
+export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = null, onRenommer = null, vue: vueImposee = null, onVue = null, devant = null }) {
   const [vueLibre, setVueLibre] = useState('plat');
   const vue = vueImposee || vueLibre; const setVue = v => (onVue ? onVue(v) : setVueLibre(v));   // « À plat » : tout le campus, ce qui est libre ; « Les plans » : un étage dessiné
   const [platChoisi, setPlatChoisi] = useState(null);
@@ -162,7 +178,9 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
     </div>);
   return (
     <div className="campus space-y-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      {/* UNE SEULE LIGNE (Charles, 14/12 : « tout sur une ligne pour gagner de l'espace ») : la vue, ses choix, puis le temps. */}
+      <div className="flex flex-wrap items-center gap-2 px-2 py-1.5" style={{ background: 'var(--cp-pale)' }}>
+        {devant}
         {!vueImposee && <div className="segments" role="group" aria-label="À plat ou plans">
           <button type="button" aria-pressed={vue === 'plat'} onClick={() => setVue('plat')}>À plat : ce qui est libre</button>
           <button type="button" aria-pressed={vue === 'plans'} onClick={() => setVue('plans')}>Les plans</button>
@@ -178,10 +196,8 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
         {auRemplissage && <div className="segments" role="group" aria-label="Remplissage : sur quelle durée">
           {[['creneau', 'Au créneau'], ['jour', 'La journée'], ['semaine', 'La semaine']].map(([v, t]) => <button key={v} type="button" aria-pressed={portee === v} onClick={() => setPortee(v)}>{t}</button>)}
         </div>}
-      </div>
-      <div className="flex flex-wrap items-center gap-3 px-3 py-2" style={{ background: 'var(--cp-pale)' }}>
         <button type="button" onClick={() => { if (mode === 'type') setMode('vie'); setJeu(x => !x); }} aria-label={jeu ? 'Arrêter le défilé' : 'Faire défiler la semaine'}
-                className="w-10 h-10 text-white font-black" style={{ background: 'var(--cp-marine)' }}>{jeu ? '❚❚' : '▶'}</button>
+                className="w-9 h-9 text-white font-black" style={{ background: 'var(--cp-marine)' }}>{jeu ? '❚❚' : '▶'}</button>
               {W.length > 1 && <select className="controle h-9" value={w ?? ''} onChange={e => setW(Number(e.target.value))} aria-label="Semaine">
                 {D.semaines.map((s, i) => <option key={s.w} value={s.w}>Semaine {i + 1}{s.lundi ? ` · ${new Date(s.lundi).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' })}` : ''}</option>)}</select>}
               <div className="segments" role="group" aria-label="Jour">{JOURS.map((x, i) => <button key={x} type="button" aria-pressed={j === i} onClick={() => setJ(i)}>{x.slice(0, 3)}</button>)}</div>
@@ -332,7 +348,8 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
             <div className="h-2.5" style={{ background: 'var(--cp-pale)' }}><div className="h-full" style={{ width: `${Math.min(100, Math.round((rs.semaine.taux || 0) * 100))}%`, background: couleurRemplissage(rs.semaine), transition: 'width .5s' }} /></div>
             {rs.semaine.inconnus > 0 && <div className="text-mention" style={{ color: 'var(--cp-gris)' }}>{rs.semaine.inconnus} créneau{rs.semaine.inconnus > 1 ? 'x' : ''} sans effectif connu, hors calcul.</div>}
           </div>}
-          <p className="font-bold">{ici ? <><span style={{ color: 'var(--cp-rouge)' }}>● Occupé</span> — {D.noms[ici[1]]}{ici[3] ? ` · ${ici[3]} étudiants` : ''}</> : <><span style={{ color: 'var(--cp-vert)' }}>● Libre</span> à ce créneau</>}</p>
+          {ici ? <div className="space-y-1"><p className="font-bold"><span style={{ color: 'var(--cp-rouge)' }}>● Occupé</span> — {D.noms[ici[1]]}</p><BadgesCours form={D.noms[ici[2]]} eff={ici[3]} /></div>
+            : <p className="font-bold"><span style={{ color: 'var(--cp-vert)' }}>● Libre</span> à ce créneau</p>}
           <div className="grid gap-[3px] text-mention items-center" style={{ gridTemplateColumns: '3.2rem repeat(5, 1fr)', color: 'var(--cp-gris)' }}>
             <span />{JOURS.map(x => <span key={x} className="text-center">{x.slice(0, 2)}</span>)}
             {PLAGES.map((p, bb) => [<span key={p}>{p.split(' – ')[0]}</span>, ...JOURS.map((_, jj) => { const o = grille[jj][bb];
@@ -343,7 +360,7 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
               style={{ background: r.occupe ? couleurRemplissage(r) : 'var(--cp-pale)', color: 'var(--cp-encre)' }}>{r.occupe ? pctRemplissage(r).replace(' ', '') : '—'}</span>)]}
           </div>
           {cours.size > 0 && <ul className="text-second divide-y" style={{ borderColor: 'var(--cp-filet)' }}>
-            {[...cours.values()].slice(0, 6).map(c => <li key={c.nom + c.form} className="py-1.5"><b>{c.nom}</b><span className="block text-mention" style={{ color: 'var(--cp-gris)' }}>{c.form} · {c.quand}{c.eff ? ` · ${c.eff} étudiants` : ''}</span></li>)}
+            {[...cours.values()].slice(0, 6).map(c => <li key={c.nom + c.form} className="py-1.5 space-y-1"><b className="block">{c.nom}</b><span className="flex flex-wrap items-center gap-1.5"><BadgesCours form={c.form} eff={c.eff} /><span className="text-mention" style={{ color: 'var(--cp-gris)' }}>{c.quand}</span></span></li>)}
           </ul>}
           {onAgenda && <button type="button" className="bouton w-full justify-center" onClick={() => onAgenda(D.salles[i][0])}>L’agenda de cette salle — retoucher</button>}
         </>}
@@ -372,8 +389,8 @@ function APlat({ D, locaux, codeDe, w, j, b, occupant, choisi, onChoisir, onAgen
   const libres = tous.filter(s => s.i == null || !occupant(s.i, w, j, b));
   const sel = choisi != null ? salles.flatMap(x => x.l).find(s => s.nom === choisi) : null;
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] items-start">
-      <div className="carte p-3 space-y-1.5">
+    <div className={`grid gap-4 items-start ${sel ? 'xl:grid-cols-[minmax(0,1fr)_20rem]' : ''}`}>
+      <div className="carte p-3 space-y-1.5 min-w-0">
         {D?.salles?.length
           ? <div className="text-second mb-1" style={{ color: 'var(--cp-gris)' }}><b className="text-xl" style={{ color: 'var(--cp-vert)' }}>{libres.length}</b> salles de cours libres sur {tous.length}
             {' '}· les plus grandes libres : {libres.filter(s => s.places).sort((a, c) => c.places - a.places).slice(0, 4).map(s => `${s.nom} (${s.places})`).join(', ') || '—'}</div>
@@ -397,17 +414,18 @@ function APlat({ D, locaux, codeDe, w, j, b, occupant, choisi, onChoisir, onAgen
             </div>
           </div>);
           const NOMS = { P: 'Bâtiment P', Nile: 'Auditoire J. Nile', N: 'Bâtiment N', R: 'Bâtiment R', Tc: 'Wybran (Tc)', HUB: 'HUB', Autres: 'Autres' };
-          const colonne = bat => { const gs = salles.filter(g => g.bat === bat); return gs.length ? (
-            <div key={bat} className={`p-2 space-y-1.5 border border-slate-200 bg-white ${bat === 'Nile' ? 'flex-none' : 'flex-1 min-w-[16rem]'}`}>
+          const colonne = (bat, cote = false) => { const gs = salles.filter(g => g.bat === bat); return gs.length ? (
+            <div key={bat} className={`p-2 space-y-1.5 border border-slate-200 bg-white ${bat === 'Nile' ? 'flex-none' : cote ? 'w-full' : 'flex-1 min-w-0'}`}>
               <div className="text-mention font-black uppercase tracking-wide" style={{ color: 'var(--cp-marine)' }}>{NOMS[bat] || bat}</div>
               {gs.map(niveau)}
             </div>) : null; };
-          const centre = ['P', 'Nile', 'N'].map(colonne).filter(Boolean);
+          const centre = ['P', 'Nile', 'N'].map(b0 => colonne(b0)).filter(Boolean);
           const autres = [...new Set(salles.map(g => g.bat))].filter(b => !['P', 'Nile', 'N'].includes(b));
-          return <>
-            {centre.length > 0 && <div className="flex items-center gap-3 overflow-x-auto pb-1">{centre}</div>}
-            {autres.length > 0 && <div className="flex items-start gap-3 flex-wrap">{autres.map(colonne)}</div>}
-          </>;
+          // Sur le côté (Charles, 14/12) : R, le Wybran et les autres en une colonne à droite de l'esplanade, pour tenir sur une page.
+          return <div className="flex flex-wrap items-start gap-3 pb-1">
+            {centre.length > 0 && <div className="flex items-center gap-3 flex-1 min-w-[40rem]">{centre}</div>}
+            {autres.length > 0 && <div className="flex flex-col gap-3 flex-none w-[19rem]">{autres.map(b0 => colonne(b0, true))}</div>}
+          </div>;
         })()}
         <div className="flex flex-wrap gap-x-4 pt-2 text-mention" style={{ color: 'var(--cp-gris)' }}>
           <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5" style={{ background: 'var(--cp-vert)' }} />libre</span>
