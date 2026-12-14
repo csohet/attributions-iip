@@ -67,6 +67,7 @@ function placeDe(nom, code = codeLocal(nom)) {
   if (c && c.startsWith('A')) return { bat: 'Nile', niv: 3, code: c };   // les locaux du Nile : « A 0.06 »
   if (c) { const m = /^(P|R|Tc|N)(\d)/.exec(c); return { bat: m[1], niv: Number(m[2]), code: c }; }
   if (/nile/i.test(nom)) return { bat: 'Nile', niv: 3, code: null };   // collé au P, on y entre par le niveau 3
+  if (/h[ôo]pital|auditoire\s+wybran/i.test(nom)) return { bat: 'HUB', niv: 0, code: null };   // l'auditoire Wybran est à l'hôpital (HUB), pas au Wybran (Charles, 14/12)
   if (/wybran/i.test(nom)) return { bat: 'Tc', niv: 1, code: null };
   if (/^hub/i.test(nom)) return { bat: 'HUB', niv: 0, code: null };
   return { bat: 'Autres', niv: 0, code: null };

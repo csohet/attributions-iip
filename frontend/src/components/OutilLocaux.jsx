@@ -286,14 +286,15 @@ const BATIMENTS_CAMPUS = ['P', 'Nile', 'N', 'R', 'Tc'];
 const COUL_NIV = ['#6B7A90', '#E8A20C', '#05B7E6', '#19537E', '#3E7D5E', '#B45309', '#9D4A38', '#6B46C1', '#0E7490', '#7A5C2E'];
 const couleurNiveau = n => (n === '—' ? '#9AA5B5' : COUL_NIV[Number(n) % COUL_NIV.length]);
 /** Le bâtiment et le niveau d'un local : la fiche d'abord (bâtiment, étage), sinon son nom (« P2 210 », « P2.210 », « Tc. 103 », le Nile au P2,
- *  l'auditoire Wybran de l'hôpital au Tc). */
+ *  l'auditoire Wybran de l'hôpital au HUB). */
 function placeDuLocal(x) {
   const n = String(x.nom || '').trim();
   let bat = String(x.batiment || '').trim(), niv = String(x.etage ?? '').trim();
   const m = /^([PR])\s*(\d)[\s.]/i.exec(n) || /^([PR])(\d)$/i.exec(n);
   const tc = /^Tc\.?\s*(\d)/i.exec(n);
-  if (!bat) bat = m ? m[1].toUpperCase() : tc || /wybran/i.test(n) ? 'Tc' : /^nile/i.test(n) ? 'P' : /^hub/i.test(n) ? 'HUB' : '';
-  if (!niv) niv = m ? m[2] : tc ? tc[1] : /^nile/i.test(n) ? '2' : /wybran/i.test(n) ? '1' : '';
+  const hub = /h[ôo]pital|auditoire\s+wybran/i.test(n);   // l'auditoire Wybran est à l'hôpital (HUB), pas au bâtiment Wybran
+  if (!bat) bat = m ? m[1].toUpperCase() : hub ? 'HUB' : tc || /wybran/i.test(n) ? 'Tc' : /^nile/i.test(n) ? 'P' : /^hub/i.test(n) ? 'HUB' : '';
+  if (!niv) niv = m ? m[2] : tc ? tc[1] : /^nile/i.test(n) ? '2' : !hub && /wybran/i.test(n) ? '1' : '';
   if (/^tc$/i.test(bat)) bat = 'Tc';
   return { bat: bat || 'Autres', niv: niv || '—' };
 }

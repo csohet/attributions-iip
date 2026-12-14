@@ -32,7 +32,7 @@ export function batiments(D) {
   D.salles.forEach(([s, c, , hors], i) => {
     // Le Nile n'a pas de code d'étage dans Hyperplanning : il est au niveau 2 du bâtiment P.
     const m = /^([PR])(\d)\s/.exec(s) || (/^Nile/.test(s) ? [null, 'P', '2'] : null)
-      || (/^Tc\.?\s*(\d)/.exec(s) ? [null, 'Tc', /^Tc\.?\s*(\d)/.exec(s)[1]] : null) || (/Wybran/i.test(s) ? [null, 'Tc', '1'] : null);
+      || (/^Tc\.?\s*(\d)/.exec(s) ? [null, 'Tc', /^Tc\.?\s*(\d)/.exec(s)[1]] : null) || (!/h[ôo]pital|auditoire\s+wybran/i.test(s) && /Wybran/i.test(s) ? [null, 'Tc', '1'] : null);
     (b[m ? m[1] : 'autres'][m ? +m[2] : 0] ??= []).push({ s, c, i, hors: !!hors });
   });
   // Le Wybran a toujours sa place, même quand l'export ne le couvre pas et que Lucie n'en connaît aucune salle.
