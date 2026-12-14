@@ -419,7 +419,7 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
               {(() => { const t = plan.echeances.reduce((s, x) => s + (Number(String(x.montant).replace(',', '.')) || 0), 0);
                 return Math.abs(t - f.restant) > 0.005 && <p className="m-0" style={{ color: 'var(--c-attente)' }}>Les échéances font {eur(t)} pour {eur(f.restant)} restant dus{t < f.restant ? ' : le reste suivra l’échéance ordinaire.' : '.'}</p>; })()}
               <label className="flex flex-col gap-0.5">Motif (la demande de l’étudiant, sa situation)
-                <input className="controle" value={plan.motif} onChange={e => setPlan(p => ({ ...p, motif: e.target.value }))} /></label>
+                <textarea className="controle !h-auto py-1.5" rows={3} spellCheck lang="fr" data-correcteur="oui" data-reponses="etalement-motif" value={plan.motif} onChange={e => setPlan(p => ({ ...p, motif: e.target.value }))} /></label>
               <div className="flex gap-2">
                 <button type="button" className="bouton bouton-fort h-9" disabled={String(plan.motif).trim().length < 3} onClick={poserPlan}>{f.etalement ? 'Remplacer le plan' : 'Accorder l’étalement'}</button>
                 <button type="button" className="bouton h-9" onClick={() => setPlan(null)}>Annuler</button>
