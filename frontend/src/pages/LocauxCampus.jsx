@@ -15,7 +15,12 @@ const CLE = 'locaux.periode';
 export default function LocauxCampus() {
   const [sim, setSim] = useState(() => { try { return Number(localStorage.getItem(CLE)) || null; } catch { return null; } });
   const [ouverte, setOuverte] = useState(null);   // { id, nom, donnees }
+<<<<<<< Updated upstream
   const [etape, setEtape] = useState('libre');   // l'outil s'ouvre sur ce qui est libre ; sans période, sur la période
+=======
+  const [etape, setEtape] = useState('locaux');
+  const [mode, setMode] = useState('consulter');   // Consulter d'abord ; Préparer l'horaire = les étapes
+>>>>>>> Stashed changes
   const [erreur, setErreur] = useState(null);
 
   // Sans période gardée (ou retirée), la plus récente.
@@ -39,12 +44,23 @@ export default function LocauxCampus() {
       <div className="flex items-center gap-3 flex-wrap">
         <h1 className="titre-ecran">Locaux du campus</h1>
         {ouverte && <span className="text-second text-slate-500">{ouverte.nom}</span>}
+<<<<<<< Updated upstream
         <BulleAide titre="Locaux du campus">L’horaire des locaux de tout le campus (IIP, HELB, ASBL), à côté d’Hyperplanning qui reste la source. Quatre parties dans le rail : la Configuration (la période, les sections, les salles, les pertes, les accès), l’Horaire (besoins, contrôler, placer, retoucher, valider), les Locaux et les Statistiques.</BulleAide>
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
       <OutilLocaux key={sim || 'aucune'} simulationId={sim} donnees={ouverte?.donnees} onDonnees={d => setOuverte(o => (o ? { ...o, donnees: d } : o))}
         etape={etape} setEtape={setEtape}
         etapePeriode={<SallesCampus choisir={id => { setSim(id); setEtape('periode'); }} choisie={sim} />} />
+=======
+        <button type="button" className="bouton controle ml-auto" onClick={() => { setMode('preparer'); setEtape('periode'); setTimeout(() => document.getElementById('les-periodes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }}
+          title="Le lien secret à envoyer : lecture (HELB, un ami) ou écriture (ASBL), dans le menu « Plus » de la période">Donner un accès</button>
+        <BulleAide titre="Locaux du campus">L’horaire des locaux de tout le campus (IIP, HELB, ASBL), à côté d’Hyperplanning qui reste la source. « Consulter » montre ce qui est libre, l’horaire d’une classe, l’agenda d’une salle et les bâtiments. « Préparer l’horaire » suit les étapes : la période (l’export déposé), les locaux, les cours et leurs besoins, le contrôle, la proposition, les retouches, la validation et le fichier des changements pour Hyperplanning.{'\n\n'}L’ASBL travaille par son lien (Étape 1 → « Plus » → « Créer le lien de l’ASBL ») ; la HELB lit et commente par le sien.</BulleAide>
+      </div>
+      {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
+      <OutilLocaux key={sim || 'aucune'} simulationId={sim} donnees={ouverte?.donnees} onDonnees={d => setOuverte(o => (o ? { ...o, donnees: d } : o))}
+        etape={etape} setEtape={setEtape} mode={mode} setMode={setMode}
+        etapePeriode={<SallesCampus choisir={id => { setSim(id); setEtape('locaux'); }} choisie={sim} />} />
+>>>>>>> Stashed changes
     </div>
   );
 }

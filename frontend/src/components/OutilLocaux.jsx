@@ -66,6 +66,7 @@ const intitule = m => [...new Set(String(m || '').split(/,\s*/).map(x => x.trim(
 const sectionDe = dip => String(dip || 'Sans formation').replace(/[\s-]*\b(bloc|b|ba|bac)\s*\d+\b.*$/i, '').replace(/\s+\d+$/, '').trim() || 'Sans formation';
 const enBase64 = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(new Error('Fichier illisible.')); r.readAsDataURL(f); });
 
+<<<<<<< Updated upstream
 /**
  * LES QUATRE PARTIES DU MODULE (proposition IIP/DIR/2026-27/008, 14 décembre 2026), rangées dans le rail comme les autres axes de Lucie :
  *   1 Configuration — ce qu'on règle une fois par période (Lucie seulement) ;
@@ -92,6 +93,11 @@ const ANCIENNES = { locaux: 'libre', horaire: 'retoucher' };
 export const vueLocaux = v => (PARTIE_DE[v] ? v : ANCIENNES[v] || null);
 
 export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonnees, etapePeriode = null, etape, setEtape }) {
+=======
+export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonnees, etapePeriode = null, etape, setEtape, mode = 'consulter', setMode = () => {} }) {
+  const [vue, setVue] = useState('plat');
+  const [salleVue, setSalleVue] = useState(null);
+>>>>>>> Stashed changes
   const pub = !!jeton;
   const B = '/api/simulateur-salles';
   const url = q => (pub ? `${B}/public/${encodeURIComponent(jeton || '')}/${q}` : /^(horaire|pertes)/.test(q) ? `${B}/${simulationId}/${q}` : `${B}/campus/${q}${q === 'locaux' ? `?sim=${simulationId}` : ''}`);
@@ -115,6 +121,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const [ues, setUes] = useState({});
   const [rs, setRs] = useState({ rattachements: {}, sections: {}, types: [], lucie: [], annulables: 0 });
   const [erreur, setErreur] = useState(null);
+<<<<<<< Updated upstream
   // LE RÉGLAGE DES PERTES, gardé par période dans Lucie (Configuration → Effectifs et pertes) ; le taux de présents en fait partie.
   const [pertes, setPertes] = useState({ reglage: null });
   const reglage = useMemo(() => reglageComplet(pertes.reglage), [pertes.reglage]);
@@ -127,6 +134,12 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const vue = vueLocaux(etape) || (pub ? 'libre' : 'periode');
   const aller = v => setEtape(v);
   const versAgenda = salle => { setSalleAgenda(salle); setFaceH('agenda'); aller('retoucher'); };
+=======
+  const [presents, setPresents] = useState(0.8);
+  const [faceH, setFaceH] = useState('grille');
+  const [salleAgenda, setSalleAgenda] = useState(null);   // ouverte depuis un plan : l'agenda de cette salle
+  const versAgenda = salle => { setSalleAgenda(salle); setFaceH('agenda'); setEtape('horaire'); setMode('preparer'); };
+>>>>>>> Stashed changes
   const chargerLocaux = () => appel('locaux').then(x => { poserCorrections(x?.plan_locaux); setLoc(x); });
   useEffect(() => {
     setH(null); setErreur(null);
@@ -159,6 +172,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   }, [h, rs.rattachements]);
   const sallesARapprocher = (loc?.locaux || []).filter(x => x.dans_horaire && !x.rapproche_le && !x.hors_campus).length;
 
+<<<<<<< Updated upstream
   // LE RAIL : les parties visibles pour cette porte, leurs rubriques sous la partie ouverte, puis les actions de la vue.
   const parties = PARTIES.filter(p => !(p.lucie && pub));
   const partie = PARTIE_DE[vue] || parties[0].cle;
@@ -188,6 +202,17 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       { key: 'valider-lot', label: valide ? 'Rouvrir l’horaire' : `Valider l’horaire${actifs ? ` (${actifs})` : ''}`, icon: valide ? IconLockOpen : IconLock, onClick: () => aller('valider') },
       { key: 'fichier-hp', label: 'Fichier pour Hyperplanning', icon: IconFileSpreadsheet, couleur: 'var(--menu-accent)', onClick: telecharger }] : []),
   ];
+=======
+  const ETAPES = [
+    ...(etapePeriode ? [{ cle: 'periode', libelle: 'La période' }] : []),
+    { cle: 'locaux', libelle: 'Les locaux et les plans', compte: incomplets || null, etatCompte: 'surveiller', detail: 'Places, type, équipements, PMR de chaque local du campus' },
+    { cle: 'cours', libelle: 'Les cours', compte: bes.size || null, detail: 'Places et besoins pédagogiques de chaque cours' },
+    { cle: 'controler', libelle: 'Contrôler', compte: seancesEnDefaut || null, etatCompte: 'corriger', detail: 'Ce qui ne va pas, séance par séance' },
+    { cle: 'placer', libelle: 'Placer', detail: 'La proposition : le strict nécessaire' },
+    { cle: 'horaire', libelle: 'Retoucher', detail: 'La grille du campus, l’agenda d’une salle : déplacer une séance, changer de salle' },
+    { cle: 'valider', libelle: 'Valider et sortir', compte: actifs || null, etatCompte: valide ? 'reussi' : 'neutre', detail: 'Le registre, la validation, le fichier pour Hyperplanning' },
+  ].map(e => ({ ...e, desactive: e.cle !== 'periode' && !loc }));
+>>>>>>> Stashed changes
 
   const majHoraire = j => { if (j.horaire) setH(x => ({ ...j.horaire, ecriture: x?.ecriture ?? j.horaire.ecriture })); if (j.donnees) onDonnees?.(j.donnees); };
   // Le titre de la vue reprend le numéro du rail (« 2.3 Placer ») ; une vue hors des parties de cette porte n'a pas de numéro.
@@ -195,6 +220,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
 
   return (
     <div className="space-y-4">
+<<<<<<< Updated upstream
       <RailLateral icon={ICONE_AXE.locauxCampus} titre="Locaux du campus" sousTitre="IIP · HELB · ASBL" sections={sections}
         actions={actions} impression={pub ? null : 'etudiants'} />
       {titreVue && <div className="intertitre !m-0">{titreVue}</div>}
@@ -216,9 +242,41 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {h && loc && vue === 'placer' && <EtapePlacer h={h} loc={loc} bes={bes} effectifs={effectifs} presents={presents} defauts={defauts} ecriture={ecriture && !valide} valide={valide}
         poser={async l => { setErreur(null); try { majHoraire(await appel('horaire/changements', { method: 'POST', body: { changements: l } })); aller('valider'); } catch (e) { setErreur(e.message); } }} />}
       {h && vue === 'retoucher' && <HoraireCampus key={`h${simulationId || jeton}-${salleAgenda || ''}`} salle={salleAgenda} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
+=======
+      {/* Deux parties, comme les Horaires de Lucie : CONSULTER (on regarde) et PRÉPARER L'HORAIRE (les étapes, dans l'ordre du travail). */}
+      <div className="flex gap-5 border-b border-slate-200" role="tablist" aria-label="Consulter ou préparer">
+        {[['consulter', 'Consulter'], ['preparer', 'Préparer l’horaire'], ['examens', 'Les examens']].map(([v, t]) => (
+          <button key={v} type="button" role="tab" aria-selected={mode === v} onClick={() => setMode(v)} className={mode === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{t}</button>))}
+      </div>
+      {mode === 'consulter' && <>
+        {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
+        {!loc && !erreur && <p className="text-sm text-slate-500">Chargement…</p>}
+        <Consulter vue={vue} setVue={setVue} salle={salleVue} setSalle={setSalleVue} h={h} setH={setH} donnees={donnees} onDonnees={onDonnees}
+          simulationId={simulationId} jeton={jeton} code={code} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />
+      </>}
+      {/* LES EXAMENS (Charles, 14/12 : « un onglet spécial examens », pour Vanessa) : la session de janvier, que Hyperplanning ne gère pas —
+          les effectifs calculés, la proposition des locaux, les retouches, la validation, le PDF. */}
+      {mode === 'examens' && (donnees?.examens
+        ? <SessionJanvier key={simulationId || jeton} donnees={donnees} simulationId={simulationId} />
+        : <Encadre etat="neutre">L’horaire des examens n’est pas encore déposé pour cette période. {pub ? 'Demandez-le à la direction de l’IIP.' : <>« Préparer l’horaire » → 1. La période → menu <b>Plus</b> de la période → « Déposer l’horaire des examens (janvier) » : le fichier Excel du campus, sans effectifs ; Lucie les calcule.</>}</Encadre>)}
+      {mode === 'preparer' && <>
+      <div className="overflow-x-auto pb-1"><TrainEtapes etapes={ETAPES} choisie={etape} onChoisir={setEtape} /></div>
+      {erreur && etape !== 'periode' && <Encadre etat="corriger">{erreur}</Encadre>}
+      {etape === 'periode' && etapePeriode}
+      {etape !== 'periode' && !erreur && (avecHoraire ? !h : !loc) && <p className="text-sm text-slate-500">Chargement…</p>}
+      {!avecHoraire && loc && ['controler', 'placer', 'horaire', 'valider'].includes(etape) && <Encadre etat="neutre">
+        Cette étape lit l’horaire d’Hyperplanning (qui occupe quelle salle, quand). Il n’est pas encore déposé : déposez son export à l’étape « La période ». Les locaux, les plans, les sections et les besoins des cours se règlent sans lui.</Encadre>}
+      {loc && etape === 'locaux' && <EtapeLocaux loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
+      {loc && etape === 'cours' && <EtapeCours h={h || { lignes: [] }} sansHoraire={!h} ues={ues} rs={rs} setRs={setRs} formations={formations} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
+      {h && loc && etape === 'controler' && <EtapeControler defauts={defauts} presents={presents} setPresents={setPresents} donnees={donnees} simulationId={simulationId} allerA={setEtape} />}
+      {h && loc && etape === 'placer' && <EtapePlacer h={h} loc={loc} bes={bes} effectifs={effectifs} presents={presents} defauts={defauts} ecriture={ecriture && !valide} valide={valide}
+        poser={async l => { setErreur(null); try { majHoraire(await appel('horaire/changements', { method: 'POST', body: { changements: l } })); setEtape('valider'); } catch (e) { setErreur(e.message); } }} />}
+      {h && etape === 'horaire' && <HoraireCampus key={`h${simulationId || jeton}-${salleAgenda || ''}`} salle={salleAgenda} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
+>>>>>>> Stashed changes
         horaire={h} onHoraire={setH} face={faceH} onFace={setFaceH} />}
       {h && vue === 'valider' && <HoraireCampus key={`v${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face="changements" />}
+<<<<<<< Updated upstream
       {/* 3 LOCAUX */}
       {loc && ['registre', 'plans', 'libre'].includes(vue) && <EtapeLocaux vueRail={vue} versAgenda={h ? versAgenda : null} donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur}
         demande={['ajouter-local', 'importer-locaux'].includes(demande.cle) ? demande : null} />}
@@ -227,6 +285,9 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {h && loc && vue === 'perdues' && <VuePlacesPerdues h={h} loc={loc} bes={bes} effectifs={effectifs} inscrits={inscrits} donnees={donnees} reglage={reglage} />}
       {h && vue === 'bilan' && <VueBilanPertes h={h} donnees={donnees} inscrits={inscrits} reglage={reglage} versReglage={pub ? null : () => aller('pertes')} />}
       {h && vue === 'impact' && <ImpactQ1 donnees={donnees} />}
+=======
+      </>}
+>>>>>>> Stashed changes
     </div>
   );
 }
@@ -287,11 +348,34 @@ function placeDuLocal(x) {
   return { bat: bat || 'Autres', niv: niv || '—' };
 }
 
+<<<<<<< Updated upstream
 /* LA FACE QUE CHOISIT LE RAIL : 3.1 le registre (la liste en arbre), 3.2 les plans (plans, élévation, 3D), 3.3 ce qui est libre maintenant. */
 const FACE_DU_RAIL = { registre: 'liste', plans: 'plans', libre: 'plat' };
 function EtapeLocaux({ vueRail = 'libre', demande = null, versAgenda, donnees, loc, ecriture, appel, recharger, setErreur }) {
   const [face, setFace] = useState(FACE_DU_RAIL[vueRail] || 'plat');
   useEffect(() => { setFace(FACE_DU_RAIL[vueRail] || 'plat'); }, [vueRail]);
+=======
+/* ─── CONSULTER : regarder le campus, sans rien régler (Charles, 14/12 : « super logique dans les ordres ») ───
+   D'abord ce qui est libre, puis l'horaire d'une classe, l'agenda d'une salle, et les trois dessins des bâtiments. */
+const VUES_CONSULTER = [['plat', 'Ce qui est libre'], ['classe', 'L’horaire d’une classe'], ['salle', 'L’agenda d’une salle'], ['plans', 'Les plans'], ['elevation', 'En élévation'], ['3d', 'En 3D']];
+function Consulter({ vue, setVue, salle, setSalle, h, donnees, onDonnees, setH, simulationId, jeton, code, loc, ecriture, appel, recharger, setErreur }) {
+  const besoinHoraire = vue === 'classe' || vue === 'salle';
+  return (
+    <div className="space-y-3">
+      <div className="segments" role="group" aria-label="Que regarder">
+        {VUES_CONSULTER.map(([v, t]) => <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)}>{t}</button>)}
+      </div>
+      {besoinHoraire && !h && <Encadre etat="neutre">L’horaire d’Hyperplanning n’est pas encore déposé : « Préparer l’horaire » → 1. La période.</Encadre>}
+      {besoinHoraire && h && <HoraireCampus key={`c-${vue}-${salle || ''}`} salle={salle} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
+        horaire={h} onHoraire={setH} face={vue === 'classe' ? 'section' : 'agenda'} sansChoix />}
+      {!besoinHoraire && loc && <PlansCampus D={donnees} locaux={loc.locaux} onAgenda={h ? s0 => { setSalle(s0); setVue('salle'); } : null} vue={vue} onVue={setVue}
+        onRenommer={ecriture ? async (c0, c) => { try { await appel('locaux/plan', { method: 'PUT', body: { code: codeLocal(c0), ...c } }); await recharger(); return true; } catch (e) { setErreur(e.message); return false; } } : null} />}
+    </div>);
+}
+
+function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
+  const [face, setFace] = useState('liste');   // préparer : la liste des locaux (places, type, équipements), puis le rapprochement avec les plans
+>>>>>>> Stashed changes
   const [filtre, setFiltre] = useState(() => (loc.locaux.some(x => x.dans_horaire) ? 'horaire' : 'tous'));
   const [q, setQ] = useState('');
   const fichier = useRef(null);
@@ -333,10 +417,15 @@ function EtapeLocaux({ vueRail = 'libre', demande = null, versAgenda, donnees, l
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
+<<<<<<< Updated upstream
         {/* 3.2 : trois façons de dessiner les locaux. Le registre et ce qui est libre sont leurs propres rubriques du rail ;
             « Rapprocher les salles » est passé dans la Configuration (1.3). */}
         {vueRail === 'plans' && <div className="segments flex-none" role="group" aria-label="Dessiner les locaux">
           {[['plans', 'Plans'], ['elevation', 'Élévation'], ['3d', '3D']]
+=======
+        <div className="segments flex-none" role="group" aria-label="Les locaux">
+          {[['liste', 'La liste des locaux'], ['rapprocher', 'Rapprocher des plans']]
+>>>>>>> Stashed changes
             .map(([v, t]) => <button key={v} type="button" aria-pressed={face === v} onClick={() => setFace(v)}>{t}</button>)}
         </div>}
         {face === 'liste' && <>
@@ -345,6 +434,7 @@ function EtapeLocaux({ vueRail = 'libre', demande = null, versAgenda, donnees, l
         </div>
         <input className="controle w-64" placeholder="Chercher un local, un équipement…" value={q} onChange={e => setQ(e.target.value)} aria-label="Chercher un local" /></>}
         <span className="flex-1" />
+<<<<<<< Updated upstream
         {/* « Ajouter un local » et « Importer des locaux » sont au rail ; le champ de fichier reste ici, caché. */}
         {ecriture && <input ref={fichier} type="file" accept=".xlsx,.csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} />}
         {nouveau && <FenetreLocal types={loc.types} existants={loc.locaux.map(x => x.nom)} onFermer={() => setNouveau(false)}
@@ -352,6 +442,15 @@ function EtapeLocaux({ vueRail = 'libre', demande = null, versAgenda, donnees, l
       </div>
       {['plat', 'plans', 'elevation', '3d'].includes(face) && <PlansCampus D={donnees} locaux={loc.locaux} onAgenda={versAgenda} vue={face} onVue={setFace}
         onRenommer={ecriture ? async (code, c) => { try { await appel('locaux/plan', { method: 'PUT', body: { code: codeLocal(code), ...c } }); await recharger(); return true; } catch (e) { setErreur(e.message); return false; } } : null} />}
+=======
+        {ecriture && face === 'liste' && <><input ref={fichier} type="file" accept=".xlsx,.csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} />
+          <button type="button" className="bouton controle flex-none" onClick={() => setNouveau(true)}><IconPlus size={15} /> Ajouter un local</button>
+          <button type="button" className="bouton controle flex-none" onClick={() => fichier.current?.click()}><IconUpload size={15} /> Importer des locaux</button></>}
+        {nouveau && <FenetreLocal types={loc.types} existants={loc.locaux.map(x => x.nom)} onFermer={() => setNouveau(false)}
+          poser={async c => { await appel('locaux', { method: 'PUT', body: c }); await recharger(); setFiltre('tous'); setQ(c.nom); setNouveau(false); }} />}
+      </div>
+      {face === 'rapprocher' && <RapprocherSalles loc={loc} ecriture={ecriture} appel={appel} recharger={recharger} setErreur={setErreur} />}
+>>>>>>> Stashed changes
       {face === 'liste' && <div className="carte">
         <EnteteCarte titre={<>{`Les locaux (${liste.length})`} <BulleAide titre="Comment lire">Une ligne par local, au nom qu’Hyperplanning lui donne, avec ce que Lucie sait déjà (Organisation → Locaux : places, type, équipements). Une case vide ici est vide dans Lucie aussi : la remplir une fois suffit. Un local sans places ne reçoit personne dans la proposition. Chaque case s’enregistre en la quittant.</BulleAide></>} />
         <Tableau className="!border-0 !rounded-none" dense>
@@ -858,7 +957,11 @@ function EtapeControler({ defauts, presents, donnees, simulationId, allerA }) {
     <div className="space-y-3">
       <div className="flex items-center gap-3 flex-nowrap overflow-x-auto">
         <div className="segments flex-none" role="group" aria-label="Vue">
+<<<<<<< Updated upstream
           {[['defauts', 'Ce qui ne va pas'], ['creneau', 'Un créneau'], ...(donnees?.examens ? [['janvier', 'La session de janvier']] : [])].map(([v, l]) =>
+=======
+          {[['defauts', 'Ce qui ne va pas'], ['creneau', 'Un créneau'], ['stats', 'Les statistiques'], ['impact', 'Ce que cela aurait changé']].map(([v, l]) =>
+>>>>>>> Stashed changes
             <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)}>{l}</button>)}
         </div>
         <span className="flex-1" />
@@ -866,7 +969,12 @@ function EtapeControler({ defauts, presents, donnees, simulationId, allerA }) {
           title="Les inscrits baissent au fil du quadrimestre (pertes par bloc), puis seuls les présents comptent">Pertes et {Math.round(presents * 100)} % de présents comptés</button>}
       </div>
       {vue === 'creneau' && <SimulateurSalles donnees={donnees} />}
+<<<<<<< Updated upstream
       {vue === 'janvier' && <SessionJanvier donnees={donnees} simulationId={simulationId} />}
+=======
+      {vue === 'stats' && <StatsSalles donnees={donnees} />}
+      {vue === 'impact' && <ImpactQ1 donnees={donnees} />}
+>>>>>>> Stashed changes
       {vue === 'defauts' && <>
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
           {['places', 'conflit', 'type', 'equipement', 'pmr', 'batiment'].map(c => <TuileEtat key={c} taille="compacte" etat={compte(c) ? NATURES[c].etat : 'reussi'} valeur={compte(c)} libelle={NATURES[c].libelle} />)}
