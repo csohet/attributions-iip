@@ -6,10 +6,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite } from '../lib/sessionJanvier.js';
 import { saisir } from '../lib/dialogue.jsx';
-import { TeteCampus, COUL, Tuile, Bloc, H2, Th, Td, BoutonFort, BoutonCadre, bouton } from './AttributionSalles.jsx';
+import { COUL } from './AttributionSalles.jsx';
 import { authHeaders } from '../lib/api.js';
-import { OuvrirEditions, useEditionsEcran, ChiffreEtat, RangeeChiffres } from './ui.jsx';
-import './campus.css';
+import { OuvrirEditions, useEditionsEcran, ChiffreEtat, RangeeChiffres, TuileEtat, EnteteCarte, Encadre, PastilleEtat, Tableau, TableauEntete, Th, Td, Tr } from './ui.jsx';
 
 const fmt = n => Number(n || 0).toLocaleString('fr-BE');
 const heure = m => `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
@@ -30,19 +29,19 @@ function Retouche({ l, r, P, L, onFixer, onRendre, onFermer }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 0' }}>
       {lignes.map(([nom, n], k) => (
         <div key={k} style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-          <select value={nom} onChange={e => poser(k, 0, e.target.value)} aria-label="Local" style={{ padding: '5px 6px', border: `1px solid ${COUL.filet}`, fontSize: 13, minWidth: 190 }}>
+          <select value={nom} onChange={e => poser(k, 0, e.target.value)} aria-label="Local" className="controle min-w-52">
             <option value="">Choisir un local…</option>
             {P.locaux.slice().reverse().map(x => <option key={x.nom} value={x.nom}>{x.nom} — {x.p1 ?? '?'} pl.{x.p2 ? ` (${x.p2} à deux)` : ''}{pris(x.nom) ? ' · occupé' : ''}</option>)}
           </select>
           <input type="number" min="0" value={n} onChange={e => poser(k, 1, e.target.value)} aria-label="Étudiants dans ce local" placeholder="étud." style={{ width: 70, padding: '5px 6px', border: `1px solid ${COUL.filet}`, fontSize: 13 }} />
-          {lignes.length > 1 && <button type="button" onClick={() => setLignes(ls => ls.filter((_, x) => x !== k))} style={bouton(false, COUL.marine)}>retirer</button>}
+          {lignes.length > 1 && <button type="button" onClick={() => setLignes(ls => ls.filter((_, x) => x !== k))} className="bouton controle">Retirer</button>}
         </div>))}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        {lignes.length < 5 && <button type="button" onClick={() => setLignes(ls => [...ls, ['', '']])} style={bouton(false, COUL.marine)}>+ un local</button>}
-        <button type="button" onClick={() => onFixer(lignes.filter(([a]) => a).map(([a, b]) => [a, b === '' ? null : Number(b)]))} disabled={!lignes.some(([a]) => a)} style={bouton(true, COUL.marine)}>Fixer ces locaux</button>
-        {r?.retouche && <button type="button" onClick={onRendre} style={bouton(false, COUL.marine)}>Rendre à la proposition de Lucie</button>}
-        <button type="button" onClick={onFermer} style={bouton(false, COUL.marine)}>Annuler</button>
-        {l.eff != null && total > 0 && total !== l.eff && <span style={{ fontSize: 12, color: COUL.rouge }}>{total} étudiants placés sur {l.eff}</span>}
+        {lignes.length < 5 && <button type="button" onClick={() => setLignes(ls => [...ls, ['', '']])} className="bouton controle">+ un local</button>}
+        <button type="button" onClick={() => onFixer(lignes.filter(([a]) => a).map(([a, b]) => [a, b === '' ? null : Number(b)]))} disabled={!lignes.some(([a]) => a)} className="bouton-fort controle">Fixer ces locaux</button>
+        {r?.retouche && <button type="button" onClick={onRendre} className="bouton controle">Rendre à la proposition de Lucie</button>}
+        <button type="button" onClick={onFermer} className="bouton controle">Annuler</button>
+        {l.eff != null && total > 0 && total !== l.eff && <span className="text-second" style={{ color: 'var(--c-refuse)' }}>{total} étudiants placés sur {l.eff}</span>}
       </div>
     </div>);
 }
@@ -62,10 +61,7 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
   /* Sortir → Éditions : l'horaire de janvier rempli (Excel) se déclare à Éditions. */
   const enRailEd = useEditionsEcran(simulationId && D.examens ? [{ cle: 'salles-janvier-xlsx', label: 'L’horaire des examens de janvier, rempli (.xlsx)', description: 'Le classeur du campus, LOCAL et NBRE ETUDIANTS remplis', onClick: () => fichierRef.current?.() }] : []);
   const fichierRef = useRef(null);
-  if (!D.examens) return (
-    <div className="campus campus-police" style={{ padding: '8px 0 32px' }}>
-      <TeteCampus titre="La session de janvier" sous="Aucun horaire des examens n’a été déposé sur cette simulation." />
-    </div>);
+  if (!D.examens) return <Encadre etat="neutre">Aucun horaire des examens n’a été déposé sur cette période.</Encadre>;
   const L = D.examens.lignes;
   const j = jour && P.jours.includes(jour) ? jour : P.jours[0];
   const tout = chiffresSession(D, P), cj = chiffresSession(D, P, j);
@@ -103,38 +99,42 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
   };
 
   fichierRef.current = fichier;
+  // LE DESSIN DU MODULE (Charles, 14/12 : « que les examens soient dans le même design ») : cartes à en-tête, tuiles d'état, tableau de
+  // Lucie, jours en segments, boutons standard. Les couleurs de nature (écrit, cours, oral) restent des repères, jamais un état.
   return (
-    <div className="campus campus-police" style={{ display: 'flex', flexDirection: 'column', gap: 22, color: COUL.encre, padding: '8px 0 32px' }}>
-      <TeteCampus titre="La session de janvier"
-        sous={`${fmt(L.length)} lignes de l’horaire du campus, du ${dateC(P.jours[0])} au ${dateC(P.jours[P.jours.length - 1])} — hors Hyperplanning. Effectifs calculés par Lucie, places en examen de la feuille des locaux.`}
-        etapes={simulationId ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {/* L'IMPRESSION SE FAIT DANS ÉDITIONS : Organisation → Les salles du campus, au choix (visuel, listes, jours, statistiques). */}
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: COUL.marine }}>
-            <OuvrirEditions titre="Imprimer — Éditions → Organisation → Les salles du campus" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId } }} />
-            Imprimer (Éditions)</span>
-          {!enRailEd && <BoutonCadre onClick={fichier}>Télécharger l’horaire rempli</BoutonCadre>}</div> : null} />
-      {erreur && <p style={{ color: COUL.rouge, margin: 0 }}>{erreur}</p>}
-      <Bloc angle={valide ? COUL.vert : COUL.orange} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: '10px 18px' }}>
-        <div style={{ flex: '1 1 420px', fontSize: 13 }}>
-          {valide
-            ? <><b style={{ color: COUL.vert }}>Validée</b> par {D.examens.valide_par} le {heureBxl(D.examens.valide_le)} — la répartition est gelée.</>
-            : <><b style={{ color: COUL.marine }}>Proposition de Lucie</b>{nbRetouches ? <>, <b>{nbRetouches}</b> activité{nbRetouches > 1 ? 's' : ''} retouchée{nbRetouches > 1 ? 's' : ''} à la main</> : ''}. {simulationId ? '« changer » sur une activité fixe ses locaux ; Lucie replace les autres autour.' : ''}</>}
-        </div>
-        {simulationId && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {valide ? <BoutonCadre onClick={rouvrir}>Rouvrir (direction)</BoutonCadre> : <BoutonFort onClick={valider}>Valider la session de janvier</BoutonFort>}
-          <BoutonCadre onClick={voirJournal}>{journal ? 'Fermer le journal' : 'Journal'}</BoutonCadre>
-        </div>}
-        {journal && <div style={{ flexBasis: '100%', maxHeight: 220, overflowY: 'auto', fontSize: 12, borderTop: `1px solid ${COUL.filet}`, paddingTop: 6 }}>
-          {journal.length ? journal.map((x, k) => <div key={k} style={{ padding: '2px 0' }}><span style={{ color: COUL.gris }}>{heureBxl(x.le)} · {x.qui}</span> — {x.quoi}</div>) : <span style={{ color: COUL.gris }}>Aucun geste encore.</span>}
-        </div>}
-      </Bloc>
+    <div className="space-y-4">
+      <div className="flex items-center gap-3 flex-wrap">
+        <p className="text-second text-slate-600 flex-1 min-w-[18rem]">{fmt(L.length)} lignes de l’horaire des examens du campus, du {dateC(P.jours[0])} au {dateC(P.jours[P.jours.length - 1])} — hors Hyperplanning. Effectifs calculés par Lucie, places en examen de la feuille des locaux.</p>
+        {simulationId && <>
+          <span className="inline-flex items-center gap-1.5 text-second"><OuvrirEditions titre="Imprimer — Éditions → Organisation → Les salles du campus" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId } }} /> Imprimer</span>
+          {!enRailEd && <button type="button" className="bouton bouton-sortir controle" onClick={fichier}>Télécharger l’horaire rempli</button>}
+        </>}
+      </div>
+      {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
 
-      {/* Trois tuiles qui disent un état (écrits, sans place, hors liste) ; le reste en chiffres. */}
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-        <Tuile etat="fort" chiffre={fmt(tout.ecrits)} libelle={`écrits, ${fmt(tout.etudiants)} étudiants à asseoir`} />
-        <Tuile etat={tout.sansPlace ? 'corriger' : 'reussi'} chiffre={fmt(tout.sansPlace)} libelle="activités sans assez de place" />
-        <Tuile etat={tout.hors ? 'surveiller' : 'reussi'} chiffre={fmt(tout.hors)} libelle="cours ou oraux à loger hors de la liste" />
-      </section>
+      <div className="carte">
+        <EnteteCarte titre="La répartition" sous={valide ? 'Gelée : rouvrir demande un motif.' : simulationId ? '« Changer » sur une activité fixe ses locaux ; Lucie replace les autres autour.' : 'Proposée par Lucie.'}>
+          <div className="flex items-center gap-2">
+            {valide ? <PastilleEtat etat="reussi">Validée</PastilleEtat> : <PastilleEtat etat="neutre">Brouillon</PastilleEtat>}
+            {simulationId && (valide ? <button type="button" className="bouton controle" onClick={rouvrir}>Rouvrir (direction)</button>
+              : <button type="button" className="bouton-fort controle" onClick={valider}>Valider la session</button>)}
+            {simulationId && <button type="button" className="bouton controle" onClick={voirJournal}>{journal ? 'Fermer le journal' : 'Journal'}</button>}
+          </div>
+        </EnteteCarte>
+        <div className="px-4 py-3 text-second">
+          {valide ? <>Validée par <b>{D.examens.valide_par}</b> le {heureBxl(D.examens.valide_le)}.</>
+            : <>Proposition de Lucie{nbRetouches ? <>, <b>{nbRetouches}</b> activité{nbRetouches > 1 ? 's' : ''} retouchée{nbRetouches > 1 ? 's' : ''} à la main</> : ''}.{!simulationId ? ' Les retouches se font depuis Lucie.' : ''}</>}
+          {journal && <div className="mt-2 pt-2 border-t border-slate-200 max-h-56 overflow-y-auto">
+            {journal.length ? journal.map((x, k) => <div key={k} className="py-0.5"><span className="text-slate-500">{heureBxl(x.le)} · {x.qui}</span> — {x.quoi}</div>) : <span className="text-slate-500">Aucun geste encore.</span>}
+          </div>}
+        </div>
+      </div>
+
+      <div className="grid gap-3 grid-cols-1 sm:grid-cols-3">
+        <TuileEtat etat="fort" valeur={fmt(tout.ecrits)} libelle="écrits" precision={`${fmt(tout.etudiants)} étudiants à asseoir`} />
+        <TuileEtat etat={tout.sansPlace ? 'corriger' : 'reussi'} valeur={fmt(tout.sansPlace)} libelle="activités sans assez de place" />
+        <TuileEtat etat={tout.hors ? 'surveiller' : 'reussi'} valeur={fmt(tout.hors)} libelle="cours ou oraux à loger hors de la liste" />
+      </div>
       <RangeeChiffres>
         <ChiffreEtat etat="neutre" valeur={fmt(tout.cours)} libelle="cours et TP" />
         <ChiffreEtat etat="neutre" valeur={fmt(tout.oraux)} libelle="oraux" />
@@ -142,67 +142,68 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
         <ChiffreEtat etat={tout.inconnus ? 'surveiller' : 'neutre'} valeur={fmt(tout.inconnus)} libelle={`écrits sans effectif connu (comptés ${EFFECTIF_INCONNU})`} />
       </RangeeChiffres>
 
-      <Bloc angle={COUL.marine}>
-        <H2>Jour par jour</H2>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {P.jours.map(d => { const c = chiffresSession(D, P, d); return (
-            <button key={d} type="button" onClick={() => setJour(d)} style={{ ...bouton(d === j, c.sansPlace ? COUL.rouge : COUL.marine), display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-              <span>{dateC(d)}</span><span style={{ fontWeight: 400, fontSize: 11 }}>{c.ecrits ? `${c.ecrits} écrit${c.ecrits > 1 ? 's' : ''}` : `${c.cours + c.oraux} autres`}{c.sansPlace ? ` · ${c.sansPlace} sans place` : ''}</span>
-            </button>); })}
+      <div className="carte">
+        <EnteteCarte titre="Jour par jour" sous={`${dateC(j)} : ${cj.ecrits} écrits (${fmt(cj.etudiants)} étudiants), ${cj.cours} cours ou TP, ${cj.oraux} oraux${cj.deux ? ` ; ${cj.deux} écrits à deux classes par local` : ''}${cj.partages ? ` ; ${cj.partages} écrits partagés` : ''}`} />
+        <div className="px-4 pt-3 overflow-x-auto">
+          <div className="segments" role="group" aria-label="Jour">
+            {P.jours.map(d => { const c = chiffresSession(D, P, d); return (
+              <button key={d} type="button" aria-pressed={d === j} onClick={() => setJour(d)} className="!h-auto py-1 flex flex-col items-start leading-tight">
+                <span className="font-semibold">{dateC(d)}</span>
+                <span className="text-mention" style={c.sansPlace ? { color: 'var(--c-refuse)' } : undefined}>{c.ecrits ? `${c.ecrits} écrit${c.ecrits > 1 ? 's' : ''}` : `${c.cours + c.oraux} autres`}{c.sansPlace ? ` · ${c.sansPlace} sans place` : ''}</span>
+              </button>); })}
+          </div>
         </div>
-        <p style={{ margin: 0, fontSize: 13, color: COUL.gris }}>{dateC(j)} : {cj.ecrits} écrits ({fmt(cj.etudiants)} étudiants), {cj.cours} cours ou TP, {cj.oraux} oraux{cj.deux ? ` ; ${cj.deux} écrits à deux classes par local` : ''}{cj.partages ? ` ; ${cj.partages} écrits partagés` : ''}{cj.sansPlace ? ` ; ${cj.sansPlace} sans assez de place` : ''}{cj.hors ? ` ; ${cj.hors} à loger hors de la liste` : ''}.</p>
-
         {/* La journée des locaux : une ligne par local, à l'échelle du temps. */}
-        <div style={{ overflowX: 'auto' }}>
-          <div style={{ minWidth: 760, display: 'grid', gridTemplateColumns: '9rem 1fr', rowGap: 3, fontSize: 11 }}>
+        <div className="px-4 py-3 overflow-x-auto">
+          <div className="grid gap-y-[3px] text-mention" style={{ minWidth: 760, gridTemplateColumns: '9rem 1fr' }}>
             <div />
-            <div style={{ position: 'relative', height: 16, color: COUL.gris }}>
-              {Array.from({ length: (H1 - H0) / 60 + 1 }, (_, k) => <span key={k} style={{ position: 'absolute', left: `${(k * 60 / (H1 - H0)) * 100}%`, transform: 'translateX(-50%)' }}>{8 + k} h</span>)}
+            <div className="relative h-4 text-slate-500">
+              {Array.from({ length: (H1 - H0) / 60 + 1 }, (_, k) => <span key={k} className="absolute -translate-x-1/2" style={{ left: `${(k * 60 / (H1 - H0)) * 100}%` }}>{8 + k} h</span>)}
             </div>
             {P.locaux.slice().reverse().map(lc => (
-              <div key={lc.nom} style={{ display: 'contents' }}>
-                <div style={{ fontWeight: 700, color: COUL.marine, alignSelf: 'center' }}>{lc.nom} <span style={{ fontWeight: 400, color: COUL.gris }}>{lc.p1 ?? '?'} pl.</span></div>
-                <div style={{ position: 'relative', height: 22, background: COUL.pale }}>
+              <div key={lc.nom} className="contents">
+                <div className="self-center font-semibold truncate">{lc.nom} <span className="font-normal text-slate-500">{lc.p1 ?? '?'} pl.</span></div>
+                <div className="relative h-6 rounded-sm" style={{ background: 'rgb(var(--gris-100, 241 245 249))', backgroundImage: `repeating-linear-gradient(to right, transparent 0, transparent calc(100% / ${(H1 - H0) / 60} - 1px), rgb(226 232 240) calc(100% / ${(H1 - H0) / 60} - 1px), rgb(226 232 240) calc(100% / ${(H1 - H0) / 60}))` }}>
                   {occ.get(lc.nom).map(({ l, n }, k) => { const r = P.parLigne.get(l.ri); return (
                     <div key={k} title={`${heure(l.h1)}–${heure(l.h2)} · ${l.section} ${l.annee} · ${l.intitule}${n != null ? ` · ${n} étudiants` : ''}`}
-                      style={{ position: 'absolute', top: 1, bottom: 1, left: `${((Math.max(H0, l.h1) - H0) / (H1 - H0)) * 100}%`, width: `${((Math.min(H1, l.h2) - Math.max(H0, l.h1)) / (H1 - H0)) * 100}%`,
-                        background: TEINTE[l.nature], color: '#fff', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', padding: '2px 4px', boxSizing: 'border-box',
-                        outline: r?.manque ? `2px solid ${COUL.rouge}` : '1px solid #fff', opacity: r?.deux ? 0.8 : 1 }}>
+                      className="absolute top-px bottom-px rounded-sm px-1 overflow-hidden whitespace-nowrap text-ellipsis text-white font-semibold flex items-center"
+                      style={{ left: `${((Math.max(H0, l.h1) - H0) / (H1 - H0)) * 100}%`, width: `${((Math.min(H1, l.h2) - Math.max(H0, l.h1)) / (H1 - H0)) * 100}%`,
+                        background: TEINTE[l.nature], outline: r?.manque ? '2px solid var(--c-refuse)' : '1px solid #fff', opacity: r?.deux ? 0.8 : 1 }}>
                       {l.section}{l.annee ? ` ${l.annee}` : ''}{l.gr && !/^tous$/i.test(l.gr) ? ` gr. ${l.gr}` : ''} {n != null ? `· ${n}` : ''}
                     </div>); })}
                 </div>
               </div>))}
           </div>
-          <p style={{ margin: '6px 0 0', fontSize: 12, color: COUL.gris }}>
-            <span style={{ color: COUL.marine, fontWeight: 700 }}>■</span> écrit · <span style={{ color: COUL.bleu, fontWeight: 700 }}>■</span> cours, TP · <span style={{ color: COUL.orange, fontWeight: 700 }}>■</span> oral · cadre rouge = pas assez de place. Survolez un bloc pour le détail.</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-mention text-slate-500">
+            {['ecrit', 'cours', 'oral'].map(k => <span key={k} className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-sm" style={{ background: TEINTE[k] }} />{NATURE[k]}</span>)}
+            <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3" style={{ outline: '2px solid var(--c-refuse)', outlineOffset: -2 }} />pas assez de place</span>
+          </div>
         </div>
-      </Bloc>
+      </div>
 
-      <Bloc angle={COUL.orange}>
-        <H2>Les activités du {dateC(j)}</H2>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead><tr><Th>Heure</Th><Th>Section</Th><Th>Épreuve, cours</Th><Th>Nature</Th><Th droite>Étudiants</Th><Th>Locaux proposés</Th>{peutRetoucher ? <Th /> : null}</tr></thead>
-            <tbody>
-              {duJour.map(l => { const r = P.parLigne.get(l.ri); return (
-                <tr key={l.ri}>
-                  <Td style={{ whiteSpace: 'nowrap' }}>{heure(l.h1)}–{heure(l.h2)}</Td>
-                  <Td style={{ whiteSpace: 'nowrap' }}>{l.section} {l.annee}{l.gr && !/^tous$/i.test(l.gr) ? <span style={{ color: COUL.gris }}> · gr. {l.gr}</span> : null}</Td>
-                  <Td>{l.intitule}</Td>
-                  <Td style={{ whiteSpace: 'nowrap' }}>{NATURE[l.nature]}</Td>
-                  <Td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{l.eff != null ? fmt(l.eff) : <span style={{ color: COUL.gris }}>inconnu</span>}{l.eff != null && l.source ? <span style={{ color: COUL.gris, fontSize: 11 }}> {l.source === 'iip' ? 'IIP' : 'HELB'}</span> : null}</Td>
-                  <Td>{!r ? <span style={{ color: COUL.gris }}>—</span> : <>
-                    {r.locaux.map(([nom, n]) => `${nom}${n != null && r.locaux.length > 1 ? ` (${n})` : ''}`).join(', ') || (r.hors ? <span style={{ color: COUL.gris }}>à loger hors de la liste</span> : <b style={{ color: COUL.rouge }}>aucun local libre</b>)}
-                    {r.deux ? <span style={{ color: COUL.gris }}> · à deux classes</span> : null}
-                    {r.manque > 0 && r.locaux.length ? <b style={{ color: COUL.rouge }}> · {r.manque} sans place</b> : null}
-                    {r.retouche ? <span style={{ color: COUL.marine, fontSize: 11, fontWeight: 700 }}> · fixé par {r.retouche.par}</span> : null}
-                    {ouverte === l.ri && <Retouche l={l} r={r} P={P} L={L} onFixer={loc => fixer(l, loc)} onRendre={() => fixer(l, [])} onFermer={() => setOuverte(null)} />}
-                  </>}</Td>
-                  {peutRetoucher ? <Td>{r && ouverte !== l.ri ? <button type="button" onClick={() => setOuverte(l.ri)} style={bouton(false, COUL.marine)}>changer</button> : null}</Td> : null}
-                </tr>); })}
-            </tbody>
-          </table>
-        </div>
-      </Bloc>
+      <div className="carte">
+        <EnteteCarte titre={`Les activités du ${dateC(j)}`} sous={`${duJour.length} activité${duJour.length > 1 ? 's' : ''}`} />
+        <Tableau className="!border-0 !rounded-none">
+          <TableauEntete><Th>Heure</Th><Th>Section</Th><Th>Épreuve, cours</Th><Th>Nature</Th><Th align="droite">Étudiants</Th><Th>Locaux proposés</Th>{peutRetoucher ? <Th /> : null}</TableauEntete>
+          <tbody>
+            {duJour.map(l => { const r = P.parLigne.get(l.ri); return (
+              <Tr key={l.ri}>
+                <Td className="whitespace-nowrap tabular-nums">{heure(l.h1)}–{heure(l.h2)}</Td>
+                <Td className="whitespace-nowrap">{l.section} {l.annee}{l.gr && !/^tous$/i.test(l.gr) ? <span className="text-slate-500"> · gr. {l.gr}</span> : null}</Td>
+                <Td>{l.intitule}</Td>
+                <Td className="whitespace-nowrap"><span className="inline-flex items-center gap-1.5"><i className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: TEINTE[l.nature] || '#94A3B8' }} />{NATURE[l.nature]}</span></Td>
+                <Td align="droite" className="whitespace-nowrap tabular-nums">{l.eff != null ? fmt(l.eff) : <span className="text-slate-500">inconnu</span>}{l.eff != null && l.source ? <span className="text-mention text-slate-500"> {l.source === 'iip' ? 'IIP' : 'HELB'}</span> : null}</Td>
+                <Td>{!r ? <span className="text-slate-500">—</span> : <>
+                  {r.locaux.map(([nom, n]) => `${nom}${n != null && r.locaux.length > 1 ? ` (${n})` : ''}`).join(', ') || (r.hors ? <span className="text-slate-500">à loger hors de la liste</span> : <b style={{ color: 'var(--c-refuse)' }}>aucun local libre</b>)}
+                  {r.deux ? <span className="text-slate-500"> · à deux classes</span> : null}
+                  {r.manque > 0 && r.locaux.length ? <b style={{ color: 'var(--c-refuse)' }}> · {r.manque} sans place</b> : null}
+                  {r.retouche ? <span className="text-mention font-semibold"> · fixé par {r.retouche.par}</span> : null}
+                  {ouverte === l.ri && <Retouche l={l} r={r} P={P} L={L} onFixer={loc => fixer(l, loc)} onRendre={() => fixer(l, [])} onFermer={() => setOuverte(null)} />}
+                </>}</Td>
+                {peutRetoucher ? <Td>{r && ouverte !== l.ri ? <button type="button" onClick={() => setOuverte(l.ri)} className="bouton controle">Changer</button> : null}</Td> : null}
+              </Tr>); })}
+          </tbody>
+        </Tableau>
+      </div>
     </div>);
 }
