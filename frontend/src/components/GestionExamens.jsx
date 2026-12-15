@@ -10,7 +10,7 @@
 import { useMemo, useState } from 'react';
 import { proposerSessionJanvier, surveillanceSession, planDesBancs, placerDansLesBancs, locauxExamen, cleActivite, surveillantsNecessaires } from '../lib/sessionJanvier.js';
 import { couleurCursus } from '../lib/teinteCours.js';
-import { documentSurveillance } from '../lib/sessionJanvierPdf.js';
+import { documentSurveillance, documentExamensCursus, documentExamensLocaux, documentExamensPersonnes, documentConvocations } from '../lib/sessionJanvierPdf.js';
 import { authHeaders } from '../lib/api.js';
 import { TuileEtat, EnteteCarte, Encadre, Tableau, TableauEntete, Th, Td, Tr } from './ui.jsx';
 
@@ -31,6 +31,7 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
   const [localVu, setLocalVu] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [impression, setImpression] = useState(false);
+  const [menuImpr, setMenuImpr] = useState(false);
   const D = useMemo(() => (!D0?.examens ? D0 : { ...D0, examens: { ...D0.examens, ...etat } }), [D0, etat]);
   const P = useMemo(() => (D?.examens ? proposerSessionJanvier(D) : null), [D]);
   const S = useMemo(() => (P ? surveillanceSession(D, P) : []), [D, P]);
@@ -53,16 +54,28 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
   const retoucher = essayer(async (l, locaux) => { const r = await api(`${simulationId}/examens/retouche`, 'PUT', { cle: cleActivite(l), locaux }); setEtat(e => ({ ...e, retouches: r.retouches })); });
 
   const j = jour && P.jours.includes(jour) ? jour : P.jours[0];
-  /* IMPRIMER : la liste des examens et de leurs surveillants, un jour par page (le jour choisi, ou toute la session). */
-  const imprimer = async tous => {
-    setErreur(null); setImpression(true);
+  /* IMPRIMER : chaque lecture a sa pièce — par jour (le jour ou la session), par cursus, par local (avec le plan des bancs),
+   * par personne (la liste, ou une convocation par surveillant). */
+  const imprimer = async quoi => {
+    setErreur(null); setImpression(true); setMenuImpr(false);
+    const locs = [...new Set(S.map(x => x.local))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
+    const localCourant = localVu && locs.includes(localVu) ? localVu : locs[0];
+    const PIECES = {
+      jour: () => [documentSurveillance(D, P, S, places, { jours: [j] }), `Examens_et_surveillances_${j}`, 'paysage'],
+      session: () => [documentSurveillance(D, P, S, places, {}), 'Examens_et_surveillances', 'paysage'],
+      cursus: () => [documentExamensCursus(D, P, S, places), 'Examens_par_cursus', 'paysage'],
+      local: () => [documentExamensLocaux(D, P, S, places, { locaux: [localCourant] }), `Examens_local_${localCourant}`, 'paysage'],
+      locaux: () => [documentExamensLocaux(D, P, S, places), 'Examens_par_local', 'paysage'],
+      personnes: () => [documentExamensPersonnes(D, P, S), 'Surveillances_par_personne', 'portrait'],
+      convocations: () => [documentConvocations(D, P, S), 'Convocations_surveillance', 'portrait'],
+    };
     try {
-      const html = documentSurveillance(D, P, S, places, { jours: tous ? null : [j] });
+      const [html, nom, orientation] = PIECES[quoi]();
       const r = await fetch('/api/impression/pdf', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ html, nom: 'Examens_et_surveillances', pied: false, page_css: true, orientation: 'paysage' }) });
+        body: JSON.stringify({ html, nom, pied: false, page_css: true, orientation }) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
       const url = URL.createObjectURL(await r.blob());
-      const a = document.createElement('a'); a.href = url; a.download = `Examens_et_surveillances${tous ? '' : `_${j}`}.pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      const a = document.createElement('a'); a.href = url; a.download = `${nom.replace(/[^\w.-]+/g, '_')}.pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch (x) { setErreur(x.message); } finally { setImpression(false); }
   };
   const portee = vue === 'jour' ? S.filter(x => x.date === j) : S;
@@ -99,8 +112,20 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
           {P.jours.map(d => { const c = chiffres(S.filter(x => x.date === d)); return <option key={d} value={d}>{dateC(d)}{c.manque ? ` — ${c.manque} surveillant${c.manque > 1 ? 's' : ''} à trouver` : ''}</option>; })}
         </select>}
         <span className="ml-auto flex gap-2 shrink-0">
-          {vue === 'jour' && <button type="button" className="bouton controle" disabled={impression} onClick={() => imprimer(false)}>Imprimer le jour</button>}
-          <button type="button" className="bouton controle" disabled={impression} onClick={() => imprimer(true)}>{impression ? 'Composition…' : 'Imprimer la session'}</button>
+          <span className="relative">
+            <button type="button" className="bouton controle" data-menu-bouton disabled={impression} aria-expanded={menuImpr} onClick={() => setMenuImpr(m => !m)}>{impression ? 'Composition…' : 'Imprimer ▾'}</button>
+            {menuImpr && <div data-menu className="absolute right-0 top-full mt-1 z-30 bg-white border rounded-champ shadow-flottant py-1 w-80" style={{ borderColor: 'var(--cp-filet)' }}>
+              {[['jour', `Le jour — ${dateC(j)}`, 'les locaux, les épreuves et les surveillants'], ['session', 'Toute la session, jour par jour', 'une page par jour'],
+                ['cursus', 'Par cursus', 'une page par cursus : ses écrits et leurs locaux'],
+                ['local', `Ce local — ${localVu || [...new Set(S.map(x => x.local))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }))[0] || ''}`, 'ses créneaux et le plan des bancs'],
+                ['locaux', 'Tous les locaux', 'une page par local, avec le plan des bancs'],
+                ['personnes', 'Par personne : la liste', 'toutes les surveillances, personne par personne'],
+                ['convocations', 'Par personne : les convocations', 'une convocation par surveillant']].map(([v, t, sous]) =>
+                <button key={v} type="button" onClick={() => imprimer(v)} className="block w-full text-left px-3 py-1.5 hover:bg-slate-50">
+                  <span className="block font-semibold">{t}</span><span className="block text-mention" style={{ color: 'var(--cp-gris)' }}>{sous}</span>
+                </button>)}
+            </div>}
+          </span>
         </span>
         {valide && <span className="text-second shrink-0" style={{ color: 'var(--cp-gris)' }}>Session validée : lecture seule.</span>}
       </div>

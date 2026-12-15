@@ -5,7 +5,8 @@
  * la session, profil jour par jour), puis un jour par page — la journée des locaux heure par heure, puis les activités et leurs locaux.
  * Composé ici, rendu par `POST /api/impression/pdf` (page_css, couverture_html).
  */
-import { chiffresSession } from './sessionJanvier.js';
+import { chiffresSession, planDesBancs, placerDansLesBancs } from './sessionJanvier.js';
+import { couleurCursus } from './teinteCours.js';
 import { statsSalles, PERIODES, ETABLISSEMENTS, PLAGES, niveauOccupation } from './statsSalles.js';
 
 const C = { marine: '#23406B', orange: '#EEA83B', ciel: '#4AA8DE', vert: '#6AA843', bleu: '#3C93CE', rouge: '#D2334A', violet: '#8E3A8F', encre: '#1E2A3B', gris: '#667385', filet: '#DDE3EC', pale: '#F2F5F9' };
@@ -257,4 +258,105 @@ export function documentSurveillance(D, P, S, places, { jours: choix = null } = 
       <div class="legende">Places : la grille des places en examen — une épreuve seule, une place entre ; à deux épreuves ou plus, A/B. Surveillants nécessaires : 2 par local, un de plus par tranche de 40 étudiants ; le titulaire compte.</div>${tAutres}</section>`;
   });
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:11mm 12mm 13mm}${STYLE}</style></head><body>${pages.join('') || '<p>Rien à imprimer.</p>'}</body></html>`;
+}
+
+/* LES IMPRESSIONS DU GESTIONNAIRE DES EXAMENS : par cursus, par local (avec le plan des bancs), par personne (la liste, puis une
+ * convocation par surveillant). Mêmes données que l'écran : `surveillanceSession`. */
+const capDe = (x, places) => { const p = places.get(x.local); if (!p) return null; return x.epreuves.length > 1 ? (p.p2 || p.p1) * x.epreuves.length : p.p1; };
+const triS = (a, b) => a.date.localeCompare(b.date) || a.h1 - b.h1 || a.local.localeCompare(b.local, 'fr', { numeric: true });
+const cursusE = e => `${e.l.section || ''}${e.l.annee ? ` ${e.l.annee}` : ''}`.trim() || '—';
+const qui = x => x.personnes.map(p => `${esc(p.nom)}${p.titulaire ? ' <span class="gris">(tit.)</span>' : ''}`).join(', ') || '<span class="gris">—</span>';
+const surv = x => `${Math.min(x.personnes.length, x.faut)} / ${x.faut}${x.manque ? ` <span class="rouge">−${x.manque}</span>` : ''}`;
+const enveloppe = (pages, orient = 'landscape') => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>@page{size:A4 ${orient};margin:11mm 12mm 13mm}${STYLE}
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin-top:4mm}
+  .plan{border:0.2mm solid ${C.filet};padding:2mm;page-break-inside:avoid}
+  .plan h4{margin:0 0 1mm;font-size:8pt;color:${C.marine}}
+  .conv{border:0.3mm solid ${C.filet};border-left:1.2mm solid ${C.marine};padding:4mm 5mm;margin-bottom:5mm;page-break-inside:avoid}
+  .conv h3{margin:0 0 1mm;font-size:13pt;color:${C.marine}}
+</style></head><body>${pages.join('') || '<p>Rien à imprimer.</p>'}</body></html>`;
+const tete = (sur, titre, ch) => `<div class="tete"><div><div class="surtitre">${sur}</div><h2>${titre}</h2></div>
+  <div class="chiffres">${ch.map(([f, b, s]) => `<div class="ch" style="background:${f}"><b>${b}</b><span>${s}</span></div>`).join('')}</div></div>`;
+const chiffresDe = L => { const faut = L.reduce((t, x) => t + x.faut, 0), manque = L.reduce((t, x) => t + x.manque, 0);
+  return [[C.marine, fmt(L.length), 'locaux-créneaux'], [C.bleu, fmt(L.reduce((t, x) => t + x.etudiants, 0)), 'étudiants assis'], [C.violet, fmt(faut), 'surveillants nécessaires'], [manque ? C.rouge : C.vert, fmt(manque), 'à trouver']]; };
+
+/** Par cursus : une page par cursus (section et année), ses écrits jour par jour, les locaux, les étudiants et les surveillants. */
+export function documentExamensCursus(D, P, S, places, { cursus: choix = null } = {}) {
+  const tous = [...new Set(S.flatMap(x => x.epreuves.map(cursusE)))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
+  const pages = tous.filter(c => !choix || choix.includes(c)).map(c => {
+    const L = S.filter(x => x.epreuves.some(e => cursusE(e) === c)).sort(triS);
+    let jour = null; const rows = [];
+    for (const x of L) {
+      if (x.date !== jour) { jour = x.date; rows.push(`<tr><td colspan="6" style="background:${C.pale};font-weight:800;color:${C.marine}">${majuscule(dateLongue(x.date))}</td></tr>`); }
+      const ep = x.epreuves.filter(e => cursusE(e) === c).map(e => `<div>${esc(e.l.intitule)}${e.l.gr && !/^tous$/i.test(e.l.gr) ? ` <span class="gris">gr. ${esc(e.l.gr)}</span>` : ''}${e.n ? ` <span class="gris">(${e.n})</span>` : ''}</div>`).join('');
+      const avec = x.epreuves.filter(e => cursusE(e) !== c).map(cursusE);
+      rows.push(`<tr><td style="white-space:nowrap">${heure(x.h1)}–${heure(x.h2)}</td><td style="white-space:nowrap;font-weight:700">${esc(x.local)}</td><td>${ep}${avec.length ? `<div class="gris">avec ${esc(avec.join(', '))} (A/B)</div>` : ''}</td>
+        <td class="num">${fmt(x.etudiants)}</td><td class="num">${surv(x)}</td><td>${qui(x)}</td></tr>`);
+    }
+    return `<section class="page">${tete('Campus Erasme · session de janvier · par cursus', `<span class="pastille" style="background:${couleurCursus(c)};width:4mm;height:4mm"></span>${esc(c)}`, chiffresDe(L))}
+      <table><thead><tr><th>Heure</th><th>Local</th><th>Épreuve(s)</th><th style="text-align:right">Étudiants</th><th style="text-align:right">Surveillants</th><th>Qui</th></tr></thead><tbody>${rows.join('')}</tbody></table></section>`;
+  });
+  return enveloppe(pages);
+}
+
+function svgPlan(D, x) {
+  const pl = planDesBancs(D, x.local);
+  const { bancs, sansBanc } = placerDansLesBancs(pl, x.epreuves.map(e => e.n || 0));
+  const T = 14, G = 3, A = 8, allees = new Set(pl.allees || []);
+  const yDe = r => r * (T + G) + [...allees].filter(a => a <= r).length * A;
+  const l = pl.par_rangee * (T + G), h = yDe(pl.rangees - 1) + T;
+  const r = bancs.map(([rg, c, e, libre]) => `<rect x="${c * (T + G)}" y="${yDe(rg)}" width="${T}" height="${T}" rx="2" fill="${e == null ? (libre ? '#fff' : '#EEF1F5') : couleurCursus(x.epreuves[e].l.section)}" fill-opacity="${e == null ? 1 : (e % 2 ? 0.65 : 1)}" stroke="${libre ? '#B4BECB' : '#D5DAE1'}" stroke-width="0.5"${libre ? ' stroke-dasharray="2 1.5"' : ''}/>`).join('');
+  return `<svg viewBox="-2 -2 ${l + 4} ${h + 14}" style="width:100%;max-height:52mm">${r}<rect x="0" y="${h + 6}" width="${l - G}" height="5" rx="1" fill="#C9D0D9"/><text x="${l / 2}" y="${h + 13.5}" text-anchor="middle" fill="#64748B" font-size="4">tableau</text></svg>
+    <div class="gris" style="font-size:6.5pt">${pl.approx ? 'Plan approché depuis les places' : `${pl.rangees} rangées × ${pl.par_rangee} bancs`}${sansBanc ? ` · <span class="rouge">${sansBanc} sans banc</span>` : ''}</div>`;
+}
+
+/** Par local : une page par local, ses créneaux d'écrit, puis le plan des bancs de chaque créneau. */
+export function documentExamensLocaux(D, P, S, places, { locaux: choix = null } = {}) {
+  const locs = [...new Set(S.map(x => x.local))].filter(l => !choix || choix.includes(l)).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
+  const pages = locs.map(lc => {
+    const L = S.filter(x => x.local === lc).sort(triS), p = places.get(lc);
+    const rows = L.map(x => { const c = capDe(x, places);
+      return `<tr><td style="white-space:nowrap">${dateCourte(x.date)}</td><td style="white-space:nowrap">${heure(x.h1)}–${heure(x.h2)}</td>
+      <td>${x.epreuves.map((e, k) => `<div><span class="pastille" style="background:${couleurCursus(e.l.section)}"></span>${x.epreuves.length > 1 ? `<b>${String.fromCharCode(65 + k)}</b> · ` : ''}${esc(cursusE(e))} — ${esc(e.l.intitule)}${e.n ? ` <span class="gris">(${e.n})</span>` : ''}</div>`).join('')}</td>
+      <td class="num">${fmt(x.etudiants)} / ${c != null ? fmt(c) : '?'}</td><td class="num">${surv(x)}</td><td>${qui(x)}</td></tr>`; }).join('');
+    const plans = L.map(x => `<div class="plan"><h4>${dateCourte(x.date)} · ${heure(x.h1)}–${heure(x.h2)}</h4>
+      <div style="font-size:6.5pt;margin-bottom:1mm">${x.epreuves.map((e, k) => `<span class="pastille" style="background:${couleurCursus(e.l.section)};opacity:${k % 2 ? 0.65 : 1}"></span>${x.epreuves.length > 1 ? `${String.fromCharCode(65 + k)} · ` : ''}${esc(cursusE(e))}${e.n ? ` (${e.n})` : ''}`).join(' &nbsp; ')}</div>${svgPlan(D, x)}</div>`).join('');
+    return `<section class="page">${tete('Campus Erasme · session de janvier · par local', esc(lc), chiffresDe(L))}
+      <table><thead><tr><th>Jour</th><th>Heure</th><th>Épreuve(s)</th><th style="text-align:right">Étudiants / places</th><th style="text-align:right">Surveillants</th><th>Qui</th></tr></thead><tbody>${rows}</tbody></table>
+      ${p ? `<div class="legende">Grille des places : ${p.p1} seul (une place entre)${p.p2 ? `, ${p.p2} par épreuve à deux (A/B)` : ''}. Un rang libre tous les deux rangs (pointillé).</div>` : ''}
+      <div class="surtitre" style="margin-top:5mm">Le plan des bancs, créneau par créneau</div><div class="plans">${plans}</div></section>`;
+  });
+  return enveloppe(pages);
+}
+
+const parPersonne = S => {
+  const par = new Map();
+  for (const x of S) for (const p of x.personnes) (par.get(p.nom) || par.set(p.nom, []).get(p.nom)).push({ x, p });
+  return [...par.entries()].map(([nom, L]) => {
+    L.sort((a, b) => triS(a.x, b.x));
+    const conflits = L.filter((a, i) => L.some((b, k) => k !== i && b.x.date === a.x.date && b.x.local !== a.x.local && a.x.h1 < b.x.h2 && b.x.h1 < a.x.h2));
+    return { nom, L, conflits };
+  }).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+};
+
+/** Par personne : la liste de toutes les surveillances (une ligne par créneau, regroupées par personne). */
+export function documentExamensPersonnes(D, P, S) {
+  const liste = parPersonne(S);
+  const rows = liste.map(({ nom, L, conflits }) => `<tr><td colspan="5" style="background:${C.pale};font-weight:800;color:${C.marine}">${esc(nom)} <span class="gris" style="font-weight:400">· ${L.length} créneau${L.length > 1 ? 'x' : ''}</span>${conflits.length ? ' <span class="rouge">· deux locaux à la même heure</span>' : ''}</td></tr>`
+    + L.map(({ x, p }) => `<tr><td style="white-space:nowrap">${dateCourte(x.date)}</td><td style="white-space:nowrap">${heure(x.h1)}–${heure(x.h2)}</td><td style="white-space:nowrap;font-weight:700">${esc(x.local)}${conflits.some(c => c.x === x) ? ' <span class="rouge">!</span>' : ''}</td>
+      <td>${x.epreuves.map(e => `${esc(cursusE(e))} — ${esc(e.l.intitule)}`).join('<br>')}</td><td>${p.titulaire ? 'titulaire' : 'surveillant'}</td></tr>`).join('')).join('');
+  const page = `<section class="page">${tete('Campus Erasme · session de janvier · par personne', 'Les surveillances, personne par personne',
+    [[C.marine, fmt(liste.length), 'personnes'], [C.bleu, fmt(liste.reduce((t, x) => t + x.L.length, 0)), 'surveillances'], [liste.some(x => x.conflits.length) ? C.rouge : C.vert, fmt(liste.filter(x => x.conflits.length).length), 'dans deux locaux à la fois']])}
+    <table><thead><tr><th>Jour</th><th>Heure</th><th>Local</th><th>Épreuve(s)</th><th>Rôle</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+  return enveloppe([page], 'portrait');
+}
+
+/** Une convocation par personne : ses surveillances, à remettre ou à envoyer. */
+export function documentConvocations(D, P, S) {
+  const blocs = parPersonne(S).map(({ nom, L, conflits }) => `<div class="conv"><div class="surtitre">Campus Erasme · session de janvier · surveillance des examens</div><h3>${esc(nom)}</h3>
+    <p style="margin:0 0 2mm">Vous êtes attendu·e aux examens suivants, un quart d'heure avant le début.${conflits.length ? ' <span class="rouge">Deux locaux à la même heure : à régler avec le secrétariat.</span>' : ''}</p>
+    <table><thead><tr><th>Jour</th><th>Heure</th><th>Local</th><th>Épreuve(s)</th><th style="text-align:right">Étudiants</th><th>Avec</th></tr></thead><tbody>${L.map(({ x, p }) =>
+      `<tr><td style="white-space:nowrap">${majuscule(dateLongue(x.date))}</td><td style="white-space:nowrap">${heure(x.h1)}–${heure(x.h2)}</td><td style="white-space:nowrap;font-weight:700">${esc(x.local)}</td>
+      <td>${x.epreuves.map(e => `${esc(cursusE(e))} — ${esc(e.l.intitule)}`).join('<br>')}${p.titulaire ? ' <span class="gris">(titulaire)</span>' : ''}</td><td class="num">${fmt(x.etudiants)}</td>
+      <td>${x.personnes.filter(q => q.nom !== nom).map(q => esc(q.nom)).join(', ') || '<span class="gris">—</span>'}</td></tr>`).join('')}</tbody></table></div>`);
+  return enveloppe([`<section class="page">${blocs.join('')}</section>`], 'portrait');
 }
