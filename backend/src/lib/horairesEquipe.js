@@ -6,7 +6,7 @@
  *      demi-heure en demi-heure, 1 vert « volontiers », 2 orange « si nécessaire », 0 rouge « impossible »), et ses charges (plages
  *      fixes, missions, congés imposés personnels). L'horaire de base, la fraction et la formule restent ceux de lib/tempsTravail.js.
  *   2. LES BESOINS : combien de personnes il faut, par demi-heure, chaque jour de l'année — des RÈGLES DE COUVERTURE réglées par la
- *      direction, appliquées à ce que Lucie sait déjà (agenda : fermetures, jours fermés, grands moments ; horaire des cours ; sessions
+ *      direction, appliquées à ce que Lucie sait déjà (agenda : fermetures, jours fermés, grands moments ; horaire des cours ; épreuves
  *      et passages ; séances de délibération). Rien n'est retapé.
  *   3. L'AJUSTEMENT : une proposition qui fait coller l'équipe aux besoins — décaler une journée (même durée), venir un jour non
  *      travaillé et récupérer la même semaine —, jamais dans le rouge, l'orange seulement s'il le faut, en tenant les plages fixes, les
@@ -20,7 +20,7 @@ import db from '../db/index.js';
 import { anneeDe, semainesDeLAnnee, plusJours, dureeJour, reglage, feriesDe } from './tempsTravail.js';
 import { fermetures, joursFermes } from './agendaEcole.js';
 import { moments } from './ligneTemps.js';
-import { joursExamen } from './besoinsEcole.js';
+import { tousLesPassages } from './passages.js';
 import { retoucherSemaine } from './monTemps.js';
 
 export const DEBUT = 7 * 60;          // 07:00
@@ -180,15 +180,17 @@ export const REGLES_DEFAUT = [
   { cle: 'samedi_cours', libelle: 'Samedi de cours', source: 'horaire des cours', quand: 'samedi avec des cours', de: '08:00', a: '13:00', n: 0 },
   { cle: 'inscriptions', libelle: 'Période d’inscriptions', source: 'agenda · grands moments', quand: 'lundi → vendredi de la période', de: '08:00', a: '19:00', n: 2, mission: 'inscriptions' },
   { cle: 'rentree', libelle: 'Rentrée', source: 'agenda · grands moments', quand: 'les jours de rentrée', de: '08:00', a: '19:00', n: 2 },
-  { cle: 'examen', libelle: 'Jour d’examen', source: 'sessions · passages', quand: 'lundi → vendredi avec une épreuve', de: '07:00', a: '21:30', n: 1, mission: 'examens' },
-  { cle: 'samedi_examen', libelle: 'Samedi d’examen', source: 'sessions · passages', quand: 'samedi ou dimanche avec une épreuve', de: '07:30', a: '13:00', n: 1, mission: 'examens' },
+  { cle: 'examen_jour', libelle: 'Examens des cours du jour', source: 'épreuves et passages', quand: 'lundi → vendredi, épreuve avant 16 h 30', de: '07:30', a: '17:30', n: 1, mission: 'examens' },
+  { cle: 'examen_soir', libelle: 'Examens des cours du soir', source: 'épreuves et passages', quand: 'lundi → vendredi, épreuve dès 16 h 30', de: '16:30', a: '21:30', n: 1, mission: 'examens' },
+  { cle: 'samedi_examen', libelle: 'Samedi d’examen', source: 'épreuves et passages', quand: 'samedi ou dimanche avec une épreuve', de: '07:30', a: '13:00', n: 1, mission: 'examens' },
   { cle: 'deliberation', libelle: 'Délibération du soir', source: 'séances de délibération', quand: 'séance à 16 h ou plus tard', de: '16:30', a: '21:30', n: 1, mission: 'deliberations' },
 ];
 export function reglesCouverture() {
   let r = {};
   try { r = JSON.parse(db.prepare("SELECT valeur FROM lucie_config WHERE cle = 'couverture_regles'").get()?.valeur || '{}'); } catch { /* vide */ }
   return REGLES_DEFAUT.map(x => {
-    const v = r[x.cle] || {};
+    // L'ancienne règle unique « Jour d'examen » garde son nombre de personnes pour les deux nouvelles.
+    const v = r[x.cle] || (x.cle.startsWith('examen_') && r.examen ? { n: r.examen.n, actif: r.examen.actif } : {});
     return { ...x, de: v.de || x.de, a: v.a || x.a, n: v.n != null ? Number(v.n) : x.n, actif: v.actif !== false, regle: !!r[x.cle] };
   });
 }
@@ -214,13 +216,29 @@ function faitsAnnee(annee) {
   const fermesJour = new Set(essai(() => joursFermes(annee).map(x => x.date || x.jour || x), []));
   const feries = essai(() => feriesDe(annee), new Map());
   const ferme = date => fermeesTot.has(lundiDe(date)) || fermesJour.has(date) || (feries.has ? feries.has(date) : false);
-  // Les examens, avec les heures que l'épreuve porte (début ; une épreuve dure 3 h à défaut).
+  /* LES EXAMENS, RANGÉS EN COURS DU JOUR OU COURS DU SOIR selon l'heure où l'épreuve commence (avant 16 h 30 : du jour) ; une épreuve
+     sans heure prend l'heure habituelle de son cours dans l'horaire, et à défaut compte comme du jour. Une épreuve dure 3 h à défaut. */
+  const SOIR = 16 * 60 + 30;
+  const existe = new Set(essai(() => db.prepare('SELECT DISTINCT ue_num FROM ue WHERE annee_scolaire = ?').all(annee).map(x => x.ue_num), []));
+  const heureCours = new Map(essai(() => db.prepare(`SELECT cours_code c, heure_debut h, COUNT(*) n FROM horaire_seance WHERE annee_scolaire = ? AND cours_code IS NOT NULL
+    AND heure_debut IS NOT NULL GROUP BY cours_code, heure_debut ORDER BY n`).all(annee), []).map(x => [x.c, min(x.h)]));   // la plus fréquente l'emporte (dernière écrite)
   const examens = new Map();
-  for (const [d, libs] of essai(() => joursExamen(annee), new Map())) examens.set(d, { libelles: [...libs], debut: null, fin: null });
-  const heures = (d, h) => { const e = examens.get(d); const m = min(h); if (!e || m == null) return; e.debut = e.debut == null ? m : Math.min(e.debut, m); e.fin = Math.max(e.fin || 0, m + 180); };
+  const ajouter = (d, ue, cours, h, s2) => {
+    if (!d) return;
+    if (existe.size && ue != null && !existe.has(ue)) return;
+    d = String(d).slice(0, 10);
+    const m = min(h) ?? (cours ? heureCours.get(cours) : null) ?? null;
+    const type = m != null && m >= SOIR ? 'soir' : 'jour';
+    const e = examens.get(d) || { jour: null, soir: null };
+    const x = e[type] || { libelles: [], debut: null, fin: null };
+    x.libelles.push(`UE ${ue}${cours ? ` · ${cours}` : ''}${s2 ? ' (2e session)' : ''}`);
+    if (min(h) != null) { x.debut = x.debut == null ? m : Math.min(x.debut, m); x.fin = Math.max(x.fin || 0, m + 180); }
+    e[type] = x; examens.set(d, e);
+  };
   for (const [t, k] of [['epreuve_session1', 's1'], ['deliberation_session2', 's2']])
-    for (const x of essai(() => db.prepare(`SELECT ${k}_date d, ${k}_heure h FROM ${t} WHERE annee_scolaire = ? AND ${k}_date IS NOT NULL`).all(annee), [])) heures(String(x.d).slice(0, 10), x.h);
-  for (const x of essai(() => db.prepare('SELECT date d, heure h FROM epreuve_passage WHERE annee_scolaire = ? AND date IS NOT NULL').all(annee), [])) heures(String(x.d).slice(0, 10), x.h);
+    for (const x of essai(() => db.prepare(`SELECT ue_num u, COALESCE(cours_code, '') c, ${k}_date d, ${k}_heure h FROM ${t} WHERE annee_scolaire = ? AND ${k}_date IS NOT NULL AND ${k}_date <> ''`).all(annee), []))
+      ajouter(x.d, x.u, x.c, x.h, k === 's2');
+  for (const p of essai(() => tousLesPassages(annee), [])) ajouter(p.date, p.ue_num, p.cours_code, p.heure, p.session === 2 || p.session === '2');
   // Les cours : la première et la dernière heure de chaque jour (séances non annulées).
   const cours = new Map(essai(() => db.prepare(`SELECT date d, MIN(heure_debut) a, MAX(heure_fin) b FROM horaire_seance
     WHERE date BETWEEN ? AND ? AND COALESCE(annule, 0) = 0 GROUP BY date`).all(du, au), []).map(x => [x.d, { a: min(x.a), b: min(x.b) }]));
@@ -258,13 +276,16 @@ function besoinsDuJour(date, F, regles) {
     if (co && co.b > 16 * 60 + 30) poser(R.soir, min(R.soir?.de), Math.min(min(R.soir?.a), co.b + PAS));
     if (dans(F.periodes.inscriptions)) { poser(R.inscriptions, min(R.inscriptions?.de), min(R.inscriptions?.a)); evenements.push('Inscriptions'); }
     if (dans(F.periodes.rentree)) { poser(R.rentree, min(R.rentree?.de), min(R.rentree?.a)); evenements.push('Rentrée'); }
-    if (ex) { poser(R.examen, min(R.examen?.de), min(R.examen?.a)); evenements.push(`Examens : ${ex.libelles.slice(0, 4).join(', ')}${ex.libelles.length > 4 ? '…' : ''}`); }
+    const liste = x => `${x.libelles.slice(0, 4).join(', ')}${x.libelles.length > 4 ? '…' : ''}`;
+    if (ex?.jour) { poser(R.examen_jour, min(R.examen_jour?.de), min(R.examen_jour?.a)); evenements.push(`Examens des cours du jour : ${liste(ex.jour)}`); }
+    if (ex?.soir) { poser(R.examen_soir, min(R.examen_soir?.de), min(R.examen_soir?.a)); evenements.push(`Examens des cours du soir : ${liste(ex.soir)}`); }
   } else {
     if (i === 5 && co) { poser(R.samedi_cours, Math.max(min(R.samedi_cours?.de), co.a - PAS), Math.min(min(R.samedi_cours?.a), co.b + PAS)); }
     if (ex) {
-      const r = R.samedi_examen;
-      const de = ex.debut != null ? Math.max(DEBUT, ex.debut - PAS) : min(r?.de), a = ex.fin ? Math.min(FIN, ex.fin + PAS) : min(r?.a);
-      poser(r, de, a); evenements.push(`Examens : ${ex.libelles.slice(0, 4).join(', ')}`);
+      const r = R.samedi_examen, tout = [ex.jour, ex.soir].filter(Boolean);
+      const debs = tout.map(x => x.debut).filter(x => x != null), fins = tout.map(x => x.fin).filter(Boolean);
+      const de = debs.length ? Math.max(DEBUT, Math.min(...debs) - PAS) : min(r?.de), a = fins.length ? Math.min(FIN, Math.max(...fins) + PAS) : min(r?.a);
+      poser(r, de, a); evenements.push(`Examens : ${tout.flatMap(x => x.libelles).slice(0, 4).join(', ')}`);
     }
   }
   const dl = F.delib.get(date);
@@ -514,7 +535,7 @@ export function ajuster(annee, { lundis = null, ecrire = false, user = null, nom
       .get(g.id, s.lundi.slice(0, 7), plusJours(s.lundi, 6).slice(0, 7)), null);
     if (v) verrous.add(`${g.id}|${s.lundi}`);
   }
-  const examens = new Set(essai(() => joursExamen(annee), new Map()).keys());
+  const examens = new Set(essai(() => faitsAnnee(annee).examens.keys(), []));
   const semaines = [];
   const compteurs = new Map();   // uid → soirs et samedis déjà donnés dans l'année simulée
   let sortie = null;

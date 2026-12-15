@@ -27,9 +27,10 @@ sem('2026-10-19', '2026-10-30', 'Toussaint'); sem('2026-12-21', '2027-01-01', 'N
 sem('2027-02-15', '2027-02-26', 'Carnaval'); sem('2027-04-26', '2027-05-07', 'Pâques'); sem('2027-07-05', '2027-08-06', 'Vacances d’été');
 for (const [id, r] of [[1, 'secretariat'], [2, 'secretariat'], [3, 'directeur_adjoint'], [4, 'secretariat'], [5, 'secretariat']])
   db.prepare('INSERT OR IGNORE INTO utilisateur (id, email, nom_complet, role, actif) VALUES (?,?,?,?,1)').run(id, `u${id}@x.be`, `Personne ${id}`, r);
-// Le lundi 11 janvier 2027 : un examen ; le samedi 16 : un examen à 9 h ; le mercredi 13 : une délibération à 18 h ; des cours le mardi soir.
+// Le lundi 11 janvier 2027 : un examen d'un cours du jour ; le jeudi 14 : un examen d'un cours du soir ; le samedi 16 : un examen à 9 h ; le mercredi 13 : une délibération à 18 h ; des cours le mardi soir.
 db.prepare("INSERT INTO epreuve_session1 VALUES (250,'2026-2027','250.1','2027-01-11','09:00')").run();
 db.prepare("INSERT INTO epreuve_session1 VALUES (333,'2026-2027','333.1','2027-01-16','09:00')").run();
+db.prepare("INSERT INTO epreuve_session1 VALUES (251,'2026-2027','251.1','2027-01-14','18:00')").run();   // un examen d'un cours du soir
 db.prepare("INSERT INTO deliberation_seance (ue_num, annee_scolaire, date_seance, heure_seance) VALUES (250,'2026-2027','2027-01-13','18:00')").run();
 db.prepare("INSERT INTO horaire_seance (annee_scolaire, date, heure_debut, heure_fin) VALUES ('2026-2027','2027-01-12','18:00','21:00')").run();
 
@@ -68,11 +69,12 @@ console.log('\n2. Les besoins');
 let S = H.semaineCouverture(A, '2027-01-11');
 const k = h => (Number(h.slice(0, 2)) * 60 + Number(h.slice(3)) - 420) / 30;
 t('un jour ordinaire demande 2 à 10 h', S.jours[3].n[k('10:00')] === 2, S.jours[3].n);
-t('un jour d’examen demande 1 à 7 h et à 21 h', S.jours[0].n[k('07:00')] === 1 && S.jours[0].n[k('21:00')] === 1);
+t('un examen d’un cours du jour demande 1 dès 7 h 30, personne le soir', S.jours[0].n[k('07:30')] === 1 && S.jours[0].n[k('07:00')] === 0 && S.jours[0].n[k('21:00')] === 0, S.jours[0].n);
+t('un examen d’un cours du soir demande 1 jusqu’à 21 h 30', S.jours[3].n[k('21:00')] === 1 && S.jours[3].evenements.some(e => /cours du soir/.test(e)), S.jours[3].evenements);
 t('un soir de cours ordinaire ne demande personne (règle par défaut)', S.jours[1].n[k('20:00')] === 0);
 t('une délibération à 18 h demande quelqu’un jusqu’à 21 h', S.jours[2].n[k('20:30')] === 1 && S.jours[2].evenements.some(e => /Délibération/.test(e)), S.jours[2].evenements);
 t('le samedi d’examen : de 8 h 30 à 12 h 30', S.jours[5].n[k('08:30')] === 1 && S.jours[5].n[k('08:00')] === 0 && S.jours[5].n[k('12:00')] === 1 && S.jours[5].n[k('12:30')] === 0, S.jours[5].n);
-t('des trous le lundi soir et le samedi', S.jours[0].trous.length > 0 && S.jours[5].trous.length > 0, S.jours.map(j => j.trous));
+t('des trous le jeudi soir et le samedi', S.jours[3].trous.length > 0 && S.jours[5].trous.length > 0, S.jours.map(j => j.trous));
 H.ecrireReglesCouverture([{ cle: 'soir', n: 1, de: '16:30', a: '21:30' }]);
 S = H.semaineCouverture(A, '2027-01-11');
 t('la direction règle le soir : 1 personne', S.jours[1].n[k('20:00')] === 1);
@@ -89,7 +91,7 @@ const P = H.ajuster(A, { lundis: ['2027-01-11'], depuis: '2027-01-01' });
 const s11 = P.semaines.find(s => s.lundi === '2027-01-11');
 t('la simulation propose des changements', s11 && s11.changes.length > 0, P);
 t('la simulation n’écrit rien', JSON.stringify(T.anneeDe(1, A)) === avant);
-t('le lundi d’examen est couvert jusqu’à 21 h 30', !s11.trous_apres.some(x => x.date === '2027-01-11'), s11.trous_apres);
+t('le jeudi d’examen du soir est couvert jusqu’à 21 h 30', !s11.trous_apres.some(x => x.date === '2027-01-14'), s11.trous_apres);
 t('jamais le rouge : la personne 1 ne fait pas le soir du lundi', !s11.changes.some(c => c.uid === 1 && c.date === '2027-01-11' && c.apres.slice(-5) > '19:00'), s11.changes);
 t('le samedi est couvert, contre une récupération', s11.changes.some(c => c.date === '2027-01-16' && c.recupere), s11.changes);
 t('la plage fixe du mardi de la personne 2 est tenue', !s11.changes.some(c => c.uid === 2 && c.date === '2027-01-12' && (c.apres.slice(0, 5) > '09:00' || c.apres.slice(-5) < '10:00')), s11.changes);
