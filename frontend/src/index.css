@@ -2088,3 +2088,10 @@ tr.repere-employeur > td:first-child::after { content: ""; position: absolute; l
 .pied-ecran .pied-num { position: absolute; right: 0; top: 8.4mm; font-size: 6pt; color: #3F4652; }
 
 .feuille-texte .saut-auto { margin: 0; padding: 0; pointer-events: none; }
+
+/* LE TABLEAU QUADRILLÉ — pour lire les alignements d'une grille dense (présences par jour) : chaque case a son filet ;
+   `.sep` épaissit le filet de gauche d'une colonne qui ouvre un groupe (totaux, activités). Couleurs du réglage. */
+#root table.tableau-quadrille > thead > tr > th,
+#root table.tableau-quadrille > tbody > tr > td { border: 1px solid var(--c-filet, rgb(var(--gris-200))) !important; }
+#root table.tableau-quadrille > thead > tr > th.sep,
+#root table.tableau-quadrille > tbody > tr > td.sep { border-left: 2px solid rgb(var(--gris-400)) !important; }

@@ -1,14 +1,13 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES PRÉSENCES PAR UE — le module de l'administration. On choisit une UE ; ses inscrits en lignes, toutes les séances de tous
- * ses cours en colonnes ; une case se change d'un clic (P, P*, A, J + motif, —).
- * Juste après la séance du 1er dixième, puis après celle du 5e, une colonne
- * « Régularité » : R (vert) si présences + absences justifiées ≥ 60 % des heures
- * encodées jusque-là, IR sinon. C'est une indication pour la vérification : un
- * clic inverse le badge, sans motif ; Lucie garde qui et quand.
- * Serveur : `routes/presencesUE.js`, calcul `lib/regularite.js`.
+ * LES PRÉSENCES PAR UE — le module de l'administration. On choisit une UE ; ses inscrits en lignes, UNE COLONNE PAR DATE
+ * (docs/contexte/presences-ue.md) : la case dit les heures suivies sur les heures dues ce jour-là, toutes activités, son
+ * groupe seulement ; un clic ouvre le détail par activité (cours, groupe, enseignant), où l'on encode séance par séance.
+ * Deux lectures, jamais mélangées : « Présence – vérification » (les nombres) et « Présence – assiduité réelle » (en plus,
+ * une colonne par activité et l'alerte « activité en défaut »). Une SPLIT ne compte qu'une fois.
+ * Serveur : `routes/presencesUE.js`, calcul `lib/presencesParJour.js`.
  */
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { IconSearch } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { Encadre, BulleAide, MenuPoints } from './ui.jsx';
@@ -17,12 +16,23 @@ import { demander, informer, saisir } from '../lib/dialogue.jsx';
 const API = '/api/presences-ue';
 const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().slice(0, 2).join('/') : '');
 const frl = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—');
-const hm = m => { const x = Math.round(m || 0); return `${Math.floor(x / 60)}h${String(x % 60).padStart(2, '0')}`; };
 const nb = v => String(v ?? '').replace('.', ',');
 // Les codes de la circulaire 9764 : M à distance, CM certificat de l'étudiant, NC non concerné (« — » voudrait dire absent).
 const CODE = c => (!c?.statut ? '' : c.statut === 'present' ? (c.distance ? 'M' : 'P') + (c.retard ? '*' : '') : c.statut === 'justifie' ? (c.motif === 'medical' ? 'CM' : 'J')
   : { absent: 'A', non_concerne: 'NC', dispense: 'D', sortie: '', non_encode: 'NE' }[c.statut] || '');
 const TEINTE = { present: 'var(--c-reussi)', absent: 'var(--c-refuse)', justifie: 'var(--c-attente)' };
+const LIBELLE = { present: 'Présent', absent: 'Absent', justifie: 'Justifié', non_encode: 'Non encodé', dispense: 'Dispensé', non_concerne: 'Non concerné' };
+// Les heures : « 4 », « 1,5 », « 1h40 » (une période de 50 minutes ne tombe pas sur la demi-heure).
+const hh = m => { const x = Math.round(m || 0); return x % 30 === 0 ? nb(x / 60) : `${Math.floor(x / 60)}h${String(x % 60).padStart(2, '0')}`; };
+const pct = t => (t == null ? '—' : `${nb(Math.round(t * 1000) / 10)} %`);
+// La case d'un jour : « 4 » si tout est suivi, « 2/4 » sinon, « 0/4 » si absent ; vide si rien n'est encore dû.
+// LE CODE D'UN MOMENT : celui de SA séance (P, P*, M, A, J, CM, NE, D) — une SPLIT donne le code de la séance qui fait foi.
+const codeMoment = c => c.detail.map(x => {
+  if (x.statut === 'dispense') return 'D';
+  if (x.statut === 'non_encode') return 'NE';
+  const s0 = x.seances.find(y => y.case?.statut === x.statut);
+  return s0 ? CODE(s0.case) : '';
+}).filter(Boolean).join(' ');
 const CHOIX = [['present', 'P', 'Présent'], ['retard', 'P*', 'Présent, en retard'], ['distance', 'M', 'Présent, à distance'], ['absent', 'A', 'Absent'],
   ['justifie', 'J', 'Absence justifiée (CM si certificat de l’étudiant)'], ['non_concerne', 'NC', 'Non concerné'], ['', '×', 'Effacer']];
 
@@ -33,23 +43,6 @@ async function appel(chemin, options = {}) {
   return j;
 }
 
-function Badge({ r, jalon, onClick }) {
-  if (!r?.atteint) return <span className="text-slate-400" title={jalon ? `Jalon le ${frl(jalon)}` : 'Pas de séance'}>—</span>;
-  if (!r.valeur) return <span className="text-slate-400" title="Aucune séance encodée avant le jalon">?</span>;
-  const vert = r.valeur === 'R';
-  const titre = [r.taux != null ? `${nb(r.taux)} % (présences + justifiées) sur ${hm(r.du)} encodées` : 'Pas de calcul',
-    r.non_encodees ? `${r.non_encodees} séance(s) non encodée(s) avant le jalon` : null,
-    r.marque ? `Inversé à la main par ${r.marque.par || '—'} le ${frl(r.marque.le)} (calcul : ${r.calcule || '—'})` : null,
-    'Cliquer pour inverser'].filter(Boolean).join('\n');
-  return (
-    <button type="button" onClick={onClick} title={titre}
-      className="inline-flex items-center gap-0.5 px-1.5 h-6 rounded-champ text-xs font-bold text-white"
-      style={{ background: vert ? 'var(--c-reussi)' : 'var(--c-refuse)', outline: r.marque ? '2px dashed var(--c-texte)' : 'none', outlineOffset: 1 }}>
-      {r.valeur}{r.non_encodees ? '·' : ''}
-    </button>
-  );
-}
-
 export default function PresencesUE({ ueInitiale = null }) {
   const annee = getAnnee();
   const [ues, setUes] = useState(null);
@@ -57,7 +50,11 @@ export default function PresencesUE({ ueInitiale = null }) {
   const [d, setD] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [filtre, setFiltre] = useState('');
-  const [menu, setMenu] = useState(null);       // { li, si, x, y }
+  const [menu, setMenu] = useState(null);       // { etudiant, jour, x, y } : le détail d'une case
+  const [choixSeance, setChoixSeance] = useState(null);   // la séance dont on change la présence, dans le détail
+  // LES DEUX LECTURES : « vérification » (les nombres) et « interne » (assiduité réelle, par activité). Gardée sur l'appareil.
+  const [lecture, setLecture] = useState(() => { try { return localStorage.getItem('lucie.presencesLecture') || 'verification'; } catch { return 'verification'; } });
+  const choisirLecture = v => { setLecture(v); try { localStorage.setItem('lucie.presencesLecture', v); } catch { /* */ } };
   const [motif, setMotif] = useState('');
   // LA SECTION D'ABORD : la liste des unités se réduit à la section choisie.
   const [section, setSection] = useState('');
@@ -66,38 +63,40 @@ export default function PresencesUE({ ueInitiale = null }) {
   const uesVues = useMemo(() => (ues || []).filter(u => !section || sectionsDe(u).includes(section)), [ues, section]);
 
   useEffect(() => { appel(`/ues?annee=${encodeURIComponent(annee)}`).then(j => setUes(j.ues)).catch(e => setErreur(e.message)); }, [annee]);
-  /* LES JALONS SE CHOISISSENT : les dixièmes
-     cochés ont chacun leur colonne de régularité ; le choix se garde sur l'appareil. */
-  /* PLUS DE R / IR DANS LA GRILLE. Aucun jalon n'est demandé : ni colonne de régularité, ni choix des dixièmes. */
-  const [choisis, setChoisis] = useState([]);
-  const basculerJalon = n => setChoisis(c => { const x = c.includes(n) ? c.filter(y => y !== n) : [...c, n].sort((a, b) => a - b);
-    try { localStorage.setItem('lucie.jalonsRegularite', JSON.stringify(x)); } catch { /* */ } return x; });
-  const charger = (u = ue) => u && appel(`/ue/${u}?annee=${encodeURIComponent(annee)}&jalons=${(choisis.length ? choisis : [0]).join(',')}`).then(j => { setD(j); setErreur(null); }).catch(e => setErreur(e.message));
-  useEffect(() => { setD(null); charger(ue); }, [ue, choisis.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const vus = choisis.length ? (d?.choisis || []).map(String) : [];
+  // PLUS DE R / IR DANS LA GRILLE (3.5.318) : aucun jalon n'est demandé.
+  const charger = (u = ue) => u && appel(`/ue/${u}?annee=${encodeURIComponent(annee)}&jalons=0`).then(j => { setD(j); setErreur(null); }).catch(e => setErreur(e.message));
+  useEffect(() => { setD(null); setMenu(null); charger(ue); }, [ue]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const lignes = useMemo(() => (d?.lignes || []).filter(l => !filtre || `${l.etudiant.nom} ${l.etudiant.prenom} ${l.etudiant.id_ecampus || ''}`.toLowerCase().includes(filtre.toLowerCase())), [d, filtre]);
-  // L'index de la séance qui porte chaque jalon : la colonne de régularité se pose juste après.
-  const apres = useMemo(() => {
-    const m = {};
-    for (const j of vus) {
-      const date = d?.jalons?.[j]; if (!date) continue;
-      let k = -1; (d.seances || []).forEach((s, i) => { if (!s.annule && s.date === date) k = i; });
-      if (k >= 0) (m[k] ||= []).push(j);
-    }
-    return m;
-  }, [d, vus.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const pj = d?.par_jour;
+  const lignes = useMemo(() => (pj?.lignes || []).filter(l => !filtre || `${l.etudiant.nom} ${l.etudiant.prenom} ${l.etudiant.id_ecampus || ''}`.toLowerCase().includes(filtre.toLowerCase())), [pj, filtre]);
+  const enDefaut = useMemo(() => (pj?.lignes || []).filter(l => l.en_defaut.length).length, [pj]);
+  const interne = lecture === 'interne';
 
-  async function poser(li, si, choix, mot = null) {
-    const l = d.lignes.find(x => x.etudiant.id === li); const s = d.seances[si];
+  // Une seule porte d'écriture : la séance elle-même (une SPLIT s'écrit sur sa première séance).
+  async function poser(etudiantId, seanceId, choix, mot = null) {
     const statut = (choix === 'retard' || choix === 'distance') ? 'present' : choix || null;
     if (statut === 'justifie' && !mot) return;
-    setMenu(null);
     try {
       await appel(`/ue/${ue}/presences`, { method: 'PUT', body: JSON.stringify({ annee,
-        lignes: [{ seance_id: s.id, etudiant_id: l.etudiant.id, statut, motif: mot, retard: choix === 'retard', distance: choix === 'distance' }] }) });
+        lignes: [{ seance_id: seanceId, etudiant_id: etudiantId, statut, motif: mot, retard: choix === 'retard', distance: choix === 'distance' }] }) });
+      setChoixSeance(null);
       await charger();
     } catch (e) { setErreur(e.message); }
+  }
+
+  // L'EXPORT suit la lecture choisie : les nombres, ou en plus le compte par activité.
+  async function exporter() {
+    const XLSX = await import('xlsx');
+    const tete = ['Étudiant', 'Matricule', ...pj.jours.map(j => `${fr(j.date)} ${j.heure_debut} · ${j.combinaison}`), 'Total UE (suivies/dues)', 'Total UE %', 'Justifiées (h)',
+      ...(interne ? [...pj.activites.map(a => `${a.code} (suivies/dues)`), 'Activité en défaut'] : [])];
+    const rangs = (pj.lignes || []).map(l => [`${String(l.etudiant.nom || '').toUpperCase()} ${l.etudiant.prenom || ''}`, l.etudiant.id_ecampus || '',
+      ...l.cases.map(c => (!c.concerne && !c.detail.length ? '—' : codeMoment(c))),
+      l.total.du ? `${hh(l.total.present)}/${hh(l.total.du)}` : '—', l.total.du ? Math.round((l.total.taux || 0) * 1000) / 10 : '', l.total.justifie ? hh(l.total.justifie) : '',
+      ...(interne ? [...pj.activites.map(a => { const x = l.activites[a.code]; return x?.du ? `${hh(x.present)}/${hh(x.du)}` : '—'; }), l.en_defaut.join(', ')] : [])]);
+    const ws = XLSX.utils.aoa_to_sheet([[`UE ${d.ue_num} — ${interne ? 'Présence – assiduité réelle' : 'Présence – vérification'} — ${d.annee}`], [], tete, ...rangs]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, interne ? 'Assiduité réelle' : 'Vérification');
+    XLSX.writeFile(wb, `Presences_UE${d.ue_num}_${interne ? 'assiduite' : 'verification'}_${d.annee}.xlsx`);
   }
   // LES GESTES RAPIDES : une séance « tous présents », ou toute l'UE jusqu'à une date — les cases vides seules.
   const [jusquau, setJusquau] = useState(new Date().toISOString().slice(0, 10));
@@ -149,21 +148,6 @@ export default function PresencesUE({ ueInitiale = null }) {
       if (ue) await charger();
     } catch (e) { setErreur(e.message || 'Le serveur n’a pas répondu.'); } finally { setOccupe(null); }
   }
-  async function inverser(l, j) {
-    const r = l.regularite[j];
-    try {
-      await appel(`/ue/${ue}/regularite`, { method: 'PUT', body: JSON.stringify({ annee, etudiant_id: l.etudiant.id, jalon: Number(j), valeur: r.valeur === 'R' ? 'IR' : 'R' }) });
-      await charger();
-    } catch (e) { setErreur(e.message); }
-  }
-
-  const colReg = j => (
-    <th key={`r${j}`} className="px-1.5 py-1 text-center" style={{ borderLeft: '2px solid #C9A227', borderRight: '2px solid #C9A227' }}
-      title={`Régularité au ${d.libelles_jalons[j]} (${frl(d.jalons[j])}) : présences + justifiées ≥ ${Math.round(d.seuil * 100)} %`}>
-      <div className="font-semibold normal-case tracking-normal text-slate-800">Rég.</div>
-      <div className="font-normal normal-case tracking-normal">{Number(j) / 10}/10</div>
-    </th>);
-
   return (
     <div className="space-y-2">
       {/* UNE BARRE, UNE LIGNE : « toutes les UE » passe dans « Plus », la légende dans « ? ». */}
@@ -231,28 +215,46 @@ export default function PresencesUE({ ueInitiale = null }) {
               }}>Aligner sur l’horaire</button>)}
           </div>
         </Encadre>))}
-      {d && d.seances.length > 0 && (
+      {pj && pj.jours.length > 0 && (
+        <div className="flex flex-nowrap items-center gap-3">
+          <div className="segments" role="group" aria-label="Lecture des présences">
+            {[['verification', 'Présence – vérification'], ['interne', 'Présence – assiduité réelle']].map(([k, t]) => (
+              <button key={k} type="button" onClick={() => choisirLecture(k)}
+                className={lecture === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{t}</button>))}
+          </div>
+          <span className="text-second text-slate-500 min-w-0 truncate">
+            {interne
+              ? `Par activité : une activité est « en défaut » au-delà de ${Math.round(pj.seuil * 100)} % d’absences injustifiées.`
+              : 'Heures suivies (présences) sur les heures dues de l’UE, toutes activités ; les absences justifiées à part.'}
+          </span>
+          <button type="button" className="bouton ml-auto" onClick={() => exporter()}>Excel</button>
+        </div>)}
+      {pj && interne && enDefaut > 0 && (
+        <Encadre etat="corriger" titre={`${enDefaut} étudiant(s) en défaut sur une activité`}>
+          En ordre ou non sur l’UE, ils dépassent {Math.round(pj.seuil * 100)} % d’absences injustifiées dans au moins une activité. Les décisions
+          qui les touchent (alerte, avis de délibération) s’appuient sur cette lecture.
+        </Encadre>)}
+      {pj && pj.jours.length > 0 && (
         <div className="carte overflow-auto max-h-[62vh]">
-          <table className="text-second border-collapse">
+          <table className="tableau-quadrille text-second border-collapse" data-numeros="non">
             <thead className="sticky top-0 z-20">
               <tr className="tab-entete">
                 <th className="px-2 py-1.5 text-left sticky left-0 z-30 bg-inherit min-w-[190px]">Étudiant</th>
-                {d.seances.map((s, i) => (
-                  <Fragment key={s.id}>
-                    <th className={`px-1 py-1 text-center font-normal normal-case tracking-normal ${s.annule ? 'opacity-40' : ''}`}
-                      title={`${frl(s.date)} ${String(s.heure_debut || '').slice(0, 5)}–${String(s.heure_fin || '').slice(0, 5)} · ${s.cours_code}${s.sous_groupe ? ` · gr. ${s.sous_groupe}` : ''}${s.annule ? ' · annulée' : ''}`}
-                      style={Object.values(d.jalons).includes(s.date) && !s.annule ? { background: 'color-mix(in srgb, #C9A227 18%, transparent)' } : undefined}>
-                      <div className="font-semibold text-slate-800">{fr(s.date)}</div>
-                      <div>{s.cours_code}</div>
-                      {!s.annule && s.date <= d.aujourdhui && (
-                        <button type="button" className="mt-0.5 text-[10px] font-semibold underline text-iip-blue"
-                          title={s.sous_groupe ? `Les étudiants du groupe ${s.sous_groupe} (répartition des groupes) en « présent », cases vides seulement` : 'Toutes les cases vides de cette séance en « présent »'} disabled={!!occupe} onClick={() => remplir({ seance_id: s.id }, `le ${frl(s.date)}`)}>tous P</button>)}
-                    </th>
-                    {(apres[i] || []).map(colReg)}
-                  </Fragment>
-                ))}
-                <th className="px-2 py-1.5 text-right">Présent / dû</th>
-                <th className="px-2 py-1.5 text-right" title="Absences sans justificatif, sur les heures dues">Injust.</th>
+                {pj.jours.map(j => (
+                  <th key={j.cle} className={`px-1.5 py-1 text-center font-normal normal-case tracking-normal whitespace-nowrap ${j.annule ? 'opacity-40' : ''}`}
+                    title={j.creneaux.map(c => `${String(c.heure_debut || '').slice(0, 5)} ${c.cours_code}${c.cours ? ` ${c.cours}` : ''}${c.groupe ? ` · gr. ${c.groupe}` : ''}${c.profs.length ? ` · ${c.profs.join(', ')}` : ''}${c.double ? ' · SPLIT, comptée une fois' : ''}${c.annule ? ' · annulée' : ''}`).join('\n')}>
+                    <div className="font-semibold text-slate-800">{fr(j.date)}</div>
+                    <div>{j.heure_debut}{j.minutes && j.minutes !== 120 ? ` · ${hh(j.minutes)} h` : ''}</div>
+                    <div className="max-w-[6rem] truncate text-slate-600">{j.annule ? 'annulée' : j.combinaison}</div>
+                    {!j.annule && j.tenu && (
+                      <button type="button" className="mt-0.5 text-[10px] font-semibold underline text-iip-blue" disabled={!!occupe}
+                        title="Les cases vides de ce moment en « présent » (son groupe seulement)" onClick={() => remplir({ date: j.date, heure: j.heure_debut }, `le ${frl(j.date)} à ${j.heure_debut}`)}>tous P</button>)}
+                  </th>))}
+                <th className="sep px-2 py-1.5 text-right whitespace-nowrap" title="Heures suivies (présences) sur les heures dues de l’UE, toutes activités : le chiffre de vérification">Total UE</th>
+                <th className="px-2 py-1.5 text-right" title="Absences justifiées (heures), comptées à part">J</th>
+                {interne && pj.activites.map((a, ai) => (
+                  <th key={a.code} className={`${ai === 0 ? 'sep ' : ''}px-2 py-1.5 text-right whitespace-nowrap normal-case tracking-normal`} title={a.nom}>
+                    <div className="font-semibold text-slate-800">{a.code}</div><div className="font-normal max-w-[7rem] truncate">{a.nom}</div></th>))}
               </tr>
             </thead>
             <tbody>
@@ -261,6 +263,8 @@ export default function PresencesUE({ ueInitiale = null }) {
                   <td className="px-2 py-1 sticky left-0 bg-white z-10 whitespace-nowrap">
                     <b>{String(l.etudiant.nom || '').toUpperCase()}</b> {l.etudiant.prenom}
                     {l.ch && <b className="ml-1" title="Programme menant à une codiplômation : réputé assidu, prise de présences non obligatoire (circulaire 9764)">CH</b>}
+                    {interne && l.en_defaut.length > 0 && <span className="ml-1 px-1.5 rounded-champ text-[10px] font-bold text-white" style={{ background: 'var(--c-refuse)' }}
+                      title={`Activité en défaut : ${l.en_defaut.join(', ')}`}>en défaut</span>}
                     {l.etudiant.id_ecampus && <span className="block text-xs text-slate-400">{l.etudiant.id_ecampus}</span>}
                     {/* L'ABANDON (circulaire 9764) : sa date, au registre. */}
                     <button type="button" className="block text-xs underline text-slate-500" onClick={async () => {
@@ -270,28 +274,31 @@ export default function PresencesUE({ ueInitiale = null }) {
                       if (r.ok) charger();
                     }}>{l.sortie_le ? `abandon le ${frl(l.sortie_le)}` : 'abandon…'}</button>
                   </td>
-                  {d.seances.map((s, i) => {
-                    const c = l.cases[i]; const code = CODE(c);
-                    const futur = s.date > d.aujourdhui; const fige = s.annule || futur || c?.statut === 'dispense' || c?.statut === 'sortie';
+                  {pj.jours.map((j, ji) => {
+                    const c = l.cases[ji];
+                    const ouvrir = e => { const r = e.currentTarget.getBoundingClientRect(); setChoixSeance(null); setMotif(''); setMenu({ etudiant: l.etudiant.id, jour: ji, x: r.left, y: r.bottom }); };
+                    if (!c.concerne && !c.detail.length) return <td key={j.cle} className="text-center text-slate-300" title="Aucune séance de ce moment ne concerne son groupe : ce n’est pas une absence">—</td>;
                     return (
-                      <Fragment key={s.id}>
-                        <td className="p-0 text-center">
-                          <button type="button" disabled={fige}
-                            title={c?.motif ? `Motif : ${d.motifs[c.motif] || c.motif}` : c?.statut === 'avant_inscription' ? 'Séance d’avant l’inscription de l’étudiant : rien n’est dû (on peut encoder s’il était là)' : c?.statut === 'hors_groupe' ? 'Séance d’un autre groupe : rien n’est dû' : fige ? (s.annule ? 'Séance annulée' : futur ? 'Séance à venir' : 'Dispensé') : 'Changer'}
-                            onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMotif(c?.motif || ''); setMenu({ li: l.etudiant.id, si: i, x: r.left, y: r.bottom }); }}
-                            className="w-9 h-7 font-semibold hover:bg-slate-100 disabled:hover:bg-transparent"
-                            style={{ color: TEINTE[c?.statut] || 'rgb(var(--gris-500))', opacity: s.annule ? 0.3 : 1 }}>
-                            {code || (fige || ['avant_inscription', 'hors_groupe', 'codiplomation'].includes(c?.statut) ? '' : '·')}</button>
-                        </td>
-                        {(apres[i] || []).map(j => (
-                          <td key={`r${j}`} className="px-1 text-center" style={{ borderLeft: '2px solid #C9A227', borderRight: '2px solid #C9A227' }}>
-                            <Badge r={l.regularite[j]} jalon={d.jalons[j]} onClick={() => inverser(l, j)} />
-                          </td>))}
-                      </Fragment>
-                    );
+                      <td key={j.cle} className="p-0 text-center">
+                        <button type="button" onClick={ouvrir} className="min-w-[2.75rem] h-8 px-1 hover:bg-slate-100"
+                          title={`${c.detail.map(x => `${x.cours_code}${x.groupe ? ` gr. ${x.groupe}` : ''}${x.profs.length ? ` · ${x.profs.join(', ')}` : ''}`).join('\n')}\nCliquer pour le détail`}>
+                          <span className="font-semibold" style={{ color: TEINTE[c.detail[0]?.statut] || 'rgb(var(--gris-500))' }}>{codeMoment(c)}</span>
+                        </button>
+                      </td>);
                   })}
-                  <td className="px-2 text-right tabular-nums whitespace-nowrap">{hm(l.present)} / {hm(l.du)}</td>
-                  <td className="px-2 text-right tabular-nums" style={{ color: l.taux_injustifie > 0.1 ? 'var(--c-refuse)' : undefined }}>{nb(Math.round(l.taux_injustifie * 1000) / 10)} %</td>
+                  <td className="sep px-2 text-right tabular-nums whitespace-nowrap" title={l.total.du ? `${nb(Math.round((l.total.taux || 0) * 1000) / 10)} % de présence sur l’UE` : ''}>
+                    {l.total.du ? <>{hh(l.total.present)}/{hh(l.total.du)} <span className="text-slate-500">· {pct(l.total.taux)}</span></> : '—'}
+                  </td>
+                  <td className="px-2 text-right tabular-nums text-slate-500">{l.total.justifie ? hh(l.total.justifie) : ''}</td>
+                  {interne && pj.activites.map((a, ai) => {
+                    const x = l.activites[a.code];
+                    return (
+                      <td key={a.code} className={`${ai === 0 ? 'sep ' : ''}px-2 text-right tabular-nums whitespace-nowrap`}
+                        style={x?.en_defaut ? { color: 'var(--c-refuse)', fontWeight: 600 } : undefined}
+                        title={x?.du ? `${a.code} ${a.nom} : ${hh(x.present)} h suivies sur ${hh(x.du)} h · absences injustifiées ${pct(x.taux_injustifie)}${x.en_defaut ? ' — en défaut' : ''}` : 'Rien de dû dans cette activité'}>
+                        {x?.du ? <>{hh(x.present)}/{hh(x.du)}{x.en_defaut ? ' !' : ''}</> : '—'}
+                      </td>);
+                  })}
                 </tr>
               ))}
             </tbody>
@@ -299,27 +306,46 @@ export default function PresencesUE({ ueInitiale = null }) {
         </div>
       )}
 
-
-      {menu && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
-          <div className="fixed z-50 carte bg-white shadow-flottant p-2 space-y-1.5" style={{ left: Math.min(menu.x, window.innerWidth - 300), top: Math.min(menu.y + 4, window.innerHeight - 160), width: 290 }}>
-            <div className="flex gap-1">
-              {CHOIX.map(([k, l, t]) => (
-                <button key={k || 'x'} type="button" title={t} onClick={() => (k === 'justifie' ? null : poser(menu.li, menu.si, k))}
-                  className={`h-8 flex-1 rounded-champ border text-second font-semibold ${k === 'justifie' ? 'cursor-default' : ''}`}
-                  style={{ borderColor: 'rgb(var(--gris-300))', color: TEINTE[(k === 'retard' || k === 'distance') ? 'present' : k] || 'var(--c-texte)' }}>{l}</button>))}
+      {menu && (() => {
+        const l = pj.lignes.find(x => x.etudiant.id === menu.etudiant); const j = pj.jours[menu.jour]; const c = l?.cases[menu.jour];
+        if (!l || !c) return null;
+        return (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
+            <div className="fixed z-50 carte bg-white shadow-flottant p-3 space-y-2" style={{ left: Math.min(menu.x, window.innerWidth - 400), top: Math.min(menu.y + 4, window.innerHeight - 320), width: 390 }}>
+              <div className="font-semibold">{String(l.etudiant.nom || '').toUpperCase()} {l.etudiant.prenom} · {frl(j.date)} à {j.heure_debut}</div>
+              <div className="text-second text-slate-500">{c.du ? `${hh(c.present)} h suivies sur ${hh(c.du)} h dues ce moment.` : c.prevu ? `${hh(c.prevu)} h prévues.` : 'Rien de dû à ce moment.'}</div>
+              {c.detail.map(x => (
+                <div key={x.seance_id} className="border-t border-slate-100 pt-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="flex-1 min-w-0">
+                      <b>{x.cours_code}</b>{x.cours ? ` ${x.cours}` : ''}{x.groupe ? ` · gr. ${x.groupe}` : ''}
+                      <span className="block text-xs text-slate-500">{String(x.heure_debut || '').slice(0, 5)} · {hh(x.minutes)} h{x.profs.length ? ` · ${x.profs.join(', ')}` : ''}{x.seances.length > 1 ? ` · SPLIT (${x.seances.length} séances), comptée une fois` : ''}</span>
+                    </span>
+                    <span className="font-semibold" style={{ color: TEINTE[x.statut] || 'rgb(var(--gris-500))' }}>{LIBELLE[x.statut] || (x.tenu ? '' : 'à venir')}</span>
+                    {x.tenu && x.statut !== 'dispense' && <button type="button" className="bouton h-7 px-2" onClick={() => { setMotif(''); setChoixSeance(choixSeance === x.seance_id ? null : x.seance_id); }}>Changer</button>}
+                  </div>
+                  {x.seances.length > 1 && <div className="text-xs text-slate-500">{x.seances.map(s0 => CODE(s0.case) || '·').join(' / ')} (une séance par enseignant)</div>}
+                  {choixSeance === x.seance_id && (
+                    <div className="mt-1.5 space-y-1.5">
+                      <div className="flex gap-1">
+                        {CHOIX.filter(([k]) => k !== 'justifie').map(([k, t0, t]) => (
+                          <button key={k || 'x'} type="button" title={t} onClick={() => poser(l.etudiant.id, x.seance_id, k)}
+                            className="h-8 flex-1 rounded-champ border text-second font-semibold"
+                            style={{ borderColor: 'rgb(var(--gris-300))', color: TEINTE[(k === 'retard' || k === 'distance') ? 'present' : k] || 'var(--c-texte)' }}>{t0}</button>))}
+                      </div>
+                      <div className="flex gap-1 items-center">
+                        <select className="controle h-8 flex-1 min-w-0 border border-slate-300 rounded-champ text-second" value={motif} onChange={e => setMotif(e.target.value)}>
+                          <option value="">J — motif de la justification…</option>
+                          {Object.entries(d.motifs || {}).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+                        </select>
+                        <button type="button" className="bouton h-8" disabled={!motif} onClick={() => poser(l.etudiant.id, x.seance_id, 'justifie', motif)}>J</button>
+                      </div>
+                    </div>)}
+                </div>))}
             </div>
-            <div className="flex gap-1 items-center">
-              <select className="controle h-8 flex-1 min-w-0 border border-slate-300 rounded-champ text-second" value={motif} onChange={e => setMotif(e.target.value)}>
-                <option value="">J — motif de la justification…</option>
-                {Object.entries(d.motifs || {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-              </select>
-              <button type="button" className="bouton h-8" disabled={!motif} onClick={() => poser(menu.li, menu.si, 'justifie', motif)}>J</button>
-            </div>
-          </div>
-        </>
-      )}
+          </>);
+      })()}
     </div>
   );
 }
