@@ -12,6 +12,7 @@ import { authRequired, roleRequired } from '../middleware/auth.js';
 import { migrerAttributionSalles, attributionDe, enregistrerProposition, decider, valider, rouvrir, repondre, pourLaHelb, commenterDepuisLeLien, lignesHyperplanning, classeurHyperplanning } from '../lib/attributionSalles.js';
 import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
+import { migrerSurveillancesJanvier, bancsExamens, poserBancs, poserSurveillant, defaireSurveillant, surveillancesPosees } from '../lib/surveillancesJanvier.js';
 import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier, viderJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
 import { migrerLocauxCampus, listeLocaux, poserLocal, poserRapprochement, poserLocalPlan, locauxDesPlansCorriges, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
@@ -20,6 +21,7 @@ import { migrerHoraireCampus, changementsActifs, appliquerChangements, horaireSe
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
 try { migrerRetouchesJanvier(); } catch (e) { console.error('[migration] session de janvier :', e.message); }
+try { migrerSurveillancesJanvier(); } catch (e) { console.error('[migration] surveillances de janvier :', e.message); }
 try { migrerAttributionSalles(); } catch (e) { console.error('[migration] attribution des salles :', e.message); }
 try { migrerHoraireCampus(); } catch (e) { console.error('[migration] horaire du campus :', e.message); }
 try { migrerLocauxCampus(); } catch (e) { console.error('[migration] locaux du campus :', e.message); }
@@ -218,6 +220,12 @@ r.delete('/:id/examens', ...gerer, essaye((id, req) => viderJanvier(id, qui(req)
 /** Retoucher, valider, rouvrir la session de janvier. Rouvrir : la direction. */
 r.get('/:id/examens/retouches', ...gerer, essaye(id => retouchesJanvier(id)));
 r.put('/:id/examens/retouche', ...gerer, essaye((id, req) => retoucher(id, req.body || {}, qui(req))));
+/* LE GESTIONNAIRE DES EXAMENS : le plan des bancs des locaux, et les surveillants posés à la main (`lib/surveillancesJanvier.js`). */
+r.get('/campus/examens-bancs', ...gerer, repondre2(() => bancsExamens()));
+r.put('/campus/examens-bancs', ...gerer, repondre2(req => poserBancs(req.body || {}, qui(req))));
+r.get('/:id/examens/surveillants', ...gerer, essaye(id => surveillancesPosees(id)));
+r.post('/:id/examens/surveillants', ...gerer, essaye((id, req) => poserSurveillant(id, req.body || {}, qui(req))));
+r.delete('/:id/examens/surveillants/:sid', ...gerer, essaye((id, req) => defaireSurveillant(id, req.params.sid, qui(req))));
 r.post('/:id/examens/valider', ...gerer, essaye((id, req) => validerJanvier(id, qui(req))));
 r.post('/:id/examens/rouvrir', authRequired, roleRequired('admin'), essaye((id, req) => rouvrirJanvier(id, req.body?.motif, qui(req))));
 /** Le même classeur, rempli des effectifs et des locaux proposés à l'écran. */

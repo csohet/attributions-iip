@@ -1,0 +1,81 @@
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+/**
+ * LE GESTIONNAIRE DES EXAMENS (Charles, 15/12/2026 : « savoir qui a examen où, dans quel local ; le plan du local, un carré est un
+ * banc ; placer des étudiants ; en cliquant sur le local, qui y est, à quelle heure, combien de surveillants ; les manques »).
+ *
+ * Deux choses s'enregistrent ici, le reste se lit de l'horaire des examens et de ses retouches :
+ *  - LE PLAN DES BANCS d'un local d'examen (nom de la feuille des places) : rangées × bancs par rangée, et les allées (après quelles
+ *    rangées on laisse un passage). Il vaut pour toutes les sessions.
+ *  - LES SURVEILLANTS POSÉS À LA MAIN sur un local et un créneau d'une simulation : un ajout (une personne de plus) ou un retrait (une
+ *    personne que le fichier y mettait et qui n'y est pas). Lucie déduit le reste du fichier (titulaires, colonnes SURVEILLANCE).
+ * Chaque geste entre au journal de la session ; une session validée est gelée.
+ */
+import db from '../db/index.js';
+
+export function migrerSurveillancesJanvier() {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS salles_examens_banc (
+      nom TEXT PRIMARY KEY, rangees INTEGER NOT NULL, par_rangee INTEGER NOT NULL, allees TEXT, par TEXT, le TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS salles_examens_surveillant (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, simulation_id INTEGER NOT NULL, date TEXT NOT NULL, local TEXT NOT NULL,
+      h1 INTEGER NOT NULL, h2 INTEGER NOT NULL, nom TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'surveillant', sens TEXT NOT NULL DEFAULT 'ajout',
+      par TEXT, le TEXT DEFAULT (datetime('now')));
+    CREATE INDEX IF NOT EXISTS salles_examens_surveillant_sim ON salles_examens_surveillant (simulation_id, date);
+  `);
+}
+
+const erreur = (status, m) => { const e = new Error(m); e.status = status; return e; };
+const heure = m => `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+const journal = (id, qui, quoi) => db.prepare('INSERT INTO salles_examens_journal (simulation_id, qui, quoi) VALUES (?,?,?)').run(id, qui, quoi);
+const gelee = id => db.prepare('SELECT statut FROM salles_examens_etat WHERE simulation_id = ?').get(id)?.statut === 'valide';
+
+/** Les plans de bancs : { nom : { rangees, par_rangee, allees: [n] } }. */
+export function bancsExamens() {
+  const o = {};
+  for (const r of db.prepare('SELECT nom, rangees, par_rangee, allees FROM salles_examens_banc').all())
+    o[r.nom] = { rangees: r.rangees, par_rangee: r.par_rangee, allees: String(r.allees || '').split(',').map(Number).filter(n => n > 0) };
+  return o;
+}
+/** Les surveillants posés à la main sur une simulation. */
+export function surveillancesPosees(id) {
+  return db.prepare('SELECT id, date, local, h1, h2, nom, role, sens, par, le FROM salles_examens_surveillant WHERE simulation_id = ? ORDER BY date, h1, local, id').all(id);
+}
+
+/** Poser le plan des bancs d'un local ; rangées ou bancs vides = retirer le plan. */
+export function poserBancs({ nom, rangees, par_rangee, allees }, qui) {
+  nom = String(nom || '').trim(); if (!nom) throw erreur(400, 'Quel local ?');
+  const r = Math.round(Number(rangees)), b = Math.round(Number(par_rangee));
+  if (!rangees && !par_rangee) { db.prepare('DELETE FROM salles_examens_banc WHERE nom = ?').run(nom); return bancsExamens(); }
+  if (!(r >= 1 && r <= 60) || !(b >= 1 && b <= 60)) throw erreur(400, 'Entre 1 et 60 rangées, et 1 à 60 bancs par rangée.');
+  const al = [...new Set(String(Array.isArray(allees) ? allees.join(',') : allees || '').split(/[\s,;]+/).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n < r))].sort((a, c) => a - c);
+  db.prepare(`INSERT INTO salles_examens_banc (nom, rangees, par_rangee, allees, par, le) VALUES (?,?,?,?,?,datetime('now'))
+    ON CONFLICT(nom) DO UPDATE SET rangees = excluded.rangees, par_rangee = excluded.par_rangee, allees = excluded.allees, par = excluded.par, le = excluded.le`)
+    .run(nom, r, b, al.join(','), qui);
+  return bancsExamens();
+}
+
+/** Ajouter une personne à un local et un créneau, ou retirer celle que le fichier y mettait (sens « retrait »). */
+export function poserSurveillant(id, c, qui) {
+  if (gelee(id)) throw erreur(409, 'La session de janvier est validée : rouvrez-la d’abord.');
+  const date = String(c.date || ''), local = String(c.local || '').trim(), nom = String(c.nom || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const h1 = Math.round(Number(c.h1)), h2 = Math.round(Number(c.h2));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !local || !nom || !(h1 >= 0 && h2 > h1 && h2 <= 24 * 60)) throw erreur(400, 'Il faut un jour, un local, une heure et un nom.');
+  const role = c.role === 'titulaire' ? 'titulaire' : 'surveillant', sens = c.sens === 'retrait' ? 'retrait' : 'ajout';
+  if (sens === 'ajout') {
+    const deja = db.prepare(`SELECT id FROM salles_examens_surveillant WHERE simulation_id = ? AND date = ? AND upper(nom) = upper(?) AND sens = 'ajout' AND local = ? AND h1 < ? AND ? < h2`).get(id, date, nom, local, h2, h1);
+    if (deja) throw erreur(409, `${nom} est déjà dans ce local à cette heure.`);
+  }
+  db.prepare('INSERT INTO salles_examens_surveillant (simulation_id, date, local, h1, h2, nom, role, sens, par) VALUES (?,?,?,?,?,?,?,?,?)').run(id, date, local, h1, h2, nom, role, sens, qui);
+  journal(id, qui, `${date} ${heure(h1)} · ${local} : ${sens === 'ajout' ? `${nom} ajouté (${role})` : `${nom} retiré`}`);
+  return surveillancesPosees(id);
+}
+
+/** Défaire un geste (un ajout ou un retrait posé à la main). */
+export function defaireSurveillant(id, sid, qui) {
+  if (gelee(id)) throw erreur(409, 'La session de janvier est validée : rouvrez-la d’abord.');
+  const x = db.prepare('SELECT * FROM salles_examens_surveillant WHERE id = ? AND simulation_id = ?').get(Number(sid), id);
+  if (!x) throw erreur(404, 'Introuvable.');
+  db.prepare('DELETE FROM salles_examens_surveillant WHERE id = ?').run(x.id);
+  journal(id, qui, `${x.date} ${heure(x.h1)} · ${x.local} : ${x.sens === 'ajout' ? `${x.nom} n’y est plus` : `${x.nom} y revient`}`);
+  return surveillancesPosees(id);
+}

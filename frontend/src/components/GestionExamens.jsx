@@ -1,0 +1,253 @@
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+/**
+ * LE GESTIONNAIRE DES EXAMENS (Charles, 15/12/2026 : « qui a examen où, dans quel local ; le plan du local, un carré est un banc ;
+ * placer des étudiants ; jouer sur deux cursus ; en cliquant sur le local, qui y est, à quelle heure, combien de surveillants ; un calcul
+ * approximatif des surveillants nécessaires, des projections, les manques — un vrai simulateur puis outil de gestion »).
+ * Quatre lectures (par jour, par cursus, par local, par personne) de la même chose : `surveillanceSession` (lib/sessionJanvier.js).
+ * Un local se choisit, sa fiche s'ouvre : ses épreuves (le nombre d'étudiants se change : c'est une retouche de la session), le plan
+ * de ses bancs (encodé une fois par local, sinon approché), ses surveillants (ajouter, retirer). Une session validée se lit seulement.
+ */
+import { useMemo, useState } from 'react';
+import { proposerSessionJanvier, surveillanceSession, planDesBancs, placerDansLesBancs, locauxExamen, cleActivite, surveillantsNecessaires } from '../lib/sessionJanvier.js';
+import { couleurCursus } from '../lib/teinteCours.js';
+import { documentSurveillance } from '../lib/sessionJanvierPdf.js';
+import { authHeaders } from '../lib/api.js';
+import { TuileEtat, EnteteCarte, Encadre, Tableau, TableauEntete, Th, Td, Tr } from './ui.jsx';
+
+const fmt = n => Number(n || 0).toLocaleString('fr-BE');
+const heure = m => `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+const JOUR = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const dateC = iso => { const d = new Date(iso + 'T12:00:00Z'); return `${JOUR[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
+const cle = x => `${x.date}|${x.local}|${x.h1}`;
+const cursusDe = e => `${e.l.section || ''}${e.l.annee ? ` ${e.l.annee}` : ''}`.trim();
+const capacite = (x, places) => { const p = places.get(x.local); if (!p) return null; return x.epreuves.length > 1 ? (p.p2 || p.p1) * x.epreuves.length : p.p1; };
+
+export default function GestionExamens({ donnees: D0, simulationId }) {
+  const [etat, setEtat] = useState({});   // ce que le serveur a rendu depuis : retouches, surveillances, bancs
+  const [vue, setVue] = useState('jour');
+  const [jour, setJour] = useState(null);
+  const [choisi, setChoisi] = useState(null);
+  const [cursusOuvert, setCursusOuvert] = useState(null);
+  const [localVu, setLocalVu] = useState(null);
+  const [erreur, setErreur] = useState(null);
+  const [impression, setImpression] = useState(false);
+  const D = useMemo(() => (!D0?.examens ? D0 : { ...D0, examens: { ...D0.examens, ...etat } }), [D0, etat]);
+  const P = useMemo(() => (D?.examens ? proposerSessionJanvier(D) : null), [D]);
+  const S = useMemo(() => (P ? surveillanceSession(D, P) : []), [D, P]);
+  const places = useMemo(() => new Map((D?.examens ? locauxExamen(D) : []).map(l => [l.nom, l])), [D]);
+  if (!D?.examens || !P) return <Encadre etat="neutre">Aucun horaire des examens n’a été déposé sur cette période.</Encadre>;
+
+  const valide = D.examens.statut === 'valide';
+  const peut = !!simulationId && !valide;
+  const api = async (url, methode, corps) => {
+    setErreur(null);
+    const r = await fetch(`/api/simulateur-salles/${url}`, { method: methode, headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: corps ? JSON.stringify(corps) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
+    return j;
+  };
+  const essayer = f => async (...a) => { try { await f(...a); } catch (x) { setErreur(x.message); } };
+  const poser = essayer(async corps => { const s = await api(`${simulationId}/examens/surveillants`, 'POST', corps); setEtat(e => ({ ...e, surveillances: s })); });
+  const defaire = essayer(async id => { const s = await api(`${simulationId}/examens/surveillants/${id}`, 'DELETE'); setEtat(e => ({ ...e, surveillances: s })); });
+  const bancs = essayer(async corps => { const b = await api('campus/examens-bancs', 'PUT', corps); setEtat(e => ({ ...e, bancs: b })); });
+  const retoucher = essayer(async (l, locaux) => { const r = await api(`${simulationId}/examens/retouche`, 'PUT', { cle: cleActivite(l), locaux }); setEtat(e => ({ ...e, retouches: r.retouches })); });
+
+  const j = jour && P.jours.includes(jour) ? jour : P.jours[0];
+  /* IMPRIMER : la liste des examens et de leurs surveillants, un jour par page (le jour choisi, ou toute la session). */
+  const imprimer = async tous => {
+    setErreur(null); setImpression(true);
+    try {
+      const html = documentSurveillance(D, P, S, places, { jours: tous ? null : [j] });
+      const r = await fetch('/api/impression/pdf', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html, nom: 'Examens_et_surveillances', pied: false, page_css: true, orientation: 'paysage' }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a'); a.href = url; a.download = `Examens_et_surveillances${tous ? '' : `_${j}`}.pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (x) { setErreur(x.message); } finally { setImpression(false); }
+  };
+  const portee = vue === 'jour' ? S.filter(x => x.date === j) : S;
+  const somme = (L, f) => L.reduce((t, x) => t + (f(x) || 0), 0);
+  const chiffres = L => ({ faut: somme(L, x => x.faut), noms: somme(L, x => Math.min(x.personnes.length, x.faut)), manque: somme(L, x => x.manque),
+    libres: somme(L, x => { const c = capacite(x, places); return c == null ? 0 : Math.max(0, c - x.etudiants); }) });
+  const C = chiffres(portee), T = chiffres(S);
+  const fiche = S.find(x => cle(x) === choisi);
+  // Les noms connus, pour ajouter quelqu'un : toutes les personnes de la session (fichier et ajouts).
+  const noms = [...new Set(S.flatMap(x => x.personnes.map(p => p.nom)))].sort((a, b) => a.localeCompare(b, 'fr'));
+
+  const ligneLocal = x => (
+    <Tr key={cle(x)} onClick={() => setChoisi(cle(x))} className="cursor-pointer" style={cle(x) === choisi ? { background: 'var(--cp-pale)' } : undefined}>
+      {vue !== 'jour' && <Td className="whitespace-nowrap">{dateC(x.date)}</Td>}
+      <Td className="whitespace-nowrap tabular-nums">{heure(x.h1)}–{heure(x.h2)}</Td>
+      <Td className="whitespace-nowrap font-semibold">{x.local}</Td>
+      <Td>{x.epreuves.map((e, k) => <span key={k} className="inline-flex items-center gap-1 mr-2"><i className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: couleurCursus(e.l.section) }} />{cursusDe(e)}{e.n ? ` · ${e.n}` : ''}</span>)}</Td>
+      <Td align="droite" className="tabular-nums">{x.etudiants || '—'}</Td>
+      <Td align="droite" className="tabular-nums whitespace-nowrap">{Math.min(x.personnes.length, x.faut)} / {x.faut}{x.manque ? <b style={{ color: 'var(--c-refuse)' }}> · −{x.manque}</b> : null}</Td>
+    </Tr>);
+  const tableauLocaux = (L, avecDate = false) => (
+    <Tableau className="!border-0 !rounded-none" dense>
+      <TableauEntete>{avecDate && <Th>Jour</Th>}<Th>Heure</Th><Th>Local</Th><Th>Épreuves</Th><Th align="droite">Étudiants</Th><Th align="droite">Surveillants</Th></TableauEntete>
+      <tbody>{L.map(ligneLocal)}</tbody>
+    </Tableau>);
+
+  return (
+    <div className="campus space-y-3">
+      <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
+        <div className="segments" role="group" aria-label="Lecture">
+          {[['jour', 'Par jour'], ['cursus', 'Par cursus'], ['local', 'Par local'], ['personne', 'Par personne']].map(([v, t]) => <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)}>{t}</button>)}
+        </div>
+        {vue === 'jour' && <select className="controle" aria-label="Jour" value={j} onChange={e => { setJour(e.target.value); setChoisi(null); }}>
+          {P.jours.map(d => { const c = chiffres(S.filter(x => x.date === d)); return <option key={d} value={d}>{dateC(d)}{c.manque ? ` — ${c.manque} surveillant${c.manque > 1 ? 's' : ''} à trouver` : ''}</option>; })}
+        </select>}
+        <span className="ml-auto flex gap-2 shrink-0">
+          {vue === 'jour' && <button type="button" className="bouton controle" disabled={impression} onClick={() => imprimer(false)}>Imprimer le jour</button>}
+          <button type="button" className="bouton controle" disabled={impression} onClick={() => imprimer(true)}>{impression ? 'Composition…' : 'Imprimer la session'}</button>
+        </span>
+        {valide && <span className="text-second shrink-0" style={{ color: 'var(--cp-gris)' }}>Session validée : lecture seule.</span>}
+      </div>
+      {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
+
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+        <TuileEtat etat="fort" valeur={fmt(C.faut)} libelle="surveillants nécessaires" precision={vue === 'jour' ? `${dateC(j)} · session : ${fmt(T.faut)}` : '2 par local, +1 par 40 étudiants'} />
+        <TuileEtat etat="reussi" valeur={fmt(C.noms)} libelle="nommés" precision={vue === 'jour' ? `session : ${fmt(T.noms)}` : 'titulaires, colonnes SURVEILLANCE, ajouts'} />
+        <TuileEtat etat={C.manque ? 'corriger' : 'reussi'} valeur={fmt(C.manque)} libelle="à trouver" precision={vue === 'jour' ? `session : ${fmt(T.manque)}` : `${fmt(S.filter(x => x.manque).length)} locaux incomplets`} />
+        <TuileEtat etat="neutre" valeur={fmt(C.libres)} libelle="places libres dans les locaux pris" precision="selon la grille des places" />
+      </div>
+
+      <div className="grid gap-3" style={{ gridTemplateColumns: fiche ? 'minmax(0, 1fr) minmax(0, 24rem)' : 'minmax(0, 1fr)' }}>
+        <div className="carte min-w-0">
+          {vue === 'jour' && <>
+            <EnteteCarte titre={`Les locaux d’écrit — ${dateC(j)}`} sous="Un clic sur un local ouvre sa fiche : épreuves, plan des bancs, surveillants." />
+            {tableauLocaux(portee)}
+          </>}
+          {vue === 'cursus' && <>
+            <EnteteCarte titre="Par cursus" sous="Chaque cursus se déplie : ses écrits, jour par jour, et les locaux qu’ils occupent." />
+            {[...new Set(S.flatMap(x => x.epreuves.map(e => e.l.section || '—')))].sort((a, b) => a.localeCompare(b, 'fr')).map(c => {
+              const L = S.filter(x => x.epreuves.some(e => (e.l.section || '—') === c)), k = chiffres(L), ouvert = cursusOuvert === c;
+              return <div key={c} className="border-t" style={{ borderColor: 'var(--cp-filet)' }}>
+                <button type="button" onClick={() => setCursusOuvert(ouvert ? null : c)} className="w-full flex items-center gap-2 px-4 py-2 text-left">
+                  <i className="inline-block w-3 h-3 rounded-sm" style={{ background: couleurCursus(c) }} /><b>{c}</b>
+                  <span className="text-second" style={{ color: 'var(--cp-gris)' }}>{new Set(L.flatMap(x => x.epreuves.filter(e => (e.l.section || '—') === c).map(e => e.l.ri))).size} écrits · {L.length} locaux · {k.faut} surveillants</span>
+                  {k.manque ? <b className="ml-auto" style={{ color: 'var(--c-refuse)' }}>{k.manque} à trouver</b> : <span className="ml-auto" style={{ color: 'var(--c-reussi)' }}>complet</span>}
+                  <span aria-hidden="true">{ouvert ? '▾' : '▸'}</span>
+                </button>
+                {ouvert && tableauLocaux(L, true)}
+              </div>;
+            })}
+          </>}
+          {vue === 'local' && (() => {
+            const locs = [...new Set(S.map(x => x.local))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
+            const l = localVu && locs.includes(localVu) ? localVu : locs[0];
+            const L = S.filter(x => x.local === l);
+            return <>
+              <EnteteCarte titre="Par local" sous={`${L.length} créneaux d’écrit dans la session`}>
+                <select className="controle" aria-label="Local" value={l || ''} onChange={e => { setLocalVu(e.target.value); setChoisi(null); }}>
+                  {locs.map(x => <option key={x} value={x}>{x} — {S.filter(y => y.local === x).length} créneaux</option>)}
+                </select>
+              </EnteteCarte>
+              {tableauLocaux(L, true)}
+            </>;
+          })()}
+          {vue === 'personne' && (() => {
+            const par = new Map();
+            for (const x of S) for (const p of x.personnes) (par.get(p.nom) || par.set(p.nom, []).get(p.nom)).push({ x, p });
+            const liste = [...par.entries()].map(([nom, L]) => {
+              L.sort((a, b) => a.x.date.localeCompare(b.x.date) || a.x.h1 - b.x.h1);
+              const conflits = L.filter((a, i) => L.some((b, k) => k !== i && b.x.date === a.x.date && b.x.local !== a.x.local && a.x.h1 < b.x.h2 && b.x.h1 < a.x.h2)).length;
+              return { nom, L, conflits };
+            }).sort((a, b) => b.L.length - a.L.length || a.nom.localeCompare(b.nom, 'fr'));
+            return <>
+              <EnteteCarte titre="Par personne" sous={`${liste.length} personnes · ${liste.filter(x => x.conflits).length} dans deux locaux à la même heure`} />
+              <Tableau className="!border-0 !rounded-none" dense>
+                <TableauEntete><Th>Personne</Th><Th align="droite">Créneaux</Th><Th>Où et quand</Th></TableauEntete>
+                <tbody>{liste.map(({ nom, L, conflits }) => <Tr key={nom}>
+                  <Td className="whitespace-nowrap font-semibold">{nom}{conflits ? <span className="block text-mention" style={{ color: 'var(--c-refuse)' }}>deux locaux à la même heure</span> : null}</Td>
+                  <Td align="droite" className="tabular-nums">{L.length}</Td>
+                  <Td className="text-second">{L.map(({ x, p }, k) => <button key={k} type="button" onClick={() => setChoisi(cle(x))} className="mr-2 underline decoration-dotted">{dateC(x.date)} {heure(x.h1)} · {x.local}{p.titulaire ? ' (tit.)' : ''}</button>)}</Td>
+                </Tr>)}</tbody>
+              </Tableau>
+            </>;
+          })()}
+        </div>
+
+        {fiche && <FicheLocal x={fiche} D={D} P={P} places={places} peut={peut} noms={noms} onFermer={() => setChoisi(null)}
+          onPoser={poser} onDefaire={defaire} onBancs={bancs} onRetoucher={retoucher} />}
+      </div>
+    </div>);
+}
+
+function FicheLocal({ x, D, P, places, peut, noms, onFermer, onPoser, onDefaire, onBancs, onRetoucher }) {
+  const [nouveau, setNouveau] = useState('');
+  const [role, setRole] = useState('surveillant');
+  const [plan, setPlan] = useState(null);   // la saisie du plan des bancs en cours
+  const pl = planDesBancs(D, x.local), p = places.get(x.local);
+  const { bancs, sansBanc } = placerDansLesBancs(pl, x.epreuves.map(e => e.n || 0));
+  const cap = capacite(x, places);
+  const T = 14, G = 3, A = 8;   // taille d'un banc, écart, allée
+  const allees = new Set(pl.allees || []);
+  const yDe = r => r * (T + G) + [...allees].filter(a => a <= r).length * A;
+  const largeur = pl.par_rangee * (T + G), hauteur = yDe(pl.rangees - 1) + T;
+  const changerN = (e, v) => {
+    const actuel = P.parLigne.get(e.l.ri)?.locaux || [];
+    onRetoucher(e.l, actuel.map(([nom, n]) => [nom, nom === x.local ? (v === '' ? null : Number(v)) : n]));
+  };
+  return (
+    <div className="carte min-w-0 self-start">
+      <EnteteCarte titre={`${x.local} — ${dateC(x.date)} · ${heure(x.h1)}–${heure(x.h2)}`} sous={`${fmt(x.etudiants)} étudiants · ${x.epreuves.length > 1 ? `${x.epreuves.length} épreuves en A/B` : 'une épreuve, une place entre'}${cap != null ? ` · ${fmt(cap)} places` : ''}`}>
+        <button type="button" className="bouton controle" onClick={onFermer} aria-label="Fermer la fiche">Fermer</button>
+      </EnteteCarte>
+      <div className="px-4 py-3 space-y-3">
+        <div className="space-y-1">
+          {x.epreuves.map((e, k) => <div key={k} className="flex items-center gap-2 text-second">
+            <i className="inline-block w-3 h-3 rounded-sm shrink-0" style={{ background: couleurCursus(e.l.section) }} />
+            <span className="min-w-0 truncate" title={e.l.intitule}><b>{String.fromCharCode(65 + k)}</b> · {cursusDe(e)} · {e.l.intitule}{e.inclusif ? ' · inclusif' : ''}</span>
+            {peut && !e.inclusif ? <input type="number" min="0" defaultValue={e.n ?? ''} key={`${e.l.ri}|${e.n}`} onBlur={ev => { if (String(ev.target.value) !== String(e.n ?? '')) changerN(e, ev.target.value); }}
+              className="controle w-16 ml-auto text-right" aria-label="Étudiants dans ce local" title="Étudiants de cette épreuve dans ce local (retouche de la session)" />
+              : <span className="ml-auto tabular-nums">{e.n ?? '—'}</span>}
+          </div>)}
+        </div>
+
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <b className="text-second">Le plan des bancs</b>
+            <span className="text-mention" style={{ color: 'var(--cp-gris)' }}>{pl.approx ? 'approché depuis les places — à encoder' : `${pl.rangees} rangées × ${pl.par_rangee} bancs`}</span>
+            {peut && <button type="button" className="bouton controle ml-auto" onClick={() => setPlan(plan ? null : { rangees: pl.approx ? '' : pl.rangees, par_rangee: pl.approx ? '' : pl.par_rangee, allees: (pl.allees || []).join(', ') })}>{plan ? 'Annuler' : 'Encoder le plan'}</button>}
+          </div>
+          {plan && <div className="flex items-end gap-2 mb-2 flex-wrap">
+            <label className="text-mention">Rangées<input className="controle w-16 block" type="number" min="1" max="60" value={plan.rangees} onChange={e => setPlan({ ...plan, rangees: e.target.value })} /></label>
+            <label className="text-mention">Bancs par rangée<input className="controle w-16 block" type="number" min="1" max="60" value={plan.par_rangee} onChange={e => setPlan({ ...plan, par_rangee: e.target.value })} /></label>
+            <label className="text-mention">Allée après les rangées<input className="controle w-28 block" value={plan.allees} placeholder="6, 12" onChange={e => setPlan({ ...plan, allees: e.target.value })} /></label>
+            <button type="button" className="bouton-fort controle" onClick={() => { onBancs({ nom: x.local, ...plan }); setPlan(null); }}>Enregistrer</button>
+          </div>}
+          <svg viewBox={`-2 -2 ${largeur + 4} ${hauteur + 14}`} className="w-full" style={{ maxHeight: '20rem' }} role="img" aria-label={`Plan des bancs de ${x.local}`}>
+            {bancs.map(([r, c, e]) => <rect key={`${r}-${c}`} x={c * (T + G)} y={yDe(r)} width={T} height={T} rx="2"
+              style={{ fill: e == null ? '#EEF1F5' : couleurCursus(x.epreuves[e].l.section), opacity: e == null ? 1 : (e % 2 ? 0.7 : 1), stroke: '#D5DAE1', strokeWidth: 0.5 }} />)}
+            <rect x="0" y={hauteur + 6} width={largeur - G} height="5" rx="1" style={{ fill: '#C9D0D9' }} />
+            <text x={largeur / 2} y={hauteur + 13.5} textAnchor="middle" style={{ fill: '#64748B', fontSize: 4 }}>tableau</text>
+          </svg>
+          {sansBanc > 0 && <div className="text-mention font-semibold" style={{ color: 'var(--c-refuse)' }}>{sansBanc} étudiant{sansBanc > 1 ? 's' : ''} sans banc sur ce plan</div>}
+          {p && <div className="text-mention" style={{ color: 'var(--cp-gris)' }}>Grille des places : {p.p1} seul (une place entre){p.p2 ? `, ${p.p2} par épreuve à deux (A/B)` : ''}.</div>}
+        </div>
+
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <b className="text-second">Surveillants</b>
+            <span className="text-mention" style={{ color: x.manque ? 'var(--c-refuse)' : 'var(--c-reussi)' }}>{Math.min(x.personnes.length, x.faut)} / {x.faut} nécessaires{x.manque ? ` · ${x.manque} à trouver` : ''}</span>
+          </div>
+          {x.personnes.map(pp => <div key={pp.nom} className="flex items-center gap-2 text-second py-0.5">
+            <span className="font-semibold">{pp.nom}</span><span className="text-mention" style={{ color: 'var(--cp-gris)' }}>{pp.titulaire ? 'titulaire' : 'surveillant'}{pp.pose ? ' · ajouté' : ' · du fichier'}</span>
+            {peut && <button type="button" className="ml-auto text-mention underline" onClick={() => (pp.pose ? onDefaire(pp.pose) : onPoser({ date: x.date, local: x.local, h1: x.h1, h2: x.h2, nom: pp.nom, sens: 'retrait' }))}>retirer</button>}
+          </div>)}
+          {(x.retires || []).map(r => <div key={r.id} className="flex items-center gap-2 text-mention py-0.5" style={{ color: 'var(--cp-gris)' }}>
+            <s>{r.nom}</s> retiré{peut && <button type="button" className="ml-auto underline" onClick={() => onDefaire(r.id)}>remettre</button>}
+          </div>)}
+          {Array.from({ length: x.manque }, (_, k) => <div key={`m${k}`} className="text-mention py-0.5" style={{ color: 'var(--c-attente)' }}>— à trouver</div>)}
+          {peut && <div className="flex items-center gap-2 mt-2">
+            <input className="controle flex-1 min-w-0" list="noms-surveillants" placeholder="Nom de la personne" value={nouveau} onChange={e => setNouveau(e.target.value)} />
+            <datalist id="noms-surveillants">{noms.map(n => <option key={n} value={n} />)}</datalist>
+            <select className="controle" value={role} onChange={e => setRole(e.target.value)} aria-label="Rôle"><option value="surveillant">surveillant</option><option value="titulaire">titulaire</option></select>
+            <button type="button" className="bouton-fort controle" disabled={!nouveau.trim()} onClick={() => { onPoser({ date: x.date, local: x.local, h1: x.h1, h2: x.h2, nom: nouveau.trim(), role }); setNouveau(''); }}>Ajouter</button>
+          </div>}
+        </div>
+      </div>
+    </div>);
+}
