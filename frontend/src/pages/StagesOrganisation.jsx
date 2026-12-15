@@ -21,6 +21,7 @@ import FichesEvaluation from '../components/FichesEvaluation.jsx';
 import ImportLieuxStage from '../components/ImportLieuxStage.jsx';
 import ConventionStage from '../components/ConventionStage.jsx';
 import ChampsAdresse, { ChoixPays } from '../components/ChampsAdresse.jsx';
+import { PeriodesParcours, ControleStages } from '../components/PlacesStages.jsx';
 
 const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—');
 const appel = (url, o = {}) => fetch(url, { ...o, headers: { ...authHeaders(), ...(o.body ? { 'Content-Type': 'application/json' } : {}) } })
@@ -58,6 +59,7 @@ export default function StagesOrganisation({ annee }) {
   /* ENTRER, C'EST IMPORTER : le répertoire des lieux s'importe depuis la fenêtre « Importer »
      du rail ; hors axe, le bouton reste à l'étape 1. */
   const [importerLieux, setImporterLieux] = useState(false);
+  const [version, setVersion] = useState(0);
   const enRailImports = useImportsEcran([{ cle: 'lieux-stage', titre: 'Un répertoire de lieux de stage',
     quoi: 'Ajoute ou complète les lieux du répertoire (adresse, service, UE accueillies).', attend: 'Classeur Excel ou CSV des lieux',
     onClick: () => setImporterLieux(true) }]);
@@ -65,6 +67,7 @@ export default function StagesOrganisation({ annee }) {
     appel(`/api/stages?annee=${encodeURIComponent(annee)}`).then(setD).catch(e => setD({ erreur: e.message }));
     appel(`/api/stages/propositions?annee=${encodeURIComponent(annee)}`).then(l => setProps(Array.isArray(l) ? l : [])).catch(() => setProps([]));
     appel(`/api/stages/lieux?annee=${encodeURIComponent(annee)}`).then(l => setLieux(Array.isArray(l) ? l : [])).catch(() => setLieux([]));
+    setVersion(v => v + 1);
   };
   useEffect(() => { if (annee) charger(); }, [annee]);
   const sections = useMemo(() => [...new Set([...(d?.stages || []).map(s => s.section), ...props.map(p => p.section)].filter(Boolean))].sort(), [d, props]);
@@ -116,6 +119,7 @@ export default function StagesOrganisation({ annee }) {
         {etape === 2 && <div className="carte overflow-hidden"><EnteteCarte titre={`${etape}. ${titre}`}><BulleAide titre={titre} droite>{aide}</BulleAide></EnteteCarte></div>}
         {etape === 2 && <Propositions annee={annee} section={section} recharger={charger} />}
         {etape === 2 && <Lot annee={annee} recharger={charger} />}
+        {etape === 2 && <ControleStages annee={annee} section={section} version={version} />}
         {etape !== 2 && <div className="carte overflow-hidden">
           <EnteteCarte titre={`${etape}. ${titre}`}><BulleAide titre={titre} droite>{aide}</BulleAide></EnteteCarte>
           {etape === 1 && <EtapeLieux lieux={lieux} section={section} annee={annee} recharger={charger} onImporter={enRailImports ? null : () => setImporterLieux(true)} />}
@@ -124,6 +128,10 @@ export default function StagesOrganisation({ annee }) {
           {etape === 5 && <EtapeSuivi stages={stages} annee={annee} />}
           {etape === 6 && <EtapeHeures stages={stages} annee={annee} />}
           {etape === 7 && <div className="p-4"><FichesEvaluation annee={annee} domaine="stage" section={section} /></div>}
+        </div>}
+        {etape === 1 && <div className="carte overflow-hidden">
+          <EnteteCarte titre="Les périodes de stage et la règle de parcours" sous="Stage 1, 2, 3 de chaque année d’études, par classe ; ce qu’un parcours doit comporter." />
+          <PeriodesParcours annee={annee} section={section} />
         </div>}
         {/* un seul « Étape suivante », en bas ; revenir en arrière se fait par la frise. */}
         {/* « Étape suivante » est au bout du train, en haut. */}
@@ -155,10 +163,13 @@ function EtapeLieux({ lieux, section, annee, recharger, onImporter = null }) {
     </div>
     {!liste.length ? <p className="px-4 py-3 text-sm text-slate-500 m-0">Aucun lieu {section ? `dans le répertoire de ${section}` : 'encodé'}.</p> : (
       <Tableau dense>
-        <TableauEntete><Th>Lieu</Th><Th>Service</Th><Th>Localité</Th><Th>Section</Th><Th>UE</Th><Th align="droite">Places {annee}</Th><Th align="droite">Occupées</Th><Th align="droite">Depuis toujours</Th><Th>Convention-cadre</Th></TableauEntete>
+        <TableauEntete><Th>Lieu</Th><Th>Service</Th><Th>Accueil</Th><Th>Localité</Th><Th>Section</Th><Th>UE</Th><Th align="droite">Places {annee}</Th><Th align="droite">Occupées</Th><Th align="droite">Depuis toujours</Th><Th>Convention-cadre</Th></TableauEntete>
         <tbody>{liste.map(l => (
           <Tr key={l.id} onClick={() => setFiche(l)} className="cursor-pointer">
-            <Td><span className="font-medium">{l.nom}</span></Td><Td ton="secondaire">{l.service || '—'}</Td><Td ton="secondaire">{l.localite || '—'}</Td>
+            <Td><span className="font-medium">{l.nom}</span></Td><Td ton="secondaire">{l.service || '—'}</Td>
+            <Td ton="secondaire">{[l.secteur, l.annees_accueil ? `années ${l.annees_accueil}` : null, l.places_periode != null ? `${l.places_periode} pl./période` : null,
+              l.stages_admis ? `stage ${l.stages_admis}` : null, l.superviseur].filter(Boolean).join(' · ') || '—'}</Td>
+            <Td ton="secondaire">{l.localite || '—'}</Td>
             <Td ton="secondaire">{l.section || '—'}</Td><Td ton="secondaire">{l.ues || '—'}</Td>
             <Td align="droite" onClick={e => e.stopPropagation()}><Places lieu={l} annee={annee} onFait={recharger} /></Td>
             <Td align="droite">{l.places != null && (l.stages_annee || 0) > l.places
@@ -167,7 +178,7 @@ function EtapeLieux({ lieux, section, annee, recharger, onImporter = null }) {
             <Td>{l.cadre ? <PastilleEtat etat={CONV[l.cadre.etat]?.[0]}>{CONV[l.cadre.etat]?.[1]}{l.cadre.fin ? ` · jusqu’au ${fr(l.cadre.fin)}` : ''}</PastilleEtat> : <span className="text-slate-400">aucune</span>}</Td>
           </Tr>))}</tbody>
       </Tableau>)}
-    {fiche && <FicheLieu lieu={fiche} onFermer={() => setFiche(null)} onFait={() => { setFiche(null); recharger(); }} />}
+    {fiche && <FicheLieu lieu={{ ...fiche, annee }} onFermer={() => setFiche(null)} onFait={() => { setFiche(null); recharger(); }} />}
   </>);
 }
 
@@ -186,12 +197,14 @@ function Places({ lieu, annee, onFait }) {
 
 function FicheLieu({ lieu, onFermer, onFait }) {
   const [v, setV] = useState(lieu);
+  const [profs, setProfs] = useState([]);
+  useEffect(() => { appel(`/api/stages/choix?annee=${encodeURIComponent(lieu.annee || '')}`).then(x => setProfs(x.professeurs || [])).catch(() => setProfs([])); }, []);
   const [err, setErr] = useState(null);
   const pose = (k, x) => setV(o => ({ ...o, [k]: x }));
   const champ = 'controle border border-slate-300 rounded-champ text-sm w-full';
   const enregistrer = async () => {
     setErr(null);
-    const corps = {}; for (const k of ['nom', 'service', 'adresse', 'cp', 'localite', 'pays', 'secteur', 'num_entreprise', 'site_web', 'contact_nom', 'contact_fonction', 'contact_tel', 'contact_email', 'agrement', 'remarques', 'section', 'ues', 'demande']) corps[k] = v[k] ?? null;
+    const corps = {}; for (const k of ['nom', 'service', 'adresse', 'cp', 'localite', 'pays', 'secteur', 'annees_accueil', 'places_periode', 'stages_admis', 'superviseur_id', 'num_entreprise', 'site_web', 'contact_nom', 'contact_fonction', 'contact_tel', 'contact_email', 'agrement', 'remarques', 'section', 'ues', 'demande']) corps[k] = v[k] ?? null;
     try { await appel(lieu.id ? `/api/stages/lieux/${lieu.id}` : '/api/stages/lieux', { method: lieu.id ? 'PUT' : 'POST', body: JSON.stringify(corps) }); onFait(); }
     catch (e) { setErr(e.message); }
   };
@@ -202,7 +215,13 @@ function FicheLieu({ lieu, onFermer, onFait }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
         <label className="block md:col-span-2">Nom de l’établissement<input className={champ} value={v.nom || ''} onChange={e => pose('nom', e.target.value)} /></label>
         <label className="block">Service ou département<input className={champ} value={v.service || ''} onChange={e => pose('service', e.target.value)} /></label>
-        <label className="block">Secteur<input className={champ} value={v.secteur || ''} onChange={e => pose('secteur', e.target.value)} placeholder="hôpital, cabinet, école…" /></label>
+        <label className="block">Secteur<input className={champ} list="secteurs-stage" value={v.secteur || ''} onChange={e => pose('secteur', e.target.value)} placeholder="Hôpital, Maison de repos, Revalidation…" />
+          <datalist id="secteurs-stage"><option value="Hôpital" /><option value="Maison de repos" /><option value="Revalidation" /></datalist></label>
+        <label className="block">Années d’études accueillies<input className={champ} value={v.annees_accueil || ''} onChange={e => pose('annees_accueil', e.target.value)} placeholder="1,2,3 (vide = toutes)" /></label>
+        <label className="block">Places par période<input type="number" min="0" className={champ} value={v.places_periode ?? ''} onChange={e => pose('places_periode', e.target.value === '' ? null : Number(e.target.value))} placeholder="vide = non précisé" /></label>
+        <label className="block">Seulement au stage n°<input className={champ} value={v.stages_admis || ''} onChange={e => pose('stages_admis', e.target.value)} placeholder="3 (vide = tous)" /></label>
+        <label className="block">Superviseure qui suit ce service<select className={champ} value={v.superviseur_id || ''} onChange={e => pose('superviseur_id', e.target.value ? Number(e.target.value) : null)}>
+          <option value="">—</option>{profs.map(p => <option key={p.id} value={p.id}>{p.nom}{p.stage ? ' ★' : ''}</option>)}</select></label>
         <ChampsAdresse valeurs={{ cp: v.cp, localite: v.localite, rue: v.adresse }} poser={(k, x) => pose({ cp: 'cp', localite: 'localite', rue: 'adresse' }[k], x)} />
         <label className="block">Pays<ChoixPays value={v.pays} onChange={x => pose('pays', x)} /></label>
         <label className="block">Section (répertoire)<input className={champ} value={v.section || ''} onChange={e => pose('section', e.target.value)} placeholder="TIM" /></label>
@@ -387,12 +406,20 @@ function Lot({ annee, recharger }) {
   const [ue, setUe] = useState('');
   const [ins, setIns] = useState(null);
   const [coches, setCoches] = useState([]);
-  const [v, setV] = useState({ lieu_id: '', date_debut: '', date_fin: '', professeur_id: '', maitre_stage: '', intitule: '' });
+  const [v, setV] = useState({ lieu_id: '', date_debut: '', date_fin: '', professeur_id: '', maitre_stage: '', intitule: '', periode_id: '' });
   const [plan, setPlan] = useState(null);
+  const [pers, setPers] = useState([]);
   useEffect(() => { appel(`/api/stages/choix?annee=${encodeURIComponent(annee)}`).then(setChoix).catch(e => setChoix({ erreur: e.message })); appel(`/api/stages/lieux?annee=${encodeURIComponent(annee)}`).then(l => setLieux(Array.isArray(l) ? l : l.lieux || [])).catch(() => {}); }, [annee]);
   useEffect(() => { setIns(null); setCoches([]); setPlan(null); if (ue) appel(`/api/stages/inscrits?annee=${encodeURIComponent(annee)}&ue_num=${ue}`).then(setIns).catch(e => setIns({ erreur: e.message })); }, [ue]);
+  useEffect(() => {
+    setPers([]); setV(w => ({ ...w, periode_id: '' }));
+    const sec = choix?.ues?.find(u => String(u.ue_num) === String(ue))?.section;
+    if (ue && sec) appel(`/api/stages/periodes?annee=${encodeURIComponent(annee)}&section=${encodeURIComponent(sec)}`)
+      .then(x => setPers((x.periodes || []).filter(p => !p.ue_num || String(p.ue_num) === String(ue)))).catch(() => setPers([]));
+  }, [ue, choix]);
   const org = o => { const x = ins?.organisations?.find(y => y.org === o); if (x) setV(w => ({ ...w, date_debut: x.du || '', date_fin: x.au || '' })); setCoches((ins?.inscrits || []).filter(i => (i.org || 1) === o).map(i => i.id)); };
-  const corps = () => ({ annee, ue_num: Number(ue), etudiant_ids: coches, ...v, lieu_id: v.lieu_id ? Number(v.lieu_id) : '', professeur_id: v.professeur_id ? Number(v.professeur_id) : '' });
+  const corps = () => ({ annee, ue_num: Number(ue), etudiant_ids: coches, ...v, lieu_id: v.lieu_id ? Number(v.lieu_id) : '', professeur_id: v.professeur_id ? Number(v.professeur_id) : '',
+    periode_id: v.periode_id ? Number(v.periode_id) : null, ...(v.periode_id ? { date_debut: '', date_fin: '' } : {}) });
   const simuler = async () => { try { setPlan(await appel('/api/stages/lot', { method: 'POST', body: JSON.stringify(corps()) })); } catch (e) { informer({ message: e.message }); } };
   const ecrire = async () => { try { const r = await appel('/api/stages/lot', { method: 'POST', body: JSON.stringify({ ...corps(), ecrire: true }) }); informer({ message: `${r.ecrits} stage(s) écrits.` }); setPlan(null); recharger(); setUe(u => u); appel(`/api/stages/inscrits?annee=${encodeURIComponent(annee)}&ue_num=${ue}`).then(setIns); } catch (e) { informer({ message: e.message }); } };
   if (!choix) return <div className="text-sm text-slate-500">Chargement…</div>;
@@ -420,10 +447,14 @@ function Lot({ annee, recharger }) {
       <div className="carte overflow-hidden self-start">
         <EnteteCarte titre="2. Ce qu’ils reçoivent" sous="Seuls les champs remplis s’écrivent ; un stage existant est complété." />
         <div className="px-4 py-3 space-y-2 text-sm">
-          <label className="block">Lieu<select className={champ} value={v.lieu_id} onChange={e => setV({ ...v, lieu_id: e.target.value })}><option value="">—</option>{lieux.map(l => <option key={l.id} value={l.id}>{l.nom}{l.localite ? ` · ${l.localite}` : ''}{l.places != null ? ` — ${l.stages_annee || 0}/${l.places} places` : ''}</option>)}</select></label>
-          <div className="grid grid-cols-2 gap-2"><label className="block">Du<input type="date" className={champ} value={v.date_debut} onChange={e => setV({ ...v, date_debut: e.target.value })} /></label>
-            <label className="block">Au<input type="date" className={champ} value={v.date_fin} onChange={e => setV({ ...v, date_fin: e.target.value })} /></label></div>
-          <label className="block">Professeur de stage<select className={champ} value={v.professeur_id} onChange={e => setV({ ...v, professeur_id: e.target.value })}><option value="">—</option>{choix.professeurs.map(p => <option key={p.id} value={p.id}>{p.nom}{p.stage ? ' ★' : ''}</option>)}</select></label>
+          {!!pers.length && <label className="block">Période<select className={champ} value={v.periode_id} onChange={e => setV({ ...v, periode_id: e.target.value })}>
+            <option value="">— aucune : les dates ci-dessous —</option>
+            {[...new Map(pers.map(p => [`${p.bloc}|${p.numero}`, p])).values()].map(p => <option key={p.id} value={p.id}>{p.bloc}{p.bloc === 1 ? 're' : 'e'} année · Stage {p.numero}</option>)}
+          </select><span className="text-mention text-slate-500">Chacun reçoit les dates de cette période dans sa classe.</span></label>}
+          <label className="block">Lieu<select className={champ} value={v.lieu_id} onChange={e => setV({ ...v, lieu_id: e.target.value })}><option value="">—</option>{lieux.map(l => <option key={l.id} value={l.id}>{l.nom}{l.service ? ` — ${l.service}` : ''}{l.localite ? ` · ${l.localite}` : ''}{l.places_periode != null ? ` — ${l.places_periode} pl./période` : l.places != null ? ` — ${l.stages_annee || 0}/${l.places} places` : ''}</option>)}</select></label>
+          {!v.periode_id && <div className="grid grid-cols-2 gap-2"><label className="block">Du<input type="date" className={champ} value={v.date_debut} onChange={e => setV({ ...v, date_debut: e.target.value })} /></label>
+            <label className="block">Au<input type="date" className={champ} value={v.date_fin} onChange={e => setV({ ...v, date_fin: e.target.value })} /></label></div>}
+          <label className="block">Professeur de stage <span className="text-mention text-slate-500">(vide : la superviseure du service)</span><select className={champ} value={v.professeur_id} onChange={e => setV({ ...v, professeur_id: e.target.value })}><option value="">—</option>{choix.professeurs.map(p => <option key={p.id} value={p.id}>{p.nom}{p.stage ? ' ★' : ''}</option>)}</select></label>
           <label className="block">Maître de stage (facultatif)<input className={champ} value={v.maitre_stage} onChange={e => setV({ ...v, maitre_stage: e.target.value })} /></label>
           <label className="block">Intitulé (facultatif)<input className={champ} value={v.intitule} onChange={e => setV({ ...v, intitule: e.target.value })} placeholder="3e année – Stage 5" /></label>
           <p className="text-mention text-slate-500 m-0">★ : attribué à une UE de stage cette année.</p>
@@ -433,6 +464,8 @@ function Lot({ annee, recharger }) {
             <div><b>{plan.plan.filter(x => x.geste === 'créer').length}</b> créé(s), <b>{plan.plan.filter(x => x.geste === 'compléter').length}</b> complété(s){plan.plan.some(x => x.refus) ? `, ${plan.plan.filter(x => x.refus).length} écarté(s)` : ''}.</div>
             {plan.places && <div className={plan.places.depasse ? 'text-[var(--c-refuse)]' : 'text-slate-500'}>Ce lieu : {plan.places.apres} étudiant(s) pour {plan.places.offre} place(s){plan.places.depasse ? ' — au-delà de ce qu’il offre (vérifiez avec lui).' : '.'}</div>}
             {plan.plan.filter(x => x.refus).map(x => <div key={x.etudiant_id} className="text-[var(--c-refuse)]">{x.nom || x.etudiant_id} : {x.refus}</div>)}
+            {plan.plan.filter(x => x.avertissements?.length).map(x => <div key={`a${x.etudiant_id}`} className="text-[var(--c-attente)]">{x.nom} : {x.avertissements.join(' · ')}</div>)}
+            {plan.plan.some(x => x.avertissements?.length) && <div className="text-mention text-slate-500">Ce sont des signaux : « Affecter » écrit quand même.</div>}
           </div>}
         </div>
       </div>
@@ -440,16 +473,17 @@ function Lot({ annee, recharger }) {
   );
 }
 
+const cleP = p => `${p.etudiant_id}|${p.ue_num}|${p.periode_id || ''}`;
 function Propositions({ annee, section = '', recharger }) {
   const [l, setL] = useState(null);
   const [coches, setCoches] = useState([]);
-  const charger = () => appel(`/api/stages/propositions?annee=${encodeURIComponent(annee)}`).then(x => { x = x.filter(p => !section || p.section === section); setL(x); setCoches(x.map(p => `${p.etudiant_id}|${p.ue_num}`)); }).catch(e => setL({ erreur: e.message }));
+  const charger = () => appel(`/api/stages/propositions?annee=${encodeURIComponent(annee)}`).then(x => { x = x.filter(p => !section || p.section === section); setL(x); setCoches(x.map(cleP)); }).catch(e => setL({ erreur: e.message }));
   useEffect(() => { charger(); }, [annee, section]);
   if (!l) return <div className="text-sm text-slate-500">Chargement…</div>;
   if (l.erreur) return <div className="text-sm text-red-700">{l.erreur}</div>;
   const creer = async () => {
     if (!(await demander(`Créer ${coches.length} stage(s) aux dates de leur organisation ? Lieu et encadrant se complètent ensuite (Affecter en lot, ou la fiche).`))) return;
-    try { const r = await appel('/api/stages/propositions', { method: 'POST', body: JSON.stringify({ annee, items: coches.map(k => { const [e, u] = k.split('|'); return { etudiant_id: Number(e), ue_num: Number(u) }; }) }) }); informer({ message: `${r.crees} stage(s) créé(s).` }); charger(); recharger(); }
+    try { const r = await appel('/api/stages/propositions', { method: 'POST', body: JSON.stringify({ annee, items: coches.map(k => { const [e, u, p] = k.split('|'); return { etudiant_id: Number(e), ue_num: Number(u), periode_id: p ? Number(p) : null }; }) }) }); informer({ message: `${r.crees} stage(s) créé(s).` }); charger(); recharger(); }
     catch (e) { informer({ message: e.message }); }
   };
   return (
@@ -459,10 +493,10 @@ function Propositions({ annee, section = '', recharger }) {
       </EnteteCarte>
       {!l.length ? <p className="px-4 py-3 text-sm text-slate-500 m-0">Chaque inscrit d’une UE de stage a déjà son stage.</p> : (
         <Tableau dense>
-          <TableauEntete><Th><input type="checkbox" checked={coches.length === l.length} onChange={e => setCoches(e.target.checked ? l.map(p => `${p.etudiant_id}|${p.ue_num}`) : [])} aria-label="Tout cocher" /></Th><Th>Étudiant</Th><Th>Section</Th><Th>UE</Th><Th>Org.</Th><Th>Du</Th><Th>Au</Th></TableauEntete>
-          <tbody>{l.map(p => { const k = `${p.etudiant_id}|${p.ue_num}`; return (
+          <TableauEntete><Th><input type="checkbox" checked={coches.length === l.length} onChange={e => setCoches(e.target.checked ? l.map(cleP) : [])} aria-label="Tout cocher" /></Th><Th>Étudiant</Th><Th>Section</Th><Th>UE</Th><Th>Org.</Th><Th>Période</Th><Th>Du</Th><Th>Au</Th></TableauEntete>
+          <tbody>{l.map(p => { const k = cleP(p); return (
             <Tr key={k}><Td><input type="checkbox" checked={coches.includes(k)} onChange={e => setCoches(c => (e.target.checked ? [...c, k] : c.filter(x => x !== k)))} /></Td>
-              <Td>{p.nom}</Td><Td ton="secondaire">{p.section || '—'}</Td><Td>UE {p.ue_num} · {p.ue_nom}</Td><Td ton="secondaire">{p.org}</Td><Td>{fr(p.du)}</Td><Td>{fr(p.au)}</Td></Tr>); })}</tbody>
+              <Td>{p.nom}</Td><Td ton="secondaire">{p.section || '—'}</Td><Td>UE {p.ue_num} · {p.ue_nom}</Td><Td ton="secondaire">{p.org}</Td><Td ton="secondaire">{p.periode || '—'}</Td><Td>{fr(p.du)}</Td><Td>{fr(p.au)}</Td></Tr>); })}</tbody>
         </Tableau>)}
     </div>
   );

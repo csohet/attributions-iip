@@ -29,6 +29,8 @@ import { getParam } from './parametres.js';
 import { envoyerEmail, templateNotif } from '../services/mailer.js';
 import { premierDixiemeUE } from '../lib/datesReelles.js';
 import { visiteAuJour } from '../lib/suiviSante.js';
+import { professeurExistant } from '../lib/professeurUnique.js';
+import { migrerPlaces, periodes, ecrirePeriodes, regles, ecrireRegle, controle, avertir, charge, CATEGORIES, categorieDe } from '../lib/placesStages.js';
 
 const r = Router();
 
@@ -122,6 +124,7 @@ export function migrerStages(dbx) {
     // dépassement, sans l'interdire.
     dbx.exec(`CREATE TABLE IF NOT EXISTS stage_lieu_place (lieu_id INTEGER NOT NULL, annee_scolaire TEXT NOT NULL, places INTEGER,
       maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')), PRIMARY KEY (lieu_id, annee_scolaire))`);
+    migrerPlaces(dbx);
     console.log('[migration] stages : lieux et périodes');
   } catch (e) { console.error('[migration] stages :', e.message); }
 }
@@ -150,6 +153,8 @@ r.get('/lieux', authRequired, (req, res) => {
   const cadres = annee ? cadresDesLieux() : null;
   for (const l of lieux) {
     l.nb_stages = db.prepare('SELECT COUNT(*) n FROM stage WHERE lieu_id = ?').get(l.id).n;
+    l.categorie = categorieDe(l.secteur);
+    l.superviseur = l.superviseur_id ? db.prepare("SELECT TRIM(UPPER(nom) || ' ' || COALESCE(prenom, '')) n FROM professeur WHERE id = ?").get(l.superviseur_id)?.n || null : null;
     // L'année choisie : combien y sont cette année, et la convention-cadre du lieu.
     if (annee) {
       l.stages_annee = db.prepare("SELECT COUNT(*) n FROM stage WHERE lieu_id = ? AND annee_scolaire = ? AND COALESCE(statut, '') NOT IN ('annule', 'rompu')").get(l.id, annee).n;
@@ -173,6 +178,24 @@ function decouperAdresse(brut) {
   if (c) return { adresse: c[1].trim(), cp: c[2], localite: null };
   return { adresse: t || null, cp: null, localite: null };
 }
+/** Les champs d'accueil d'un service : années d'études (« 1re, 2e », « 1-2-3 », « 2 et 3 »), places par période, numéros de
+ *  stage admis, superviseure (retrouvée parmi les fiches du personnel : « NOM Prénom » ou « Prénom NOM »). */
+export function annees(t) {
+  const s = String(t ?? '').toLowerCase();
+  const n = [...new Set((s.match(/[1-6]/g) || []).map(Number))].sort();
+  return n.length ? n.join(',') : null;
+}
+function champsAccueil(l) {
+  const p = l.places === '' || l.places == null ? null : Number(String(l.places).replace(',', '.'));
+  let sup = null; const nomSup = String(l.superviseur || '').replace(/^(mme|m\.|madame|monsieur)\s+/i, '').trim();
+  if (nomSup) {
+    const m = nomSup.split(/\s+/);
+    sup = professeurExistant(m[0], m.slice(1).join(' ')) || professeurExistant(m.slice(1).join(' '), m[0])
+      || db.prepare('SELECT id FROM professeur WHERE lower(nom) = lower(?)').all(nomSup).reduce((a, x, i, all) => (all.length === 1 ? x : a), null);
+  }
+  return { annees_accueil: annees(l.annees), places_periode: Number.isInteger(p) && p >= 0 ? p : null, stages_admis: annees(l.stages_admis),
+    superviseur_id: sup?.id || null, superviseur_nom: nomSup ? (sup ? nomSup : `${nomSup} (fiche introuvable)`) : null };
+}
 r.post('/lieux/import', authRequired, roleRequired(...ECRITURE), (req, res) => {
   const { section, ues, lignes, simulation = true } = req.body || {};
   if (!section) return res.status(400).json({ error: 'Choisissez la section du répertoire.' });
@@ -191,23 +214,29 @@ r.post('/lieux/import', authRequired, roleRequired(...ECRITURE), (req, res) => {
       const a = decouperAdresse(l.adresse);
       const service = String(l.service || '').trim() || null;
       const fiche = { nom, service, secteur: String(l.type || '').trim() || null, contact_nom: String(l.responsable || '').trim() || null,
-        demande: String(l.demande || '').trim() || null, ...a };
+        demande: String(l.demande || '').trim() || null, ...a, ...champsAccueil(l) };
       const deja = existe.get(nom, section, service || '');
       if (deja) {
-        rapport.completes.push({ nom, ...a });
+        rapport.completes.push({ nom: service ? `${nom} — ${service}` : nom, ...a, secteur: fiche.secteur, annees_accueil: fiche.annees_accueil,
+          places_periode: fiche.places_periode, superviseur: fiche.superviseur_nom });
         if (!simulation) {
           const toutes = [...new Set([...(deja.ues || '').split(','), ...(uesTxt || '').split(',')].filter(Boolean))].join(',') || null;
           db.prepare(`UPDATE stage_lieu SET secteur = COALESCE(?, secteur), contact_nom = COALESCE(?, contact_nom),
             demande = COALESCE(?, demande), adresse = COALESCE(?, adresse), cp = COALESCE(?, cp),
-            localite = COALESCE(?, localite), ues = ?, actif = 1 WHERE id = ?`)
-            .run(fiche.secteur, fiche.contact_nom, fiche.demande, fiche.adresse, fiche.cp, fiche.localite, toutes, deja.id);
+            localite = COALESCE(?, localite), ues = ?, annees_accueil = COALESCE(?, annees_accueil), places_periode = COALESCE(?, places_periode),
+            stages_admis = COALESCE(?, stages_admis), superviseur_id = COALESCE(?, superviseur_id), actif = 1 WHERE id = ?`)
+            .run(fiche.secteur, fiche.contact_nom, fiche.demande, fiche.adresse, fiche.cp, fiche.localite, toutes,
+              fiche.annees_accueil, fiche.places_periode, fiche.stages_admis, fiche.superviseur_id, deja.id);
         }
       } else {
-        rapport.crees.push({ nom: service ? `${nom} — ${service}` : nom, ...a, secteur: fiche.secteur });
+        rapport.crees.push({ nom: service ? `${nom} — ${service}` : nom, ...a, secteur: fiche.secteur, annees_accueil: fiche.annees_accueil,
+          places_periode: fiche.places_periode, superviseur: fiche.superviseur_nom });
         if (!simulation) {
-          db.prepare(`INSERT INTO stage_lieu (nom, service, secteur, contact_nom, demande, adresse, cp, localite, section, ues, cree_par)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(fiche.nom, fiche.service, fiche.secteur, fiche.contact_nom, fiche.demande,
-            fiche.adresse, fiche.cp, fiche.localite, section, uesTxt, req.user?.email || null);
+          db.prepare(`INSERT INTO stage_lieu (nom, service, secteur, contact_nom, demande, adresse, cp, localite, section, ues, cree_par,
+              annees_accueil, places_periode, stages_admis, superviseur_id)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(fiche.nom, fiche.service, fiche.secteur, fiche.contact_nom, fiche.demande,
+            fiche.adresse, fiche.cp, fiche.localite, section, uesTxt, req.user?.email || null,
+            fiche.annees_accueil, fiche.places_periode, fiche.stages_admis, fiche.superviseur_id);
         }
       }
     }
@@ -216,10 +245,17 @@ r.post('/lieux/import', authRequired, roleRequired(...ECRITURE), (req, res) => {
   res.json({ simulation: !!simulation, section, ues: uesTxt, ...rapport });
 });
 
+function normaliserAccueil(l) {
+  if ('annees_accueil' in l) l.annees_accueil = annees(l.annees_accueil);
+  if ('stages_admis' in l) l.stages_admis = annees(l.stages_admis);
+  if ('places_periode' in l) { const n = l.places_periode === '' || l.places_periode == null ? null : Number(l.places_periode); l.places_periode = Number.isInteger(n) && n >= 0 && n <= 500 ? n : null; }
+  if ('superviseur_id' in l) l.superviseur_id = Number(l.superviseur_id) || null;
+  return l;
+}
 r.post('/lieux', authRequired, roleRequired(...ECRITURE), (req, res) => {
-  const l = req.body || {};
+  const l = normaliserAccueil({ ...(req.body || {}) });
   if (!l.nom) return res.status(400).json({ error: 'nom requis' });
-  const champs = ['nom', 'service', 'adresse', 'cp', 'localite', 'pays', 'secteur',
+  const champs = ['nom', 'service', 'adresse', 'cp', 'localite', 'pays', 'secteur', 'annees_accueil', 'places_periode', 'stages_admis', 'superviseur_id',
                   'num_entreprise', 'site_web', 'contact_nom', 'contact_fonction',
                   'contact_tel', 'contact_email', 'agrement', 'remarques', 'section', 'ues', 'demande'];
   const info = db.prepare(`
@@ -230,8 +266,8 @@ r.post('/lieux', authRequired, roleRequired(...ECRITURE), (req, res) => {
 });
 
 r.put('/lieux/:id', authRequired, roleRequired(...ECRITURE), (req, res) => {
-  const l = req.body || {};
-  const champs = ['nom', 'service', 'adresse', 'cp', 'localite', 'pays', 'secteur',
+  const l = normaliserAccueil({ ...(req.body || {}) });
+  const champs = ['nom', 'service', 'adresse', 'cp', 'localite', 'pays', 'secteur', 'annees_accueil', 'places_periode', 'stages_admis', 'superviseur_id',
                   'num_entreprise', 'site_web', 'contact_nom', 'contact_fonction',
                   'contact_tel', 'contact_email', 'agrement', 'remarques', 'actif', 'section', 'ues', 'demande'];
   const presents = champs.filter(k => k in l);
@@ -435,6 +471,42 @@ function minimaStages() {
   try { return { TIM: 600, ...JSON.parse(getParam('stages_heures_min', '{}') || '{}') }; } catch { return { TIM: 600 }; }
 }
 // Le régler : la direction, section par section (0 ou vide = pas de minimum).
+/* ── PÉRIODES, PARCOURS, CONTRÔLE ET CHARGE (lib/placesStages.js) ─────────────────────────────────────────────────── */
+const sectionPermise = (req, section) => { const p = perimetre(req); return !p || p.includes(section); };
+r.get('/periodes', authRequired, (req, res) => {
+  const annee = String(req.query.annee || ''), section = String(req.query.section || '');
+  if (!annee || !section) return res.status(400).json({ error: 'annee et section requises' });
+  if (!sectionPermise(req, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  const ues = db.prepare(`SELECT DISTINCT o.ue_num, o.num_organisation org, o.date_debut du, o.date_fin au,
+      (SELECT ue_nom FROM ue u WHERE u.ue_num = o.ue_num ORDER BY u.annee_scolaire DESC LIMIT 1) ue_nom
+    FROM organisation_ue o WHERE o.annee_scolaire = ? AND lower(COALESCE(o.section, '')) = lower(?)
+      AND EXISTS (SELECT 1 FROM cours c WHERE c.ue_num = o.ue_num AND c.annee_scolaire = o.annee_scolaire AND COALESCE(c.is_stage, 0) = 1)
+    ORDER BY o.ue_num, o.num_organisation`).all(annee, section);
+  res.json({ periodes: periodes(annee, section), regles: regles(annee, section), ues, categories: CATEGORIES });
+});
+r.put('/periodes', authRequired, roleRequired(...ECRITURE), (req, res) => {
+  const annee = String(req.body?.annee || ''), section = String(req.body?.section || '');
+  if (!annee || !section) return res.status(400).json({ error: 'annee et section requises' });
+  if (!sectionPermise(req, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  const x = ecrirePeriodes(annee, section, req.body?.periodes, req.user?.email || null);
+  if (x.erreur) return res.status(400).json({ error: x.erreur });
+  res.json(x);
+});
+r.put('/parcours-regle', authRequired, roleRequired(...ECRITURE), (req, res) => {
+  const annee = String(req.body?.annee || ''), section = String(req.body?.section || ''), bloc = Number(req.body?.bloc) || 1;
+  if (!annee || !section) return res.status(400).json({ error: 'annee et section requises' });
+  if (!sectionPermise(req, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  const x = ecrireRegle(annee, section, bloc, req.body?.regle ?? null, req.user?.email || null);
+  if (x.erreur) return res.status(400).json({ error: x.erreur });
+  res.json({ ok: true, regles: regles(annee, section) });
+});
+r.get('/controle', authRequired, (req, res) => {
+  const annee = String(req.query.annee || ''), section = String(req.query.section || '');
+  if (!annee || !section) return res.status(400).json({ error: 'annee et section requises' });
+  if (!sectionPermise(req, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  res.json(controle(annee, section));
+});
+
 r.put('/minimum', authRequired, roleRequired('admin', 'directeur', 'directeur_adjoint'), (req, res) => {
   const section = String(req.body?.section || '').trim();
   if (!section) return res.status(400).json({ error: 'section requise' });
@@ -703,16 +775,40 @@ r.post('/lot', authRequired, roleRequired(...ECRITURE), (req, res) => {
   const champs = {};
   for (const k of ['lieu_id', 'date_debut', 'date_fin', 'professeur_id', 'maitre_stage', 'maitre_email', 'heures_prevues', 'intitule', 'domaine'])
     if (b[k] !== undefined && b[k] !== null && b[k] !== '') champs[k] = b[k];
+  // Une PÉRIODE de stage : chaque étudiant prend la période de même numéro dans SA classe (organisation), avec ses dates ;
+  // le service choisi donne sa superviseure quand aucun professeur n'est choisi.
+  const per = b.periode_id ? db.prepare('SELECT * FROM stage_periode WHERE id = ?').get(Number(b.periode_id)) : null;
+  if (b.periode_id && !per) return res.status(400).json({ error: 'Période introuvable.' });
+  const lieu = champs.lieu_id ? db.prepare('SELECT * FROM stage_lieu WHERE id = ?').get(Number(champs.lieu_id)) : null;
+  if (!champs.professeur_id && lieu?.superviseur_id) champs.professeur_id = lieu.superviseur_id;
   if (champs.date_debut && champs.date_fin && champs.date_fin < champs.date_debut) return res.status(400).json({ error: 'La fin précède le début.' });
-  if (!Object.keys(champs).length) return res.status(400).json({ error: 'Rien à poser : un lieu, des dates ou un professeur de stage.' });
+  if (!Object.keys(champs).length && !per) return res.status(400).json({ error: 'Rien à poser : un lieu, des dates ou un professeur de stage.' });
   const plan = ids.map(id => {
     const e = db.prepare('SELECT id, nom, prenom, section_rattachement section FROM etudiant WHERE id = ?').get(id);
     if (!e) return { etudiant_id: id, refus: 'étudiant introuvable' };
     if (perim && e.section && !perim.includes(e.section)) return { etudiant_id: id, nom: `${e.nom} ${e.prenom}`, refus: 'hors de votre périmètre' };
-    const ex = db.prepare('SELECT id FROM stage WHERE etudiant_id = ? AND annee_scolaire = ? AND ue_num = ? ORDER BY date_debut LIMIT 1').get(id, annee, ue);
     const sec = e.section || db.prepare('SELECT section FROM organisation_ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(ue, annee)?.section || null;
-    return { etudiant_id: id, nom: `${String(e.nom).toUpperCase()} ${e.prenom}`, section: sec, geste: ex ? 'compléter' : 'créer', stage_id: ex?.id || null };
+    let p = null, ex;
+    if (per) {
+      const org = db.prepare('SELECT COALESCE(num_organisation, 1) o FROM etudiant_inscription WHERE etudiant_id = ? AND annee_scolaire = ? AND ue_num = ?').get(id, annee, ue)?.o || 1;
+      p = db.prepare('SELECT * FROM stage_periode WHERE annee_scolaire = ? AND section = ? AND bloc = ? AND numero = ? AND org = ? AND COALESCE(ue_num, ?) = ?')
+        .get(annee, per.section, per.bloc, per.numero, org, ue, ue) || per;
+      ex = db.prepare(`SELECT s.id FROM stage s JOIN stage_periode p ON p.id = s.periode_id WHERE s.etudiant_id = ? AND s.annee_scolaire = ? AND s.ue_num = ?
+        AND p.bloc = ? AND p.numero = ? LIMIT 1`).get(id, annee, ue, per.bloc, per.numero);
+    } else ex = db.prepare('SELECT id FROM stage WHERE etudiant_id = ? AND annee_scolaire = ? AND ue_num = ? ORDER BY date_debut LIMIT 1').get(id, annee, ue);
+    return { etudiant_id: id, nom: `${String(e.nom).toUpperCase()} ${e.prenom}`, section: sec, geste: ex ? 'compléter' : 'créer', stage_id: ex?.id || null,
+      periode: p ? { id: p.id, numero: p.numero, bloc: p.bloc, org: p.org, classe: p.classe, date_debut: p.date_debut, date_fin: p.date_fin } : null };
   });
+  // Les signaux (places du service par période, années accueillies, stage admis, parcours, charge de la superviseure) : jamais bloquants.
+  const autres = [];
+  for (const x of plan) {
+    if (x.refus || !x.section) continue;
+    const du = x.periode?.date_debut || champs.date_debut, au = x.periode?.date_fin || champs.date_fin;
+    x.avertissements = avertir({ annee, section: x.section, etudiantId: x.etudiant_id, lieu, periode: x.periode, professeurId: champs.professeur_id ? Number(champs.professeur_id) : null,
+      du, au, autres, stageId: x.stage_id });
+    autres.push({ id: -2 - autres.length, etudiant_id: x.etudiant_id, lieu_id: lieu?.id || null, professeur_id: champs.professeur_id ? Number(champs.professeur_id) : null,
+      date_debut: du, date_fin: au, secteur: lieu?.secteur, numero: x.periode?.numero, bloc: x.periode?.bloc, org: x.periode?.org });
+  }
   // Les places du lieu : signalées, jamais bloquantes.
   let places = null;
   if (champs.lieu_id) {
@@ -728,9 +824,12 @@ r.post('/lot', authRequired, roleRequired(...ECRITURE), (req, res) => {
   db.transaction(() => {
     for (const x of plan) {
       if (x.refus) continue;
-      if (x.stage_id) db.prepare(`UPDATE stage SET ${Object.keys(champs).map(k => `${k} = ?`).join(', ')}, maj_le = datetime('now') WHERE id = ?`).run(...Object.values(champs), x.stage_id);
-      else db.prepare(`INSERT INTO stage (etudiant_id, annee_scolaire, ue_num, section, statut, cree_par, ${Object.keys(champs).join(', ')}) VALUES (?, ?, ?, ?, 'prevu', ?, ${Object.keys(champs).map(() => '?').join(', ')})`)
-        .run(x.etudiant_id, annee, ue, x.section, par, ...Object.values(champs));
+      const c = { ...champs };
+      if (x.periode) { c.periode_id = x.periode.id; if (x.periode.date_debut) c.date_debut = x.periode.date_debut; if (x.periode.date_fin) c.date_fin = x.periode.date_fin;
+        if (!c.intitule) c.intitule = `Stage ${x.periode.numero}`; }
+      if (x.stage_id) db.prepare(`UPDATE stage SET ${Object.keys(c).map(k => `${k} = ?`).join(', ')}, maj_le = datetime('now') WHERE id = ?`).run(...Object.values(c), x.stage_id);
+      else db.prepare(`INSERT INTO stage (etudiant_id, annee_scolaire, ue_num, section, statut, cree_par, ${Object.keys(c).join(', ')}) VALUES (?, ?, ?, ?, 'prevu', ?, ${Object.keys(c).map(() => '?').join(', ')})`)
+        .run(x.etudiant_id, annee, ue, x.section, par, ...Object.values(c));
     }
   })();
   res.json({ ok: true, plan, ecrits: plan.filter(x => !x.refus).length });
@@ -745,6 +844,24 @@ function propositions(annee, perim) {
   for (const ue of ues) {
     const orgs = db.prepare('SELECT num_organisation org, section, date_debut du, date_fin au FROM organisation_ue WHERE ue_num = ? AND annee_scolaire = ?').all(ue, annee);
     const nomUE = db.prepare('SELECT ue_nom FROM ue WHERE ue_num = ? ORDER BY annee_scolaire DESC LIMIT 1').get(ue)?.ue_nom || `UE ${ue}`;
+    // Des périodes de stage pour cette UE : un stage par période de la classe de l'étudiant qui n'en a pas encore.
+    const pers = db.prepare('SELECT * FROM stage_periode WHERE annee_scolaire = ? AND ue_num = ? ORDER BY bloc, numero, org').all(annee, ue);
+    if (pers.length) {
+      for (const i of db.prepare(`SELECT e.id, e.nom, e.prenom, e.section_rattachement section, COALESCE(i.num_organisation, 1) org FROM etudiant_inscription i
+          JOIN etudiant e ON e.id = i.etudiant_id WHERE i.annee_scolaire = ? AND i.ue_num = ?${sansNonAdmis()}`).all(annee, ue)) {
+        const sec = i.section || orgs[0]?.section || null;
+        if (perim && sec && !perim.includes(sec)) continue;
+        const siennes = pers.filter(p => p.org === i.org);
+        for (const p of (siennes.length ? siennes : pers.filter(p => p.org === pers[0].org))) {
+          const deja = db.prepare(`SELECT 1 FROM stage s JOIN stage_periode q ON q.id = s.periode_id WHERE s.etudiant_id = ? AND s.annee_scolaire = ? AND s.ue_num = ?
+            AND q.bloc = ? AND q.numero = ? AND COALESCE(s.statut, '') <> 'annule'`).get(i.id, annee, ue, p.bloc, p.numero);
+          if (deja) continue;
+          out.push({ etudiant_id: i.id, nom: `${String(i.nom).toUpperCase()} ${i.prenom}`, section: sec, ue_num: ue, ue_nom: nomUE, org: i.org,
+            periode_id: p.id, periode: `Stage ${p.numero}${p.classe ? ` · ${p.classe}` : ''}`, du: p.date_debut, au: p.date_fin });
+        }
+      }
+      continue;
+    }
     for (const i of db.prepare(`SELECT e.id, e.nom, e.prenom, e.section_rattachement section, COALESCE(i.num_organisation, 1) org FROM etudiant_inscription i
         JOIN etudiant e ON e.id = i.etudiant_id WHERE i.annee_scolaire = ? AND i.ue_num = ?${sansNonAdmis()}
         AND NOT EXISTS (SELECT 1 FROM stage s WHERE s.etudiant_id = e.id AND s.annee_scolaire = i.annee_scolaire AND s.ue_num = i.ue_num)`).all(annee, ue)) {
@@ -762,10 +879,11 @@ r.get('/propositions', authRequired, (req, res) => {
 });
 r.post('/propositions', authRequired, roleRequired(...ECRITURE), (req, res) => {
   const annee = String(req.body?.annee || ''); if (!annee) return res.status(400).json({ error: 'annee requise' });
-  const voulus = new Set((req.body?.items || []).map(x => `${x.etudiant_id}|${x.ue_num}`));
-  const choisis = propositions(annee, perimetre(req)).filter(p => voulus.has(`${p.etudiant_id}|${p.ue_num}`));
-  const ins = db.prepare(`INSERT INTO stage (etudiant_id, annee_scolaire, ue_num, section, date_debut, date_fin, intitule, statut, cree_par) VALUES (?,?,?,?,?,?,?,'prevu',?)`);
-  db.transaction(() => { for (const p of choisis) ins.run(p.etudiant_id, annee, p.ue_num, p.section, p.du, p.au, p.ue_nom, req.user?.email || null); })();
+  const cle = x => `${x.etudiant_id}|${x.ue_num}|${x.periode_id || ''}`;
+  const voulus = new Set((req.body?.items || []).map(cle));
+  const choisis = propositions(annee, perimetre(req)).filter(p => voulus.has(cle(p)));
+  const ins = db.prepare(`INSERT INTO stage (etudiant_id, annee_scolaire, ue_num, section, date_debut, date_fin, intitule, periode_id, statut, cree_par) VALUES (?,?,?,?,?,?,?,?,'prevu',?)`);
+  db.transaction(() => { for (const p of choisis) ins.run(p.etudiant_id, annee, p.ue_num, p.section, p.du, p.au, p.periode ? p.periode.split(' · ')[0] : p.ue_nom, p.periode_id || null, req.user?.email || null); })();
   res.json({ ok: true, crees: choisis.length });
 });
 
