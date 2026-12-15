@@ -749,7 +749,10 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                  où l'on est ne s'ouvre que d'un clic sur elle ; un second clic le referme. */
               const it = aTiroir && !replies.has(it0.key)
                 ? { ...it0, sous: undefined, onClick: () => basculerTiroir(it0.key) }
-                : aTiroir ? { ...it0, onClick: () => basculerTiroir(it0.key) } : it0;
+                : aTiroir ? { ...it0, onClick: () => basculerTiroir(it0.key) }
+                /* UN CLIC SUFFIT (Charles, 15 décembre 2026 : « on doit cliquer deux fois pour ouvrir le sous-menu, cela ne va
+                   pas ») : l'entrée qu'on ouvre arrive avec son tiroir déplié ; les autres se replient. Le second clic referme. */
+                : it0.onClick ? { ...it0, onClick: (...a) => { setReplies(new Set([it0.key])); return it0.onClick(...a); } } : it0;
               const Ic = it.icon;
               return (
                 /* LE FILET APPARTIENT AU TIROIR, PAS À LA RUBRIQUE AU-DESSUS.
