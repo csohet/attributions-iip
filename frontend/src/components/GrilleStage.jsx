@@ -4,7 +4,7 @@ import { IconInfoCircle } from '@tabler/icons-react';
 import { Encadre, PastilleEtat } from './ui.jsx';
 import { calculer, ECART_JUSTIFIE } from '../lib/grillesStage.js';
 import { TYPES_AESI, STATUTS, LIBELLE_STATUT, STATUTS_RAPPORT, LIBELLE_RAPPORT, FOURCHETTES, DEFAUTS, FOURCHETTES_RAPPORT,
-  DEFAUTS_RAPPORT, APPRECIATIONS, VALEURS_EQUIPE } from '../lib/grilleAesi.js';
+  DEFAUTS_RAPPORT, APPRECIATIONS, VALEURS_EQUIPE, criteresDe } from '../lib/grilleAesi.js';
 
 /* UNE GRILLE À NIVEAUX (stage) : une ligne par capacité (ou par item × critère pour le jury), un niveau par ligne ; la note
    suggérée se calcule en direct (même règle que le serveur), l'évaluateur fixe sa note de 0 à 20, justifiée sous 10 ou si elle
@@ -72,27 +72,36 @@ function GrilleAesi({ grille, lecture, envoyer, apres }) {
         return (
           <div key={i}>
             <div className="intertitre flex flex-wrap items-center gap-2">{comp.titre}
-              {!rapport && dc.statut && <PastilleEtat etat={ETAT_STATUT[dc.statut]}>{dc.statut}{dc.etoileNA ? ' — ★ non acquis' : ''}</PastilleEtat>}
+              {!rapport && dc.statut && <PastilleEtat etat={ETAT_STATUT[dc.statut]}>{dc.statut}</PastilleEtat>}
               {dc.pct != null && <span className="text-second text-slate-500 font-normal tabular-nums">{virgule(dc.pct)} %</span>}
             </div>
-            {comp.indicateurs.map((ind, j) => {
-              const k = `${i}.${j}`, s = rep[k];
-              const commenter = ['NA', 'EA'].includes(s) || rep[`c:${k}`];
+            {criteresDe(comp).map((cr, k) => {
+              const dk = dc.criteres?.[k] || {};
               return (
-                <div key={k} className="py-1.5 border-b border-slate-100 space-y-1">
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-center">
-                    <div className="min-w-0 text-sm">
-                      {ind.etoile && <span className="mr-1 font-semibold" style={{ color: 'var(--c-refuse)' }} title="Indicateur prépondérant : compte double ; non acquis, toute la compétence tombe à 0 %">★</span>}
-                      {ind.texte}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 justify-end">
-                      {rapport && champPct(`p:${k}`, s, FOURCHETTES_RAPPORT, DEFAUTS_RAPPORT)}
-                      <Niveaux niveaux={niveaux} valeur={s} lecture={lecture} onChange={v => poser(k, v)} />
-                    </div>
-                  </div>
-                  {commenter && (
-                    <textarea className="controle w-full min-h-[2.5rem] text-second" disabled={lecture} value={rep[`c:${k}`] || ''} data-reponses="justification-indicateur-stage"
-                      placeholder="Ce qui a manqué (ex. : hygiène des mains non réalisée aux moments requis)" onChange={e => poser(`c:${k}`, e.target.value)} />)}
+                <div key={k} className="pl-2 border-l-2 border-slate-100 mb-2">
+                  {cr.titre && <div className="text-sm font-medium pt-1 flex flex-wrap items-center gap-2">{cr.titre}
+                    {dk.statut && <PastilleEtat etat={ETAT_STATUT[dk.statut]}>{dk.acquis ? 'critère acquis' : 'critère non acquis'}{dk.etoileNA ? ' — ★ non acquis' : ''}</PastilleEtat>}</div>}
+                  {cr.indicateurs.map((ind, j) => {
+                    const cle = `${i}.${k}.${j}`, s = rep[cle];
+                    const commenter = ['NA', 'EA', 'VA'].includes(s) || rep[`c:${cle}`];
+                    return (
+                      <div key={cle} className="py-1.5 border-b border-slate-100 space-y-1">
+                        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-center">
+                          <div className="min-w-0 text-sm">
+                            <span className="text-slate-400 mr-1 tabular-nums">{k + 1}.{j + 1}</span>
+                            {ind.etoile && <span className="mr-1 font-semibold" style={{ color: 'var(--c-refuse)' }} title="Indicateur prépondérant : non acquis, le critère est non acquis">★</span>}
+                            {ind.texte}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 justify-end">
+                            {rapport && champPct(`p:${cle}`, s, FOURCHETTES_RAPPORT, DEFAUTS_RAPPORT)}
+                            <Niveaux niveaux={niveaux} valeur={s} lecture={lecture} onChange={v => poser(cle, v)} />
+                          </div>
+                        </div>
+                        {commenter && (
+                          <textarea className="controle w-full min-h-[2.5rem] text-second" disabled={lecture} value={rep[`c:${cle}`] || ''} data-reponses="justification-indicateur-stage"
+                            placeholder="Commentaires et objectifs (ex. : hygiène des mains non réalisée aux moments requis)" onChange={e => poser(`c:${cle}`, e.target.value)} />)}
+                      </div>);
+                  })}
                 </div>);
             })}
             {m.mode === 'fourchette' && dc.statut && dc.statut !== 'NA' && (
@@ -119,8 +128,8 @@ function GrilleAesi({ grille, lecture, envoyer, apres }) {
           {c.mention && <PastilleEtat etat={ETAT_STATUT[c.mention]}>{c.mention === 'A' ? 'A — acquis' : c.mention === 'VA' ? 'VA — voie d’acquisition' : 'NA — sous 50 %'}</PastilleEtat>}
           <span className="text-second text-slate-500">
             {m.type === 'stations' ? 'Moyenne des stations, chacune sur son maximum.'
-              : rapport ? 'NA 0 · VA 50 à 79 · A 80 à 100 ; ★ compte double ; ★ en NA : rapport à 0.'
-                : 'Statut de la compétence déduit des indicateurs (★ double, NO hors calcul) ; cote = moyenne des compétences.'}
+              : rapport ? 'NA 0 · VA 50 à 79 · A 80 à 100 ; ★ compte double ; ★ en NA : son critère compte 0.'
+                : 'Critère acquis si la moitié de ses indicateurs le sont (★ double ; ★ non acquis : critère NA) ; compétence acquise si tous ses critères le sont ; cote = moyenne des compétences.'}
           </span>
         </div>
         {c.bloque && <Encadre etat="surveiller">Pas encore de cote : {c.bloque}.</Encadre>}

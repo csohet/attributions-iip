@@ -190,8 +190,13 @@ function champsAccueil(l) {
   let sup = null; const nomSup = String(l.superviseur || '').replace(/^(mme|m\.|madame|monsieur)\s+/i, '').trim();
   if (nomSup) {
     const m = nomSup.split(/\s+/);
-    sup = professeurExistant(m[0], m.slice(1).join(' ')) || professeurExistant(m.slice(1).join(' '), m[0])
-      || db.prepare('SELECT id FROM professeur WHERE lower(nom) = lower(?)').all(nomSup).reduce((a, x, i, all) => (all.length === 1 ? x : a), null);
+    sup = professeurExistant(m[0], m.slice(1).join(' ')) || professeurExistant(m.slice(1).join(' '), m[0]);
+    if (!sup) {
+      // Le nom seul (« Caudron », « Van Belle ») : retenu s'il ne désigne qu'une fiche, espaces, traits d'union et accents ignorés.
+      const cle = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s'’-]/g, '');
+      const l2 = db.prepare('SELECT id, nom FROM professeur').all().filter(p => cle(p.nom) === cle(nomSup));
+      if (l2.length === 1) sup = l2[0];
+    }
   }
   return { annees_accueil: annees(l.annees), places_periode: Number.isInteger(p) && p >= 0 ? p : null, stages_admis: annees(l.stages_admis),
     superviseur_id: sup?.id || null, superviseur_nom: nomSup ? (sup ? nomSup : `${nomSup} (fiche introuvable)`) : null };

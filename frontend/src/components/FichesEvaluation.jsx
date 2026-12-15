@@ -9,14 +9,13 @@ import { IconPlus, IconTrash, IconPencil, IconClipboardList, IconUserPlus } from
 import { EnteteCarte, Fenetre } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
+import { texteCompetence, lireTexteCompetence, criteresDe } from '../lib/grilleAesi.js';
 
 const appel = (url, o = {}) => fetch(url, { ...o, headers: { ...authHeaders(), ...(o.body ? { 'Content-Type': 'application/json' } : {}) } })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j; });
 /* Le détail d'une grille AeSI s'écrit en texte : une ligne par indicateur, « ★ » ou « * » devant un indicateur prépondérant ;
    pour l'ECOS, une ligne par station, « intitulé | maximum ». */
-const versTexte = inds => (inds || []).map(i => `${i.etoile ? '★ ' : ''}${i.texte}`).join('\n');
-const depuisTexte = t => String(t || '').split('\n').map(l => l.trim()).filter(Boolean)
-  .map(l => /^[★*]/.test(l) ? { texte: l.replace(/^[★*]\s*/, ''), etoile: true } : { texte: l, etoile: false });
+
 const stationsTexte = st => (st || []).map(x => `${x.titre} | ${x.sur}`).join('\n');
 const depuisStations = t => String(t || '').split('\n').map(l => l.trim()).filter(Boolean)
   .map(l => { const [a, b] = l.split('|'); return { titre: (a || '').trim(), sur: Number(String(b || '20').replace(',', '.').trim()) }; });
@@ -25,8 +24,9 @@ const resumeGrille = f => {
   const d = lireJson(f.grille_json);
   if (!d) return null;
   if (d.stations) return `${d.stations.length} station${d.stations.length > 1 ? 's' : ''}`;
-  const inds = (d.competences || []).flatMap(c => c.indicateurs);
-  return `${d.competences?.length || 0} compétence(s) · ${inds.length} indicateur(s) · ${inds.filter(i => i.etoile).length} ★`;
+  const crits = (d.competences || []).flatMap(c => criteresDe(c));
+  const inds = crits.flatMap(cr => cr.indicateurs);
+  return `${d.competences?.length || 0} compétence(s) · ${crits.length} critère(s) · ${inds.length} indicateur(s) · ${inds.filter(i => i.etoile).length} ★`;
 };
 
 const MODELES = {
@@ -145,17 +145,17 @@ function EditerFiche({ annee, domaine, ue, fiche, modele, rempliPar, grilles = [
   const g = grilles.find(x => x.cle === f.grille);
   const [comps, setComps] = useState(() => {
     const dj = lireJson(fiche?.grille_json);
-    return dj?.competences?.length ? dj.competences.map(c => ({ ...c, texte: versTexte(c.indicateurs) })) : null;
+    return dj?.competences?.length ? dj.competences.map(c => ({ ...c, texte: texteCompetence(c) })) : null;
   });
   const [stations, setStations] = useState(() => stationsTexte(lireJson(fiche?.grille_json)?.stations));
   const compsVues = comps || acquis.map(a => ({ aa_code: a.aa_code, titre: `${a.aa_code} — ${a.description}`.slice(0, 300), texte: '' }));
   const majComp = (i, k, v) => setComps(compsVues.map((c, j) => (j === i ? { ...c, [k]: v } : c)));
   const reprendre = id => {
     const dj = lireJson(voisines.find(x => String(x.id) === String(id))?.grille_json);
-    if (dj?.competences) setComps(dj.competences.map(c => ({ ...c, texte: versTexte(c.indicateurs) })));
+    if (dj?.competences) setComps(dj.competences.map(c => ({ ...c, texte: texteCompetence(c) })));
   };
   const grilleDetail = !g?.detail ? undefined : g.type === 'stations' ? { stations: depuisStations(stations) }
-    : { competences: compsVues.map(c => ({ aa_code: c.aa_code, titre: c.titre, indicateurs: depuisTexte(c.texte) })).filter(c => c.indicateurs.length) };
+    : { competences: compsVues.map(c => ({ aa_code: c.aa_code, titre: c.titre, criteres: lireTexteCompetence(c.texte) })).filter(c => c.criteres.length) };
   const detailOk = !g?.detail || (g.type === 'stations' ? grilleDetail.stations.length && grilleDetail.stations.every(x => x.titre && x.sur > 0) : grilleDetail.competences.length);
   const aesi = g?.detail && g.type !== 'capacites' && g.type !== 'domaines';
   const maj = (k, v) => setF(x => ({ ...x, [k]: v }));
@@ -227,12 +227,12 @@ function EditerFiche({ annee, domaine, ue, fiche, modele, rempliPar, grilles = [
                   {voisines.filter(v => !lireJson(v.grille_json)?.stations).map(v => <option key={v.id} value={v.id}>{v.intitule}</option>)}
                 </select>)}
             </div>
-            <div className="text-second text-slate-500">Une ligne par indicateur ; « ★ » ou « * » devant un indicateur prépondérant (il compte double ; non acquis, toute la compétence tombe à 0 %). Une compétence sans indicateur n’entre pas dans la grille.</div>
+            <div className="text-second text-slate-500">« 1. … » ouvre un critère ; chaque ligne suivante est un indicateur (son numéro « 1.1 » est retiré) ; « ★ » devant, ou « ★ prépondérant » en fin de ligne, le rend prépondérant. On peut coller la grille depuis Word. Une compétence sans indicateur n’entre pas dans la grille.</div>
             {!compsVues.length && <div className="text-slate-600">Aucun acquis n’est lié à ce cours : les compétences en viennent.</div>}
             {compsVues.map((c, i) => (
               <div key={c.aa_code || i} className="rounded-champ border p-2 space-y-1" style={{ borderColor: 'var(--menu-bord)' }}>
                 <input className="controle w-full font-semibold" value={c.titre} maxLength={300} onChange={e => majComp(i, 'titre', e.target.value)} />
-                <textarea className="controle w-full min-h-[5rem]" value={c.texte} data-reponses="non" placeholder={'★ Hygiène des mains aux moments requis\nPort des gants adapté'}
+                <textarea className="controle w-full min-h-[5rem]" value={c.texte} data-reponses="non" placeholder={'1. Appliquer les principes d’hygiène\n★ l’hygiène des mains est réalisée aux moments requis\nle matériel est préparé sans contamination'}
                   onChange={e => majComp(i, 'texte', e.target.value)} />
               </div>))}
           </div>)}

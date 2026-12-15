@@ -136,7 +136,7 @@ function ecrireGrilleAesi(f, m, etudiantId, stageId, evaluateur, body, auteur) {
     if (k === 'app') { if (!APPRECIATIONS[v]) return { status: 400, error: `Appréciation inconnue « ${v} ».` }; reponses.app = v; continue; }
     if (/^c:/.test(k)) { reponses[k] = String(v).trim().slice(0, 2000); continue; }
     if (/^[ps]:/.test(k)) { reponses[k] = String(v).replace(',', '.').trim().slice(0, 12); continue; }
-    if (/^\d+\.\d+$/.test(k)) { if (!codes.has(v)) return { status: 400, error: `Statut inconnu « ${v} » (${k}).` }; reponses[k] = v; continue; }
+    if (/^\d+\.\d+\.\d+$/.test(k)) { if (!codes.has(v)) return { status: 400, error: `Statut inconnu « ${v} » (${k}).` }; reponses[k] = v; continue; }
   }
   const c = calculerAesi(m, m.d || {}, reponses);
   if (c.manque.length) return { status: 400, error: `À compléter : ${c.manque.join(' · ')}.`, erreurs: c.manque };
@@ -200,7 +200,8 @@ export function ecrireSyntheseAesi(annee, ueNum, etudiantId, auteur) {
     db.prepare(`INSERT INTO aesi_synthese (annee_scolaire, ue_num, cours_code, evaluation_id) VALUES (?,?,?,?)
       ON CONFLICT(annee_scolaire, ue_num) DO UPDATE SET cours_code = excluded.cours_code, evaluation_id = excluded.evaluation_id`).run(annee, ueNum, cours, ev);
     const lien = db.prepare('INSERT OR IGNORE INTO carnet_evaluation_aa (evaluation_id, aa_code, poids) VALUES (?,?,1)');
-    const acquis = db.prepare(`SELECT DISTINCT aa_code FROM aa_ponderation WHERE annee_scolaire = ? AND cours_code = ?`).all(annee, cours);
+    let acquis = db.prepare(`SELECT DISTINCT aa_code FROM aa_ponderation WHERE annee_scolaire = ? AND cours_code = ?`).all(annee, cours);
+    if (!acquis.length) acquis = db.prepare('SELECT aa_code FROM aa WHERE ue_num = ? AND (cours_code = ? OR cours_code IS NULL)').all(ueNum, cours);
     for (const a of acquis) lien.run(ev, a.aa_code);
   }
   const c = coteUE(annee, ueNum, etudiantId);
