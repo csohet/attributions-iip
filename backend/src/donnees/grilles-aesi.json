@@ -1,0 +1,366 @@
+{
+ "_lire": "Les critères et indicateurs des grilles de l'enseignement clinique AeSI (UE 337.1), par numéro d'acquis. « stage » : grille de l'équipe soignante et du superviseur ; « rapport » : grille du rapport de stage. Repris par le Dispositif AeSI ; retouchés ensuite dans Lucie.",
+ "337": {
+  "stage": {
+   "AA1": [
+    {
+     "titre": "1. Présenter oralement un bénéficiaire de soins (BS) à partir d’observations physiques, sociales, environnementales et psychiques, de son dossier et des sources orales, en les reliant à l’anatomie, à l’approche relationnelle, aux visées thérapeutiques et aux étapes de la démarche en soins",
+     "indicateurs": [
+      {
+       "texte": "les observations physiques, sociales, environnementales et psychiques sont présentées de manière précise et complète",
+       "etoile": false
+      },
+      {
+       "texte": "les informations issues du dossier infirmier et des transmissions de l’équipe sont citées avec exactitude et clairement distinguées de ses propres observations",
+       "etoile": false
+      },
+      {
+       "texte": "les données sont classées de façon cohérente et structurée selon les étapes de la démarche en soins",
+       "etoile": false
+      },
+      {
+       "texte": "des liens pertinents sont établis avec l’anatomie, l’approche relationnelle et les visées thérapeutiques",
+       "etoile": false
+      },
+      {
+       "texte": "la présentation orale est claire, fluide et utilise une terminologie professionnelle correcte",
+       "etoile": false
+      }
+     ]
+    }
+   ],
+   "AA2": [
+    {
+     "titre": "1. Proposer, avant la prise en soins d’un BS choisi, une programmation de ses interventions selon le plan de soins de référence, en favorisant l’indépendance du BS",
+     "indicateurs": [
+      {
+       "texte": "la programmation est proposée avant la prise en soins et est cohérente avec le plan de soins de référence",
+       "etoile": false
+      },
+      {
+       "texte": "les soins sont ordonnés de façon logique et réaliste (priorités, durée, matériel nécessaire)",
+       "etoile": false
+      },
+      {
+       "texte": "la programmation tient compte de l’autonomie du BS et des moyens de favoriser son indépendance",
+       "etoile": false
+      },
+      {
+       "texte": "la programmation est justifiée avec pertinence lorsque l’enseignant ou l’équipe la questionne",
+       "etoile": false
+      }
+     ]
+    }
+   ],
+   "AA3": [
+    {
+     "titre": "1. Respecter l’environnement, le confort, la sécurité et le bien-être physique et psychique du BS lors des soins appliqués en situation réelle, selon le plan de soins de référence",
+     "indicateurs": [
+      {
+       "texte": "l’environnement du BS est respecté et remis en ordre après les soins avec soin et rigueur",
+       "etoile": false
+      },
+      {
+       "texte": "le confort et la position du BS sont vérifiés avant, pendant et après le soin",
+       "etoile": false
+      },
+      {
+       "texte": "les mesures de sécurité sont appliquées systématiquement (sonnette à portée, barrières, freins, … selon la situation)",
+       "etoile": true
+      },
+      {
+       "texte": "l’intimité, la pudeur et le bien-être psychique du BS sont préservés par des attitudes et des paroles adaptées",
+       "etoile": false
+      },
+      {
+       "texte": "les réactions du BS (douleur, inconfort, anxiété) sont repérées et prises en compte de manière adéquate",
+       "etoile": false
+      }
+     ]
+    },
+    {
+     "titre": "2. Proposer une adaptation des soins en fonction des spécificités et des préférences du BS",
+     "indicateurs": [
+      {
+       "texte": "les spécificités du BS (autonomie, habitudes de vie, culture, difficultés) sont identifiées avec pertinence",
+       "etoile": false
+      },
+      {
+       "texte": "les préférences du BS sont recueillies avec respect et intégrées dans le soin lorsque c’est possible",
+       "etoile": false
+      },
+      {
+       "texte": "l’adaptation proposée est cohérente avec le plan de soins et sécuritaire",
+       "etoile": false
+      },
+      {
+       "texte": "l’adaptation est présentée et justifiée clairement à l’enseignant ou à l’équipe",
+       "etoile": false
+      }
+     ]
+    },
+    {
+     "titre": "3. Appliquer et justifier les principes de base d’hygiène, d’asepsie et de sécurité",
+     "indicateurs": [
+      {
+       "texte": "l’hygiène des mains est réalisée aux moments requis, avec une technique correcte",
+       "etoile": true
+      },
+      {
+       "texte": "la tenue professionnelle et les équipements de protection sont adaptés et utilisés correctement",
+       "etoile": true
+      },
+      {
+       "texte": "le matériel est préparé et manipulé de façon rigoureuse (propre/sale, asepsie), sans contamination",
+       "etoile": false
+      },
+      {
+       "texte": "les gestes de soins respectent les principes de sécurité de façon autonome et sans rappel",
+       "etoile": false
+      },
+      {
+       "texte": "les choix d’hygiène, d’asepsie et de sécurité sont justifiés avec précision et une terminologie correcte",
+       "etoile": false
+      }
+     ]
+    }
+   ],
+   "AA4": [
+    {
+     "titre": "1. Appliquer les techniques de manutention pertinentes et les principes d’ergonomie lors des soins en situation réelle",
+     "indicateurs": [
+      {
+       "texte": "la technique de manutention choisie est adaptée à l’autonomie, au confort et à la sécurité du BS",
+       "etoile": false
+      },
+      {
+       "texte": "les principes d’ergonomie sont respectés (posture, hauteur du lit, utilisation des appuis, aides techniques)",
+       "etoile": false
+      },
+      {
+       "texte": "le BS est informé et sollicité dans la mesure de ses capacités pour favoriser son indépendance",
+       "etoile": false
+      },
+      {
+       "texte": "les gestes sont exécutés avec dextérité, fluidité et sans mouvement brusque",
+       "etoile": false
+      },
+      {
+       "texte": "le choix de la technique est justifié de manière cohérente",
+       "etoile": false
+      }
+     ]
+    }
+   ],
+   "AA5": [
+    {
+     "titre": "1. Transmettre et/ou consigner les observations, les interventions réalisées et, si possible, leurs résultats",
+     "indicateurs": [
+      {
+       "texte": "les observations et interventions sont transmises oralement et/ou par écrit de façon précise, complète et chronologique",
+       "etoile": false
+      },
+      {
+       "texte": "les informations sont objectives, factuelles et exprimées avec une terminologie professionnelle correcte",
+       "etoile": false
+      },
+      {
+       "texte": "les résultats du soin ou les réactions du BS sont mentionnés lorsque c’est possible",
+       "etoile": false
+      },
+      {
+       "texte": "le secret professionnel est respecté dans les transmissions et les écrits",
+       "etoile": true
+      },
+      {
+       "texte": "les écrits sont lisibles et conformes aux règles de la langue française",
+       "etoile": false
+      }
+     ]
+    },
+    {
+     "titre": "2. Se familiariser au travail en équipe soignante en sollicitant les informations nécessaires à sa pratique et en répercutant auprès de l’équipe ses propres observations",
+     "indicateurs": [
+      {
+       "texte": "les informations nécessaires à sa pratique sont demandées à bon escient auprès des bonnes personnes",
+       "etoile": false
+      },
+      {
+       "texte": "ses observations sont répercutées spontanément à l’équipe, en particulier lorsqu’elles sont inhabituelles",
+       "etoile": false
+      },
+      {
+       "texte": "les consignes reçues sont comprises, appliquées et reformulées si nécessaire",
+       "etoile": false
+      },
+      {
+       "texte": "une attitude de collaboration respectueuse envers les membres de l’équipe est adoptée",
+       "etoile": false
+      }
+     ]
+    }
+   ],
+   "AA6": [
+    {
+     "titre": "1. Identifier et adopter des savoir-faire comportementaux professionnels vis-à-vis du BS et de son entourage (écoute, disponibilité, capacité d’adaptation à l’environnement, discrétion, …)",
+     "indicateurs": [
+      {
+       "texte": "le BS et son entourage sont accueillis avec courtoisie et sont abordés avec respect",
+       "etoile": false
+      },
+      {
+       "texte": "une écoute attentive est manifestée (reformulation, regard, attitude) et le BS est pris en compte dans ses demandes",
+       "etoile": false
+      },
+      {
+       "texte": "une disponibilité est montrée et l’attitude est adaptée à l’environnement et au contexte du service",
+       "etoile": false
+      },
+      {
+       "texte": "la discrétion et la confidentialité sont respectées dans les paroles et les comportements",
+       "etoile": true
+      }
+     ]
+    },
+    {
+     "titre": "2. Opérer une mise en perspective des apprentissages effectués pendant le stage et évaluer les compétences qui restent à acquérir",
+     "indicateurs": [
+      {
+       "texte": "les apprentissages réalisés pendant le stage sont décrits avec précision, appuyés par des exemples concrets",
+       "etoile": false
+      },
+      {
+       "texte": "ses forces et ses difficultés sont identifiées avec lucidité et cohérence",
+       "etoile": false
+      },
+      {
+       "texte": "les compétences restant à acquérir sont formulées clairement",
+       "etoile": false
+      },
+      {
+       "texte": "des pistes d’amélioration réalistes sont proposées",
+       "etoile": false
+      },
+      {
+       "texte": "les remarques de l’encadrement sont accueillies et intégrées de façon constructive",
+       "etoile": false
+      }
+     ]
+    }
+   ]
+  },
+  "rapport": {
+   "AA7": [
+    {
+     "titre": "1. Rédiger et présenter un rapport portant sur une situation clinique structurée d’un BS, à l’aide des supports mis à disposition, dans le respect de la langue française et du secret professionnel",
+     "indicateurs": [
+      {
+       "texte": "les supports mis à disposition par le chargé de cours sont utilisés correctement",
+       "etoile": false
+      },
+      {
+       "texte": "le rapport est structuré de façon claire et cohérente, selon les étapes de la démarche en soins",
+       "etoile": false
+      },
+      {
+       "texte": "l’orthographe, la syntaxe et la terminologie professionnelle sont corrects",
+       "etoile": false
+      },
+      {
+       "texte": "l’anonymat du BS et le secret professionnel sont respectés",
+       "etoile": true
+      },
+      {
+       "texte": "la présentation du rapport est claire et rigoureuse",
+       "etoile": false
+      }
+     ]
+    },
+    {
+     "titre": "2. Présenter le BS à l’aide d’une collecte de données pertinente (équipe soignante, observation directe du BS et de son environnement, dossier)",
+     "indicateurs": [
+      {
+       "texte": "les données proviennent des trois sources : équipe soignante, observation directe et dossier",
+       "etoile": false
+      },
+      {
+       "texte": "les données retenues sont pertinentes, précises et utiles à la situation",
+       "etoile": false
+      },
+      {
+       "texte": "les sources des données sont identifiées clairement",
+       "etoile": false
+      },
+      {
+       "texte": "les données sont classées de manière cohérente",
+       "etoile": false
+      }
+     ]
+    },
+    {
+     "titre": "3. Réaliser l’observation et l’analyse systématiques de la situation via un modèle conceptuel",
+     "indicateurs": [
+      {
+       "texte": "le modèle conceptuel est utilisé de façon systématique et rigoureuse",
+       "etoile": false
+      },
+      {
+       "texte": "les observations sont réparties correctement dans les composantes du modèle",
+       "etoile": false
+      },
+      {
+       "texte": "l’analyse établit des liens cohérents entre les données observées",
+       "etoile": true
+      },
+      {
+       "texte": "les éléments d’analyse sont justifiés par des éléments précis de la situation",
+       "etoile": false
+      }
+     ]
+    },
+    {
+     "titre": "4. Présenter de façon succincte les problèmes de santé actuels du BS",
+     "indicateurs": [
+      {
+       "texte": "les problèmes de santé actuels sont identifiés avec pertinence",
+       "etoile": false
+      },
+      {
+       "texte": "ils sont formulés de manière succincte, claire et précise",
+       "etoile": false
+      },
+      {
+       "texte": "ils sont cohérents avec les données collectées et l’analyse",
+       "etoile": true
+      },
+      {
+       "texte": "ils sont hiérarchisés ou regroupés logiquement",
+       "etoile": false
+      }
+     ]
+    },
+    {
+     "titre": "5. Présenter une liste actualisée des traitements médicamenteux et non médicamenteux et leurs visées thérapeutiques",
+     "indicateurs": [
+      {
+       "texte": "la liste et la posologie des traitements médicamenteux sont complètes et actualisées par rapport au dossier",
+       "etoile": true
+      },
+      {
+       "texte": "les traitements non médicamenteux sont mentionnés avec précision",
+       "etoile": false
+      },
+      {
+       "texte": "la visée thérapeutique de chaque traitement est exprimée avec justesse",
+       "etoile": false
+      },
+      {
+       "texte": "les noms des médicaments et la terminologie sont correctement orthographiés",
+       "etoile": false
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

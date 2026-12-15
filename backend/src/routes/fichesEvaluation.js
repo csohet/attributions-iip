@@ -18,7 +18,13 @@ import { estEpreuveIntegree } from './acquis.js';
 import { acquisDuCours } from './mesCours.js';
 import { migrerCarnet } from '../lib/carnet.js';
 import { MODELES, migrerGrilles } from '../lib/grillesStage.js';
+import fs from 'fs';
+import path from 'path';
 import { TYPES_AESI, lireDetail, formeDetail } from '../lib/grilleAesi.js';
+
+/* Le modèle de départ des grilles AeSI (critères et indicateurs, par numéro d'acquis), repris par le Dispositif AeSI. */
+const GRILLES_AESI = (() => { try { return JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'donnees', 'grilles-aesi.json'), 'utf8')); } catch { return {}; } })();
+const numeroAA = code => Number(String(code || '').match(/\.(\d+)$/)?.[1]) || null;
 
 const r = Router();
 const DIRECTION = ['admin', 'directeur', 'directeur_adjoint'];
@@ -229,15 +235,22 @@ r.post('/dispositif-aesi', authRequired, (req, res) => {
   const u = uesDuDomaine('stage', annee).find(x => x.ue_num === ue);
   if (!u) return res.status(400).json({ error: 'Cette UE n’a pas de cours de stage cette année.' });
   if (!peutRegler(req.user, u.section, 'stage')) return res.status(403).json({ error: 'La coordination de la section ou un responsable désigné règle ces fiches.' });
-  const acquis = acquisDuCours(cours, ue, annee);
-  if (!acquis.length) return res.status(400).json({ error: 'Aucun acquis n’est lié à ce cours : les compétences de la grille en viennent.' });
-  const competences = acquis.map(a => ({ aa_code: a.aa_code, titre: `${a.aa_code} — ${a.description}`.slice(0, 300), indicateurs: [] }));
+  let acquis = acquisDuCours(cours, ue, annee);
+  if (!acquis.length) acquis = db.prepare("SELECT aa_code, COALESCE(description, '') description FROM aa WHERE ue_num = ? ORDER BY aa_num, aa_code").all(ue);
+  if (!acquis.length) return res.status(400).json({ error: 'Aucun acquis connu pour cette UE : les compétences de la grille en viennent.' });
+  const modele = GRILLES_AESI[String(ue)] || {};
+  const competencesDe = partie => {
+    const m = modele[partie];
+    const choisis = m ? acquis.filter(a => m[`AA${numeroAA(a.aa_code)}`]) : acquis;
+    return (choisis.length ? choisis : acquis).map(a => ({ aa_code: a.aa_code, titre: `${a.aa_code} — ${a.description}`.slice(0, 400),
+      criteres: m?.[`AA${numeroAA(a.aa_code)}`] || [] }));
+  };
   const existantes = new Set(db.prepare(`SELECT grille FROM fiche_modele WHERE annee_scolaire = ? AND domaine = 'stage' AND ue_num = ?`).all(annee, ue).map(x => x.grille));
   const crees = [];
   db.transaction(() => {
     for (const d of DISPOSITIF_AESI) {
       if (existantes.has(d.grille)) continue;
-      const detail = d.grille === 'aesi_ecos' ? { stations: [] } : { competences };
+      const detail = d.grille === 'aesi_ecos' ? { stations: [] } : { competences: competencesDe(d.grille === 'aesi_rapport' ? 'rapport' : 'stage') };
       const f = { ue, cours, intitule: d.intitule, sur: 20, poids: d.poids, criteres: [], grille: d.grille };
       const evId = ecrireCarnet(f, annee, qui(req));
       const ordre = (db.prepare(`SELECT MAX(ordre) m FROM fiche_modele WHERE annee_scolaire = ? AND domaine = 'stage' AND ue_num = ?`).get(annee, ue)?.m ?? 0) + 1;
