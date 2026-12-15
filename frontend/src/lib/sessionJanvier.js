@@ -154,3 +154,42 @@ export function surveillantsSession(D) {
   }).sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'fr'));
 }
 
+
+/** QUI SURVEILLE OÙ (Charles, 14-15/12 : « je ne comprends pas qui surveille quel examen ; les liens entre organisation des examens et
+ *  locaux » ; « le titulaire est dans le local de la colonne U ; parfois deux groupes dans un local, donc deux profs »).
+ *  Pour chaque écrit : ses locaux dans l'ordre du fichier (LOCAL 1 = colonne U, puis 2…5, puis le local inclusif), les titulaires dans
+ *  LOCAL 1, les surveillants nommés dans les locaux suivants, dans l'ordre des colonnes SURVEILLANCE ; un surveillant de plus que de
+ *  locaux va au local qui a le plus d'étudiants par personne. Un local sans personne est « à trouver ».
+ *  Puis, local par local, les écrits qui s'y chevauchent se réunissent : deux groupes dans un local, deux professeurs.
+ *  Rend, pour un jour : [{ local, h1, h2, epreuves: [{ l, n, inclusif }], personnes: [{ nom, titulaire, ri }], etudiants, manque }]. */
+export function surveillanceDuJour(D, P, date) {
+  const places = [];   // { local, l, n, inclusif, personnes }
+  for (const l of D.examens.lignes.filter(x => x.date === date && x.nature === 'ecrit')) {
+    const r = P.parLigne.get(l.ri);
+    const salles = (r?.locaux || []).map(([nom, n]) => ({ local: nom, l, n: n ?? null, inclusif: false, personnes: [] }));
+    if (l.inclusif) salles.push({ local: l.inclusif[0], l, n: l.inclusif[1], inclusif: true, personnes: [] });
+    if (!salles.length) continue;
+    const gens = surveillantsDe(l);
+    gens.filter(g => g.titulaire).forEach(g => salles[0].personnes.push({ ...g, ri: l.ri }));
+    let k = salles[0].personnes.length ? 1 : 0;
+    for (const g of gens.filter(x => !x.titulaire)) {
+      if (k < salles.length) { salles[k++].personnes.push({ ...g, ri: l.ri }); continue; }
+      const cible = [...salles].sort((a, b) => (b.n || 0) / (b.personnes.length || 0.5) - (a.n || 0) / (a.personnes.length || 0.5))[0];
+      cible.personnes.push({ ...g, ri: l.ri });
+    }
+    places.push(...salles);
+  }
+  const groupes = [];
+  for (const p of places.sort((a, b) => a.local.localeCompare(b.local) || a.l.h1 - b.l.h1)) {
+    const fin = Math.max(p.l.h2, p.inclusif && p.l.tiers ? (minutesDe(p.l.tiers) ?? p.l.h2) : p.l.h2);
+    const g = groupes.find(x => x.local === p.local && x.h1 < fin && p.l.h1 < x.h2);
+    if (g) { g.epreuves.push(p); g.h2 = Math.max(g.h2, fin); g.h1 = Math.min(g.h1, p.l.h1); }
+    else groupes.push({ local: p.local, h1: p.l.h1, h2: fin, epreuves: [p] });
+  }
+  return groupes.map(g => {
+    const personnes = []; for (const e of g.epreuves) for (const x of e.personnes) if (!personnes.some(y => y.nom.toUpperCase() === x.nom.toUpperCase())) personnes.push(x);
+    const etudiants = g.epreuves.reduce((t, e) => t + (e.n || 0), 0);
+    return { ...g, personnes, etudiants, manque: personnes.length ? 0 : 1 };
+  }).sort((a, b) => a.h1 - b.h1 || a.local.localeCompare(b.local, 'fr', { numeric: true }));
+}
+const minutesDe = t => { const m = /(\d{1,2})\s*[hH:.]\s*(\d{0,2})/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2] || 0) : null; };
