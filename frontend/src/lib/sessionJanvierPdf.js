@@ -5,7 +5,7 @@
  * la session, profil jour par jour), puis un jour par page — la journée des locaux heure par heure, puis les activités et leurs locaux.
  * Composé ici, rendu par `POST /api/impression/pdf` (page_css, couverture_html).
  */
-import { chiffresSession, planDesBancs, placerDansLesBancs } from './sessionJanvier.js';
+import { chiffresSession, planDesBancs, placerDansLesBancs, nomDisposition } from './sessionJanvier.js';
 import { couleurCursus } from './teinteCours.js';
 import { statsSalles, PERIODES, ETABLISSEMENTS, PLAGES, niveauOccupation } from './statsSalles.js';
 
@@ -300,13 +300,13 @@ export function documentExamensCursus(D, P, S, places, { cursus: choix = null } 
 
 function svgPlan(D, x) {
   const pl = planDesBancs(D, x.local);
-  const { bancs, sansBanc } = placerDansLesBancs(pl, x.epreuves.map(e => e.n || 0));
+  const { bancs, sansBanc, disposition } = placerDansLesBancs(pl, x.epreuves.map(e => e.n || 0));
   const T = 14, G = 3, A = 8, allees = new Set(pl.allees || []);
   const yDe = r => r * (T + G) + [...allees].filter(a => a <= r).length * A;
   const l = pl.par_rangee * (T + G), h = yDe(pl.rangees - 1) + T;
   const r = bancs.map(([rg, c, e, libre]) => `<rect x="${c * (T + G)}" y="${yDe(rg)}" width="${T}" height="${T}" rx="2" fill="${e == null ? (libre ? '#fff' : '#EEF1F5') : couleurCursus(x.epreuves[e].l.section)}" fill-opacity="${e == null ? 1 : (e % 2 ? 0.65 : 1)}" stroke="${libre ? '#B4BECB' : '#D5DAE1'}" stroke-width="0.5"${libre ? ' stroke-dasharray="2 1.5"' : ''}/>`).join('');
   return `<svg viewBox="-2 -2 ${l + 4} ${h + 14}" style="width:100%;max-height:52mm">${r}<rect x="0" y="${h + 6}" width="${l - G}" height="5" rx="1" fill="#C9D0D9"/><text x="${l / 2}" y="${h + 13.5}" text-anchor="middle" fill="#64748B" font-size="4">tableau</text></svg>
-    <div class="gris" style="font-size:6.5pt">${pl.approx ? 'Plan approché depuis les places' : `${pl.rangees} rangées × ${pl.par_rangee} bancs`}${sansBanc ? ` · <span class="rouge">${sansBanc} sans banc</span>` : ''}</div>`;
+    <div class="gris" style="font-size:6.5pt">${esc(nomDisposition(disposition))} · ${pl.approx ? 'plan approché depuis les places' : `${pl.rangees} rangées × ${pl.par_rangee} bancs`}${sansBanc ? ` · <span class="rouge">${sansBanc} sans banc</span>` : ''}</div>`;
 }
 
 /** Par local : une page par local, ses créneaux d'écrit, puis le plan des bancs de chaque créneau. */
@@ -322,7 +322,7 @@ export function documentExamensLocaux(D, P, S, places, { locaux: choix = null } 
       <div style="font-size:6.5pt;margin-bottom:1mm">${x.epreuves.map((e, k) => `<span class="pastille" style="background:${couleurCursus(e.l.section)};opacity:${k % 2 ? 0.65 : 1}"></span>${x.epreuves.length > 1 ? `${String.fromCharCode(65 + k)} · ` : ''}${esc(cursusE(e))}${e.n ? ` (${e.n})` : ''}`).join(' &nbsp; ')}</div>${svgPlan(D, x)}</div>`).join('');
     return `<section class="page">${tete('Campus Erasme · session de janvier · par local', esc(lc), chiffresDe(L))}
       <table><thead><tr><th>Jour</th><th>Heure</th><th>Épreuve(s)</th><th style="text-align:right">Étudiants / places</th><th style="text-align:right">Surveillants</th><th>Qui</th></tr></thead><tbody>${rows}</tbody></table>
-      ${p ? `<div class="legende">Grille des places : ${p.p1} seul (une place entre)${p.p2 ? `, ${p.p2} par épreuve à deux (A/B)` : ''}. Un rang libre tous les deux rangs (pointillé).</div>` : ''}
+      ${p ? `<div class="legende">Grille des places : ${p.p1} seul (une place entre)${p.p2 ? `, ${p.p2} par épreuve à deux (A/B)` : ''}. Les bancs en pointillé restent vides (le damier est indiqué sous chaque plan).</div>` : ''}
       <div class="surtitre" style="margin-top:5mm">Le plan des bancs, créneau par créneau</div><div class="plans">${plans}</div></section>`;
   });
   return enveloppe(pages);

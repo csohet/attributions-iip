@@ -282,32 +282,85 @@ export function surveillanceSession(D, P) {
 /** UN RANG LIBRE TOUS LES DEUX RANGS (Charles, 15/12/2026) : les rangs 3, 6, 9… restent vides, pour circuler et surveiller. */
 export const rangLibre = r => r % 3 === 2;
 
-/** LE PLAN DES BANCS d'un local : encodé (rangées × bancs, allées), sinon une grille approchée tirée de ses places « 1 classe »
- *  (une place sur deux occupée, un rang sur trois libre : trois bancs par place). */
-export function planDesBancs(D, local) {
-  const b = D.examens?.bancs?.[local];
-  if (b) return { ...b, approx: false };
-  const p1 = locauxExamen(D).find(l => l.nom === local)?.p1 || 30;
-  const par = Math.max(4, Math.round(Math.sqrt(3 * p1 * 1.6))), rangees = Math.max(3, Math.ceil((3 * p1) / par));
-  return { rangees, par_rangee: par, allees: [], approx: true };
+const md = (a, n) => ((a % n) + n) % n;
+/** LES DAMIERS (Charles, 15/12/2026 : « choisir le type de damier : étudiants alignés, un rang sur deux, un banc sur deux ou trois… »).
+ *  Rangés du plus aéré au plus serré. `seul(r, c)` dit si le banc r × c peut recevoir un étudiant ; ce qu'on choisit est ce qu'on voit,
+ *  qu'il y ait une épreuve ou plusieurs (A, B… alternent alors banc après banc, décalées d'un rang à l'autre). `part` = la part des bancs
+ *  occupables. « auto » prend le plus aéré où tout le monde tient. */
+export const DISPOSITIONS = [
+  { cle: 'aere', nom: 'Très aéré', sous: 'un rang sur deux, un banc sur deux en quinconce', part: 1 / 4,
+    seul: (r, c) => r % 2 === 0 && md(c + r / 2, 2) === 0 },
+  { cle: 'diagonale', nom: 'Un sur trois en diagonale', sous: 'un banc sur trois, décalé d’un cran à chaque rang', part: 1 / 3,
+    seul: (r, c) => md(c - r, 3) === 0 },
+  { cle: 'deux_rangs', nom: 'Deux rangs, un libre', sous: 'un banc sur deux, un rang libre tous les deux rangs pour circuler', part: 1 / 3,
+    seul: (r, c) => !rangLibre(r) && md(c + (r - Math.floor(r / 3)), 2) === 0 },
+  { cle: 'tiers_aligne', nom: 'Un banc sur trois', sous: 'un banc sur trois, en colonnes alignées', part: 1 / 3,
+    seul: (r, c) => c % 3 === 0 },
+  { cle: 'quinconce', nom: 'Damier', sous: 'un banc sur deux, décalé à chaque rang : personne devant, personne à côté', part: 1 / 2,
+    seul: (r, c) => md(r + c, 2) === 0 },
+  { cle: 'rang_sur_deux', nom: 'Un rang sur deux', sous: 'des rangs complets, un rang libre entre deux', part: 1 / 2,
+    seul: r => r % 2 === 0 },
+  { cle: 'banc_sur_deux', nom: 'Un banc sur deux', sous: 'un banc sur deux, en colonnes alignées', part: 1 / 2,
+    seul: (r, c) => c % 2 === 0 },
+  { cle: 'serre', nom: 'Étudiants alignés', sous: 'tous les bancs occupés, côte à côte', part: 1,
+    seul: () => true },
+];
+export const DISPOSITION_AUTO = { cle: 'auto', nom: 'Le plus aéré qui tient', sous: 'Lucie prend le damier le plus aéré où tout le monde a un banc' };
+export const nomDisposition = cle => (DISPOSITIONS.find(d => d.cle === cle) || DISPOSITION_AUTO).nom;
+
+/** Le damier choisi pour un local : le sien, sinon celui de la session (« * »), sinon « auto ». */
+export function dispositionDe(D, local) {
+  const b = D.examens?.bancs || {};
+  return b[local]?.disposition || b['*']?.disposition || 'auto';
 }
 
-/** LES ÉTUDIANTS DANS LES BANCS : un rang libre tous les deux rangs ; dans les rangs occupés, une épreuve seule prend un banc sur deux
- *  (« une place entre »), plusieurs épreuves alternent (A, B…) banc après banc. Rend { bancs: [[r, c, k|null, libre]], sansBanc }. */
-export function placerDansLesBancs(plan, effectifs) {
+/** LE PLAN DES BANCS d'un local : encodé (rangées × bancs, allées), sinon une grille approchée tirée de ses places « 1 classe »
+ *  (trois bancs par place). Le damier choisi part avec lui. */
+export function planDesBancs(D, local) {
+  const b = D.examens?.bancs?.[local], disposition = dispositionDe(D, local);
+  if (b?.rangees > 0 && b?.par_rangee > 0) return { ...b, disposition, approx: false };
+  const p1 = locauxExamen(D).find(l => l.nom === local)?.p1 || 30;
+  const par = Math.max(4, Math.round(Math.sqrt(3 * p1 * 1.6))), rangees = Math.max(3, Math.ceil((3 * p1) / par));
+  return { rangees, par_rangee: par, allees: [], disposition, approx: true };
+}
+
+function placerAvec(plan, effectifs, d) {
   const k = effectifs.length, reste = effectifs.map(n => n || 0), bancs = [];
-  let occ = 0;
+  const ouvert = d.seul;
+  let capacite = 0;
   for (let r = 0; r < plan.rangees; r++) {
-    const libre = plan.rangees >= 3 && rangLibre(r);
+    let i = 0, gauche = null;
     for (let c = 0; c < plan.par_rangee; c++) {
+      const ok = ouvert(r, c);
       let e = null;
-      if (!libre) {
-        if (k === 1) { if ((c + occ) % 2 === 0 && reste[0] > 0) { e = 0; reste[0]--; } }
-        else if (k > 1) { const v = (c + occ) % k; if (reste[v] > 0) { e = v; reste[v]--; } }
+      if (ok) {
+        capacite++;
+        if (k === 1) { if (reste[0] > 0) { e = 0; reste[0]--; } }
+        else if (k > 1) {
+          // A, B, A, B… décalé d'un rang à l'autre (pas de A derrière A) ; une épreuve épuisée cède sa place à une autre que le voisin de gauche.
+          let v = (i + r) % k;
+          if (!(reste[v] > 0)) { const autres = reste.map((n, x) => [n, x]).filter(([n, x]) => n > 0 && x !== gauche).sort((a, b) => b[0] - a[0]); v = autres.length ? autres[0][1] : -1; }
+          if (v >= 0 && reste[v] > 0) { e = v; reste[v]--; }
+        }
+        i++;
       }
-      bancs.push([r, c, e, libre]);
+      gauche = ok ? e : null;
+      bancs.push([r, c, e, !ok]);
     }
-    if (!libre) occ++;
   }
-  return { bancs, sansBanc: reste.reduce((t, n) => t + n, 0) };
+  return { bancs, sansBanc: reste.reduce((t, n) => t + n, 0), capacite, disposition: d.cle };
+}
+
+/** LES ÉTUDIANTS DANS LES BANCS selon le damier (`plan.disposition`, ou celui passé) : rend { bancs: [[r, c, k|null, libre]], sansBanc,
+ *  capacite, disposition, auto }. « libre » = banc que le damier laisse vide. En « auto », le plus aéré où personne n'est sans banc. */
+export function placerDansLesBancs(plan, effectifs, disposition = plan.disposition || 'deux_rangs') {
+  const d = DISPOSITIONS.find(x => x.cle === disposition);
+  if (d) return { ...placerAvec(plan, effectifs, d), auto: false };
+  let mieux = null;
+  for (const x of DISPOSITIONS) {
+    const p = placerAvec(plan, effectifs, x);
+    if (!p.sansBanc) return { ...p, auto: true };
+    if (!mieux || p.sansBanc < mieux.sansBanc) mieux = p;
+  }
+  return { ...mieux, auto: true };
 }

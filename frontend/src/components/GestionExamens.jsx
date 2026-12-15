@@ -8,7 +8,7 @@
  * de ses bancs (encodé une fois par local, sinon approché), ses surveillants (ajouter, retirer). Une session validée se lit seulement.
  */
 import { useMemo, useState } from 'react';
-import { proposerSessionJanvier, surveillanceSession, planDesBancs, placerDansLesBancs, locauxExamen, cleActivite, surveillantsNecessaires } from '../lib/sessionJanvier.js';
+import { proposerSessionJanvier, surveillanceSession, planDesBancs, placerDansLesBancs, locauxExamen, cleActivite, surveillantsNecessaires, DISPOSITIONS, DISPOSITION_AUTO, nomDisposition } from '../lib/sessionJanvier.js';
 import { couleurCursus } from '../lib/teinteCours.js';
 import { documentSurveillance, documentExamensCursus, documentExamensLocaux, documentExamensPersonnes, documentConvocations } from '../lib/sessionJanvierPdf.js';
 import { authHeaders } from '../lib/api.js';
@@ -51,6 +51,8 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
   const poser = essayer(async corps => { const s = await api(`${simulationId}/examens/surveillants`, 'POST', corps); setEtat(e => ({ ...e, surveillances: s })); });
   const defaire = essayer(async id => { const s = await api(`${simulationId}/examens/surveillants/${id}`, 'DELETE'); setEtat(e => ({ ...e, surveillances: s })); });
   const bancs = essayer(async corps => { const b = await api('campus/examens-bancs', 'PUT', corps); setEtat(e => ({ ...e, bancs: b })); });
+  const damier = essayer(async corps => { const b = await api('campus/examens-damier', 'PUT', corps); setEtat(e => ({ ...e, bancs: b })); });
+  const damierSession = D.examens?.bancs?.['*']?.disposition || 'auto';
   const retoucher = essayer(async (l, locaux) => { const r = await api(`${simulationId}/examens/retouche`, 'PUT', { cle: cleActivite(l), locaux }); setEtat(e => ({ ...e, retouches: r.retouches })); });
 
   const j = jour && P.jours.includes(jour) ? jour : P.jours[0];
@@ -111,6 +113,12 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
         {vue === 'jour' && <select className="controle" aria-label="Jour" value={j} onChange={e => { setJour(e.target.value); setChoisi(null); }}>
           {P.jours.map(d => { const c = chiffres(S.filter(x => x.date === d)); return <option key={d} value={d}>{dateC(d)}{c.manque ? ` — ${c.manque} surveillant${c.manque > 1 ? 's' : ''} à trouver` : ''}</option>; })}
         </select>}
+        <label className="flex items-center gap-1.5 shrink-0 text-second" title="Le damier vaut pour tous les locaux qui n’ont pas le leur">
+          <span>Damier</span>
+          <select className="controle" value={damierSession} disabled={!peut} onChange={e => damier({ nom: '*', disposition: e.target.value === 'auto' ? null : e.target.value })} aria-label="Damier de la session">
+            {[DISPOSITION_AUTO, ...DISPOSITIONS].map(d => <option key={d.cle} value={d.cle}>{d.nom}</option>)}
+          </select>
+        </label>
         <span className="ml-auto flex gap-2 shrink-0">
           <span className="relative">
             <button type="button" className="bouton controle" data-menu-bouton disabled={impression} aria-expanded={menuImpr} onClick={() => setMenuImpr(m => !m)}>{impression ? 'Composition…' : 'Imprimer ▾'}</button>
@@ -195,17 +203,35 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
         </div>
 
         {fiche && <FicheLocal x={fiche} D={D} P={P} places={places} peut={peut} noms={noms} onFermer={() => setChoisi(null)}
-          onPoser={poser} onDefaire={defaire} onBancs={bancs} onRetoucher={retoucher} />}
+          onPoser={poser} onDefaire={defaire} onBancs={bancs} onDamier={damier} onRetoucher={retoucher} />}
       </div>
     </div>);
 }
 
-function FicheLocal({ x, D, P, places, peut, noms, onFermer, onPoser, onDefaire, onBancs, onRetoucher }) {
+/** La vignette d'un damier : cinq rangs de sept bancs, ce qui s'occupe en plein ; « auto » porte un A. */
+function Vignette({ d }) {
+  const cases = [];
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) {
+    const plein = d.seul ? d.seul(r, c) : false;
+    cases.push(<rect key={`${r}-${c}`} x={c * 5} y={r * 5} width="4" height="4" rx="0.8"
+      style={{ fill: plein ? 'var(--c-principal, #16406A)' : '#fff', stroke: '#C9D0D9', strokeWidth: 0.4, strokeDasharray: plein || !d.seul ? undefined : '1 0.8' }} />);
+  }
+  if (!d.seul) cases.push(<text key="a" x="17.5" y="15.5" textAnchor="middle" style={{ fontSize: 9, fontWeight: 800, fill: 'var(--c-principal, #16406A)' }}>A</text>);
+  return <svg viewBox="-0.5 -0.5 35 25" className="w-12 h-9 shrink-0" aria-hidden="true">{cases}</svg>;
+}
+
+function FicheLocal({ x, D, P, places, peut, noms, onFermer, onPoser, onDefaire, onBancs, onDamier, onRetoucher }) {
   const [nouveau, setNouveau] = useState('');
   const [role, setRole] = useState('surveillant');
   const [plan, setPlan] = useState(null);   // la saisie du plan des bancs en cours
-  const pl = planDesBancs(D, x.local), p = places.get(x.local);
-  const { bancs, sansBanc } = placerDansLesBancs(pl, x.epreuves.map(e => e.n || 0));
+  const [essai, setEssai] = useState(null); // un damier regardé sans l'enregistrer (lecture seule)
+  const pl0 = planDesBancs(D, x.local), p = places.get(x.local);
+  const pl = essai ? { ...pl0, disposition: essai } : pl0;
+  const effectifs = x.epreuves.map(e => e.n || 0);
+  const place = placerDansLesBancs(pl, effectifs);
+  const { bancs, sansBanc } = place;
+  const propre = D.examens?.bancs?.[x.local]?.disposition || null;   // le damier propre au local, s'il en a un
+  const choisir = cle => { if (peut) { setEssai(null); onDamier({ nom: x.local, disposition: cle }); } else setEssai(cle); };
   const cap = capacite(x, places);
   const T = 14, G = 3, A = 8;   // taille d'un banc, écart, allée
   const allees = new Set(pl.allees || []);
@@ -243,6 +269,28 @@ function FicheLocal({ x, D, P, places, peut, noms, onFermer, onPoser, onDefaire,
             <label className="text-mention">Allée après les rangées<input className="controle w-28 block" value={plan.allees} placeholder="6, 12" onChange={e => setPlan({ ...plan, allees: e.target.value })} /></label>
             <button type="button" className="bouton-fort controle" onClick={() => { onBancs({ nom: x.local, ...plan }); setPlan(null); }}>Enregistrer</button>
           </div>}
+          <div className="mb-2">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-mention font-semibold">Le damier</span>
+              <span className="text-mention" style={{ color: 'var(--cp-gris)' }}>{propre ? 'propre à ce local' : `celui de la session (${nomDisposition(D.examens?.bancs?.['*']?.disposition || 'auto')})`}{place.auto ? ` → ${nomDisposition(place.disposition)}` : ''}</span>
+              {peut && propre && <button type="button" className="ml-auto text-mention underline" onClick={() => onDamier({ nom: x.local, disposition: null })}>suivre la session</button>}
+            </div>
+            <div className="grid grid-cols-2 gap-1">
+              {[DISPOSITION_AUTO, ...DISPOSITIONS].map(d => {
+                const r = placerDansLesBancs(pl0, effectifs, d.cle), actif = pl.disposition === d.cle;
+                return <button key={d.cle} type="button" onClick={() => choisir(d.cle)} title={d.sous} aria-pressed={actif}
+                  className="flex items-center gap-1.5 text-left rounded-champ px-1.5 py-1 border min-w-0"
+                  style={{ borderColor: actif ? 'var(--c-principal, #16406A)' : 'var(--cp-filet, #E4E7EC)', background: actif ? 'var(--cp-pale, #F4F6F9)' : '#fff' }}>
+                  <Vignette d={d} />
+                  <span className="min-w-0 leading-tight">
+                    <span className="block text-mention font-semibold truncate">{d.nom}</span>
+                    <span className="block text-mention tabular-nums" style={{ color: r.sansBanc ? 'var(--c-refuse)' : 'var(--cp-gris)' }}>{r.capacite} bancs{r.sansBanc ? ` · ${r.sansBanc} sans banc` : ''}</span>
+                  </span>
+                </button>;
+              })}
+            </div>
+            {!peut && essai && <div className="text-mention mt-1" style={{ color: 'var(--cp-gris)' }}>Aperçu seulement : la session est en lecture.</div>}
+          </div>
           <svg viewBox={`-2 -2 ${largeur + 4} ${hauteur + 14}`} className="w-full" style={{ maxHeight: '20rem' }} role="img" aria-label={`Plan des bancs de ${x.local}`}>
             {bancs.map(([r, c, e, libre]) => <rect key={`${r}-${c}`} x={c * (T + G)} y={yDe(r)} width={T} height={T} rx="2"
               style={{ fill: e == null ? (libre ? '#fff' : '#EEF1F5') : couleurCursus(x.epreuves[e].l.section), opacity: e == null ? 1 : (e % 2 ? 0.7 : 1), stroke: libre ? '#B4BECB' : '#D5DAE1', strokeWidth: 0.5, strokeDasharray: libre ? '2 1.5' : undefined }} />)}
@@ -250,7 +298,7 @@ function FicheLocal({ x, D, P, places, peut, noms, onFermer, onPoser, onDefaire,
             <text x={largeur / 2} y={hauteur + 13.5} textAnchor="middle" style={{ fill: '#64748B', fontSize: 4 }}>tableau</text>
           </svg>
           {sansBanc > 0 && <div className="text-mention font-semibold" style={{ color: 'var(--c-refuse)' }}>{sansBanc} étudiant{sansBanc > 1 ? 's' : ''} sans banc sur ce plan</div>}
-          {p && <div className="text-mention" style={{ color: 'var(--cp-gris)' }}>Un rang libre tous les deux rangs (pointillé), pour circuler. Grille des places : {p.p1} seul (une place entre){p.p2 ? `, ${p.p2} par épreuve à deux (A/B)` : ''}.</div>}
+          {p && <div className="text-mention" style={{ color: 'var(--cp-gris)' }}>{nomDisposition(place.disposition)} : les bancs en pointillé restent vides. Grille des places : {p.p1} seul (une place entre){p.p2 ? `, ${p.p2} par épreuve à deux (A/B)` : ''}.</div>}
         </div>
 
         <div>

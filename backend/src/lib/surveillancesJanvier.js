@@ -22,19 +22,34 @@ export function migrerSurveillancesJanvier() {
       par TEXT, le TEXT DEFAULT (datetime('now')));
     CREATE INDEX IF NOT EXISTS salles_examens_surveillant_sim ON salles_examens_surveillant (simulation_id, date);
   `);
+  // Le damier choisi (Charles, 15/12/2026) ; la ligne « * » porte celui de toute la session. 0 rangée = plan non encodé.
+  if (!db.prepare('PRAGMA table_info(salles_examens_banc)').all().some(c => c.name === 'disposition'))
+    db.exec('ALTER TABLE salles_examens_banc ADD COLUMN disposition TEXT');
 }
+const DAMIERS = ['auto', 'aere', 'diagonale', 'deux_rangs', 'tiers_aligne', 'quinconce', 'rang_sur_deux', 'banc_sur_deux', 'serre'];
 
 const erreur = (status, m) => { const e = new Error(m); e.status = status; return e; };
 const heure = m => `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
 const journal = (id, qui, quoi) => db.prepare('INSERT INTO salles_examens_journal (simulation_id, qui, quoi) VALUES (?,?,?)').run(id, qui, quoi);
 const gelee = id => db.prepare('SELECT statut FROM salles_examens_etat WHERE simulation_id = ?').get(id)?.statut === 'valide';
 
-/** Les plans de bancs : { nom : { rangees, par_rangee, allees: [n] } }. */
+/** Les plans de bancs : { nom : { rangees, par_rangee, allees: [n], disposition } } ; « * » = le damier de toute la session. */
 export function bancsExamens() {
   const o = {};
-  for (const r of db.prepare('SELECT nom, rangees, par_rangee, allees FROM salles_examens_banc').all())
-    o[r.nom] = { rangees: r.rangees, par_rangee: r.par_rangee, allees: String(r.allees || '').split(',').map(Number).filter(n => n > 0) };
+  for (const r of db.prepare('SELECT nom, rangees, par_rangee, allees, disposition FROM salles_examens_banc').all())
+    o[r.nom] = { rangees: r.rangees, par_rangee: r.par_rangee, allees: String(r.allees || '').split(',').map(Number).filter(n => n > 0), disposition: r.disposition || null };
   return o;
+}
+
+/** Choisir le damier d'un local (ou de toute la session : nom « * ») ; vide = suivre la session (ou « auto »). Le plan encodé ne bouge pas. */
+export function poserDamier({ nom, disposition }, qui) {
+  nom = String(nom || '').trim(); if (!nom) throw erreur(400, 'Quel local ?');
+  const d = disposition ? String(disposition) : null;
+  if (d && !DAMIERS.includes(d)) throw erreur(400, 'Damier inconnu.');
+  db.prepare(`INSERT INTO salles_examens_banc (nom, rangees, par_rangee, allees, disposition, par, le) VALUES (?,0,0,'',?,?,datetime('now'))
+    ON CONFLICT(nom) DO UPDATE SET disposition = excluded.disposition, par = excluded.par, le = excluded.le`).run(nom, d, qui);
+  db.prepare('DELETE FROM salles_examens_banc WHERE rangees = 0 AND disposition IS NULL').run();
+  return bancsExamens();
 }
 /** Les surveillants posés à la main sur une simulation. */
 export function surveillancesPosees(id) {
@@ -45,7 +60,11 @@ export function surveillancesPosees(id) {
 export function poserBancs({ nom, rangees, par_rangee, allees }, qui) {
   nom = String(nom || '').trim(); if (!nom) throw erreur(400, 'Quel local ?');
   const r = Math.round(Number(rangees)), b = Math.round(Number(par_rangee));
-  if (!rangees && !par_rangee) { db.prepare('DELETE FROM salles_examens_banc WHERE nom = ?').run(nom); return bancsExamens(); }
+  if (!rangees && !par_rangee) {   // retirer le plan ; le damier choisi reste
+    db.prepare('UPDATE salles_examens_banc SET rangees = 0, par_rangee = 0, allees = \'\' WHERE nom = ?').run(nom);
+    db.prepare('DELETE FROM salles_examens_banc WHERE rangees = 0 AND disposition IS NULL').run();
+    return bancsExamens();
+  }
   if (!(r >= 1 && r <= 60) || !(b >= 1 && b <= 60)) throw erreur(400, 'Entre 1 et 60 rangées, et 1 à 60 bancs par rangée.');
   const al = [...new Set(String(Array.isArray(allees) ? allees.join(',') : allees || '').split(/[\s,;]+/).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n < r))].sort((a, c) => a - c);
   db.prepare(`INSERT INTO salles_examens_banc (nom, rangees, par_rangee, allees, par, le) VALUES (?,?,?,?,?,datetime('now'))
