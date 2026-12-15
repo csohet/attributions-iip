@@ -189,7 +189,80 @@ export function surveillanceDuJour(D, P, date) {
   return groupes.map(g => {
     const personnes = []; for (const e of g.epreuves) for (const x of e.personnes) if (!personnes.some(y => y.nom.toUpperCase() === x.nom.toUpperCase())) personnes.push(x);
     const etudiants = g.epreuves.reduce((t, e) => t + (e.n || 0), 0);
-    return { ...g, personnes, etudiants, manque: personnes.length ? 0 : 1 };
+    const faut = surveillantsNecessaires(etudiants || 1);
+    return { ...g, personnes, etudiants, faut, manque: Math.max(0, faut - personnes.length) };
   }).sort((a, b) => a.h1 - b.h1 || a.local.localeCompare(b.local, 'fr', { numeric: true }));
 }
 const minutesDe = t => { const m = /(\d{1,2})\s*[hH:.]\s*(\d{0,2})/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2] || 0) : null; };
+
+/** COMBIEN DE SURVEILLANTS DANS UN LOCAL D'ÉCRIT (Charles, 15/12 : « 2 de base, puis 1 en plus par 40 ») :
+ *  2 jusqu'à 40 étudiants, 3 de 41 à 80, 4 de 81 à 120… Le titulaire compte parmi eux. */
+export const surveillantsNecessaires = n => 2 + Math.floor(Math.max(0, n - 1) / 40);
+
+/** LA RÉPARTITION OPTIMISÉE DES ÉCRITS (Charles, 15/12 : « maximiser les places, réduire les surveillants, respecter la grille de
+ *  répartition ; deux groupes ensemble questionnaire A/B ») : jour par jour, les écrits du plus grand au plus petit ; chacun prend le
+ *  choix qui ajoute le moins de surveillants — rejoindre en A/B un local où un seul écrit est déjà (les deux tiennent dans « 2 classes »,
+ *  chacun pour soi, et commencent à 30 minutes au plus l'un de l'autre), ou le plus petit local libre où il tient seul (« 1 classe »),
+ *  sinon les plus grands locaux libres. Seuls les locaux de la grille. Les écrits sans effectif comptent pour 30.
+ *  Rend { parLigne: Map ri → [[local, n]], fichier: bilan, propose: bilan, nonLoges: [ri] } ; bilan = { locaux, surveillants, places, etudiants }. */
+export function optimiserEcrits(D) {
+  const ex = D.examens; if (!ex) return null;
+  const R = locauxExamen(D).filter(r => r.p1 > 0);
+  const ecrits = ex.lignes.filter(l => l.nature === 'ecrit' && l.date);
+  const effDe = l => l.eff ?? (l.posees?.reduce((t, [, n]) => t + (n || 0), 0) || EFFECTIF_INCONNU);
+  const parLigne = new Map(), nonLoges = [];
+  for (const date of [...new Set(ecrits.map(l => l.date))].sort()) {
+    const occ = new Map(R.map(r => [r.nom, []]));   // nom → [{ l, n }]
+    for (const l of ecrits.filter(x => x.date === date).sort((a, b) => effDe(b) - effDe(a) || a.h1 - b.h1)) {
+      let n = effDe(l); const pris = [];
+      // Un écrit qui a un partenaire possible (un autre écrit du jour qui commence à 30 minutes au plus) ne prend que la moitié A/B d'un
+      // local libre : l'autre moitié reste pour son partenaire, et deux écrits dans un local coûtent moins que deux locaux.
+      const partenaire = ecrits.some(x => x !== l && x.date === date && Math.abs(x.h1 - l.h1) <= 30 && chevauche(x, l));
+      // Les places possibles : un local libre (« 1 classe »), ou la moitié A/B d'un local où un seul écrit est déjà (« 2 classes »).
+      const options = () => R.flatMap(r => {
+        if (pris.some(([x]) => x === r.nom)) return [];
+        const O = occ.get(r.nom).filter(o => chevauche(o.l, l));
+        if (!O.length) return [{ r, cap: partenaire && r.p2 ? r.p2 : r.p1, cout: k => surveillantsNecessaires(k) }];
+        if (O.length === 1 && r.p2 && O[0].n <= r.p2 && Math.abs(O[0].l.h1 - l.h1) <= 30) return [{ r, cap: r.p2, cout: k => surveillantsNecessaires(O[0].n + k) - surveillantsNecessaires(O[0].n) }];
+        return [];
+      });
+      // D'abord : tout l'écrit en un seul endroit, au moindre coût, puis le moins de places perdues.
+      const seul = options().filter(o => o.cap >= n).sort((a, b) => a.cout(n) - b.cout(n) || (a.cap - n) - (b.cap - n))[0];
+      if (seul) { occ.get(seul.r.nom).push({ l, n }); parLigne.set(l.ri, [[seul.r.nom, n]]); continue; }
+      // Sinon, le découper : à chaque pas, l'endroit qui assied le plus d'étudiants par surveillant ajouté.
+      while (n > 0) {
+        const o = options().map(o => { const k = Math.min(n, o.cap); return { ...o, k, prix: o.cout(k) / k }; }).sort((a, b) => a.prix - b.prix || b.k - a.k)[0];
+        if (!o) break;
+        occ.get(o.r.nom).push({ l, n: o.k }); pris.push([o.r.nom, o.k]); n -= o.k;
+      }
+      // Un reste de quelques étudiants ne mérite pas un local de plus (deux surveillants) : il rejoint un local déjà pris pour cet écrit,
+      // seul dans ce local, jusqu'à sa capacité « 1 classe ».
+      for (let i = pris.length - 1; i > 0; i--) {
+        const [nom, k] = pris[i]; if (k > 10) continue;
+        const hote = pris.slice(0, i).find(([h, kh]) => { const r = R.find(x => x.nom === h); return occ.get(h).filter(o => chevauche(o.l, l)).length === 1 && kh + k <= r.p1; });
+        if (!hote) continue;
+        hote[1] += k; pris.splice(i, 1);
+        occ.set(nom, occ.get(nom).filter(o => o.l !== l));
+        occ.get(hote[0]).find(o => o.l === l).n = hote[1];
+      }
+      if (n > 0) nonLoges.push(l.ri);
+      parLigne.set(l.ri, pris);
+    }
+  }
+  const cap = new Map(R.map(r => [r.nom, r]));
+  const bilan = aff => {   // aff : [{ local, l, n }]
+    const blocs = [];
+    for (const a of aff.sort((x, y) => x.l.date.localeCompare(y.l.date) || x.l.h1 - y.l.h1)) {
+      const b = blocs.find(x => x.local === a.local && x.date === a.l.date && x.h1 < a.l.h2 && a.l.h1 < x.h2);
+      if (b) { b.n += a.n; b.k++; b.h2 = Math.max(b.h2, a.l.h2); } else blocs.push({ local: a.local, date: a.l.date, h1: a.l.h1, h2: a.l.h2, n: a.n, k: 1 });
+    }
+    return { locaux: blocs.length, surveillants: blocs.reduce((t, b) => t + surveillantsNecessaires(b.n || 1), 0),
+      etudiants: blocs.reduce((t, b) => t + b.n, 0),
+      places: blocs.reduce((t, b) => { const r = cap.get(b.local); return t + (r ? (b.k > 1 ? (r.p2 || r.p1) * b.k : r.p1) : 0); }, 0) };
+  };
+  const norm2 = x => String(x).replace(/\*/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const nomGrille = new Map(R.map(r => [norm2(r.nom), r.nom]));
+  const fichier = bilan(ecrits.flatMap(l => (l.posees || []).map(([nom, n]) => ({ local: nomGrille.get(norm2(nom)) || norm2(nom), l, n: n || 0 }))));
+  const propose = bilan(ecrits.flatMap(l => (parLigne.get(l.ri) || []).map(([nom, n]) => ({ local: nom, l, n }))));
+  return { parLigne, fichier, propose, nonLoges };
+}

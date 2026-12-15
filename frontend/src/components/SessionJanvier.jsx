@@ -4,7 +4,7 @@
  * Onglet de la simulation (Lucie et lien de la HELB). La règle : `lib/sessionJanvier.js`.
  */
 import { useMemo, useRef, useState } from 'react';
-import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite, surveillantsSession, nomsSurveillants, besoinSurveillants, surveillantsDe, surveillanceDuJour } from '../lib/sessionJanvier.js';
+import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite, surveillantsSession, nomsSurveillants, besoinSurveillants, surveillantsDe, surveillanceDuJour, optimiserEcrits } from '../lib/sessionJanvier.js';
 import { saisir, demander, informer } from '../lib/dialogue.jsx';
 import { COUL } from './AttributionSalles.jsx';
 import { authHeaders } from '../lib/api.js';
@@ -271,6 +271,49 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
                   <Td align="droite" className="tabular-nums">{x.etudiants || '—'}</Td>
                   <Td>{x.personnes.length ? x.personnes.map((pp, k) => <span key={k} className="block"><span style={SV.has(`${pp.ri}|${pp.nom}`) ? { color: 'var(--c-refuse)', fontWeight: 700 } : undefined}>{pp.nom}</span> <span className="text-mention text-slate-500">{pp.titulaire ? 'titulaire' : 'surveillant'}</span></span>)
                     : <span style={{ color: 'var(--c-attente)', fontWeight: 600 }}>personne — à trouver</span>}</Td>
+                </Tr>)}
+              </tbody>
+            </Tableau>}
+          </div>);
+      })()}
+
+      {/* LA RÉPARTITION OPTIMISÉE (Charles, 15/12 : « maximiser les places, réduire les surveillants, respecter la grille ; proposer,
+          comparer, puis on choisit ») : le bilan de la session, puis, pour le jour choisi, les écrits dont Lucie propose d'autres locaux. */}
+      {(() => {
+        const O = optimiserEcrits(D); if (!O) return null;
+        const nrm = x => String(x).replace(/\*/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+        const sig = loc => (loc || []).map(([n, k]) => `${nrm(n)}:${k ?? ''}`).sort().join(' ');
+        const actuel = l => P.parLigne.get(l.ri)?.locaux || l.posees || [];
+        const diff = L.filter(l => l.date === j && l.nature === 'ecrit' && O.parLigne.get(l.ri)?.length && sig(O.parLigne.get(l.ri)) !== sig(actuel(l))).sort((a, b) => a.h1 - b.h1);
+        const reprendre = async ls => { try { for (const l of ls) await api('retouche', { cle: cleActivite(l), locaux: O.parLigne.get(l.ri).slice(0, 5) }); } catch (x) { setErreur(x.message); } };
+        const ligneBilan = (t, k, sens) => { const f = O.fichier[k], p = O.propose[k], e = p - f; return (
+          <Tr><Td>{t}</Td><Td align="droite" className="tabular-nums">{fmt(f)}</Td><Td align="droite" className="tabular-nums font-semibold">{fmt(p)}</Td>
+            <Td align="droite" className="tabular-nums" style={{ color: e === 0 ? undefined : (e < 0) === (sens < 0) ? 'var(--c-reussi)' : 'var(--c-refuse)' }}>{e > 0 ? '+' : ''}{fmt(e)}</Td></Tr>); };
+        return (
+          <div className="carte">
+            <EnteteCarte titre="La répartition optimisée des écrits" sous="Lucie regroupe les écrits qui commencent à 30 minutes au plus l'un de l'autre en A/B (« 2 classes » de la grille, chacun pour soi), place seul ce qui n'a pas de partenaire (« 1 classe »), et ne prend que les locaux de la grille. 2 surveillants par local, un de plus par tranche de 40 étudiants." />
+            <Tableau className="!border-0 !rounded-none" dense>
+              <TableauEntete><Th>Toute la session</Th><Th align="droite">Le fichier</Th><Th align="droite">Proposé</Th><Th align="droite">Écart</Th></TableauEntete>
+              <tbody>
+                {ligneBilan('Locaux à surveiller (local × créneau)', 'locaux', -1)}
+                {ligneBilan('Surveillants nécessaires', 'surveillants', -1)}
+                {ligneBilan('Places d’examen ouvertes', 'places', 1)}
+              </tbody>
+            </Tableau>
+            <div className="px-4 py-2 flex items-center gap-3 border-t" style={{ borderColor: 'rgb(var(--gris-200))' }}>
+              <b className="text-second">{dateC(j)} : {diff.length ? `${diff.length} écrit${diff.length > 1 ? 's' : ''} à placer autrement` : 'la proposition est celle d’aujourd’hui'}</b>
+              {peutRetoucher && diff.length > 1 && <button type="button" className="bouton controle ml-auto" onClick={() => reprendre(diff)}>Reprendre tout le jour</button>}
+            </div>
+            {diff.length > 0 && <Tableau className="!border-0 !rounded-none" dense>
+              <TableauEntete><Th>Heure</Th><Th>Épreuve</Th><Th align="droite">Étudiants</Th><Th>Aujourd’hui</Th><Th>Proposé</Th>{peutRetoucher ? <Th /> : null}</TableauEntete>
+              <tbody>
+                {diff.map(l => <Tr key={l.ri}>
+                  <Td className="whitespace-nowrap tabular-nums">{heure(l.h1)}–{heure(l.h2)}</Td>
+                  <Td>{l.section}{l.annee ? ` ${l.annee}` : ''} · {l.intitule}</Td>
+                  <Td align="droite" className="tabular-nums">{l.eff ?? '—'}</Td>
+                  <Td className="text-second">{actuel(l).map(([n, k]) => `${n}${k ? ` (${k})` : ''}`).join(', ') || '—'}</Td>
+                  <Td className="font-semibold">{O.parLigne.get(l.ri).map(([n, k]) => `${n} (${k})`).join(', ')}</Td>
+                  {peutRetoucher ? <Td><button type="button" className="bouton controle" onClick={() => reprendre([l])}>Reprendre</button></Td> : null}
                 </Tr>)}
               </tbody>
             </Tableau>}
