@@ -18,12 +18,14 @@ import { estEpreuveIntegree } from './acquis.js';
 import { acquisDuCours } from './mesCours.js';
 import { migrerCarnet } from '../lib/carnet.js';
 import { MODELES, migrerGrilles } from '../lib/grillesStage.js';
+import { TYPES_AESI, lireDetail, formeDetail } from '../lib/grilleAesi.js';
 
 const r = Router();
 const DIRECTION = ['admin', 'directeur', 'directeur_adjoint'];
 export const REMPLI_PAR = {
   tfe: { promoteur: 'Le promoteur', copromoteur: 'Le copromoteur', lecteur: 'Le lecteur', president: 'Le président du jury', jury: 'Le jury, de commun accord (encodé par le promoteur)' },
-  stage: { superviseur: 'Le professeur de stage (superviseur)', maitre_stage: 'Le maître de stage (lieu de stage)', etudiant: 'L’étudiant (auto-évaluation)' },
+  stage: { superviseur: 'Le professeur de stage (superviseur)', maitre_stage: 'Le maître de stage (lieu de stage)', etudiant: 'L’étudiant (auto-évaluation)',
+    examinateur: 'L’examinateur de l’ECOS (encodé par le superviseur)' },
 };
 
 export function migrerFiches(dbx = db) {
@@ -84,7 +86,7 @@ r.get('/', authRequired, (req, res) => {
   const sections = [...new Set(ues.map(u => u.section).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
   res.json({
     annee, domaine, rempli_par: REMPLI_PAR[domaine],
-    grilles: domaine === 'stage' ? Object.entries(MODELES).map(([cle, m]) => ({ cle, titre: m.titre, type: m.type })) : [],
+    grilles: domaine === 'stage' ? Object.entries(MODELES).map(([cle, m]) => ({ cle, titre: m.titre, type: m.type, mode: m.mode || null, detail: !!m.detail })) : [],
     ues: ues.map(u => ({ ue_num: u.ue_num, section: u.section, ue_nom: nomUE(u.ue_num).ue_nom || '',
       cours: db.prepare(`SELECT cours_code, cours_nom FROM cours WHERE ue_num = ? AND annee_scolaire = ? ORDER BY cours_code`).all(u.ue_num, annee)
         .map(c => ({ ...c, acquis: acquisDuCours(c.cours_code, u.ue_num, annee) })) })),
@@ -127,11 +129,20 @@ function lireFiche(b, annee, domaine) {
     poids: Number(String(c?.poids ?? 1).replace(',', '.')), consigne: String(c?.consigne || '').trim().slice(0, 500) || null, ordre: i }));
   const grille = b?.grille && MODELES[b.grille] ? String(b.grille) : null;
   if (b?.grille && !grille) return { erreur: 'Grille inconnue.' };
+  const m = grille ? MODELES[grille] : null;
+  let grille_json = null;
+  if (m?.detail) {
+    const x = lireDetail(m.type, b?.grille_detail);
+    if (x.erreur) return { erreur: x.erreur };
+    grille_json = JSON.stringify(x.detail);
+  }
+  // Une grille AeSI ne se rattache à aucun acquis : sa note reste un repère du carnet ; la cote de l'UE, elle, va aux acquis du cours.
+  if (m && TYPES_AESI.includes(m.type)) criteres.length = 0;
   if (!criteres.length && !grille) return { erreur: 'Une fiche évalue au moins un acquis.' };
   const etr = criteres.filter(c => !codes.has(c.aa_code));
   if (etr.length) return { erreur: `Acquis inconnu(s) pour le cours ${cours} : ${etr.map(c => c.aa_code).join(', ')}.` };
   if (criteres.some(c => !(c.poids > 0 && c.poids <= 100))) return { erreur: 'Le poids d’un acquis est un nombre positif.' };
-  return { ue, section: u.section, cours, intitule, rempli_par: b.rempli_par, moment: String(b?.moment || '').trim().slice(0, 120) || null, sur: grille ? 20 : sur, poids, criteres, grille };
+  return { ue, section: u.section, cours, intitule, rempli_par: b.rempli_par, moment: String(b?.moment || '').trim().slice(0, 120) || null, sur: grille ? 20 : sur, poids, criteres, grille, grille_json };
 }
 
 /** La fiche et son évaluation du carnet, écrites ensemble. */
@@ -159,8 +170,8 @@ r.post('/fiche', authRequired, (req, res) => {
   const id = db.transaction(() => {
     const evId = ecrireCarnet(f, annee, qui(req));
     const ordre = (db.prepare('SELECT MAX(ordre) m FROM fiche_modele WHERE annee_scolaire = ? AND domaine = ? AND ue_num = ?').get(annee, domaine, f.ue)?.m ?? 0) + 1;
-    const nid = db.prepare(`INSERT INTO fiche_modele (annee_scolaire, domaine, ue_num, cours_code, intitule, rempli_par, moment, sur, poids, ordre, evaluation_id, cree_par, grille)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(annee, domaine, f.ue, f.cours, f.intitule, f.rempli_par, f.moment, f.sur, f.poids, ordre, evId, qui(req), f.grille).lastInsertRowid;
+    const nid = db.prepare(`INSERT INTO fiche_modele (annee_scolaire, domaine, ue_num, cours_code, intitule, rempli_par, moment, sur, poids, ordre, evaluation_id, cree_par, grille, grille_json)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(annee, domaine, f.ue, f.cours, f.intitule, f.rempli_par, f.moment, f.sur, f.poids, ordre, evId, qui(req), f.grille, f.grille_json).lastInsertRowid;
     const ic = db.prepare('INSERT INTO fiche_critere (fiche_id, aa_code, poids, consigne, ordre) VALUES (?,?,?,?,?)');
     for (const c of f.criteres) ic.run(nid, c.aa_code, c.poids, c.consigne, c.ordre);
     return nid;
@@ -174,6 +185,13 @@ r.put('/fiche/:id', authRequired, (req, res) => {
   const f = lireFiche({ ...req.body, ue_num: a.ue_num }, a.annee_scolaire, a.domaine);
   if (f.erreur) return res.status(400).json({ error: f.erreur });
   if (!peutRegler(req.user, f.section, a.domaine)) return res.status(403).json({ error: 'La coordination de la section ou un responsable désigné règle ces fiches.' });
+  if (a.grille && db.prepare('SELECT COUNT(*) n FROM fiche_grille_reponse WHERE fiche_id = ?').get(a.id).n) {
+    let avant = null; try { avant = JSON.parse(a.grille_json || 'null'); } catch { avant = null; }
+    if (f.grille !== a.grille) return res.status(409).json({ error: 'Des grilles sont déjà remplies : la fiche garde sa grille.' });
+    if (avant && f.grille_json && formeDetail(avant) !== formeDetail(JSON.parse(f.grille_json))) {
+      return res.status(409).json({ error: 'Des grilles sont déjà remplies : on peut reformuler compétences, indicateurs et stations, pas en ajouter ni en retirer.' });
+    }
+  }
   if (a.evaluation_id) {
     // Les règles du carnet : un acquis déjà noté ne se retire pas ; le maximum ne descend pas sous une note donnée ; une fiche
     // notée ne change pas de cours.
@@ -188,13 +206,47 @@ r.put('/fiche/:id', authRequired, (req, res) => {
   }
   db.transaction(() => {
     const evId = ecrireCarnet(f, a.annee_scolaire, qui(req), a);
-    db.prepare(`UPDATE fiche_modele SET cours_code = ?, intitule = ?, rempli_par = ?, moment = ?, sur = ?, poids = ?, evaluation_id = ?, grille = ?,
-      modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`).run(f.cours, f.intitule, f.rempli_par, f.moment, f.sur, f.poids, evId, f.grille, qui(req), a.id);
+    db.prepare(`UPDATE fiche_modele SET cours_code = ?, intitule = ?, rempli_par = ?, moment = ?, sur = ?, poids = ?, evaluation_id = ?, grille = ?, grille_json = ?,
+      modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`).run(f.cours, f.intitule, f.rempli_par, f.moment, f.sur, f.poids, evId, f.grille, f.grille_json, qui(req), a.id);
     db.prepare('DELETE FROM fiche_critere WHERE fiche_id = ?').run(a.id);
     const ic = db.prepare('INSERT INTO fiche_critere (fiche_id, aa_code, poids, consigne, ordre) VALUES (?,?,?,?,?)');
     for (const c of f.criteres) ic.run(a.id, c.aa_code, c.poids, c.consigne, c.ordre);
   })();
   res.json({ ok: true });
+});
+
+/* LE DISPOSITIF AeSI EN UN GESTE : les quatre fiches de l'enseignement clinique (équipe soignante 50, superviseur 30, rapport 20 —
+   poids DANS le stage — et ECOS, dont le poids est sa part de l'UE, 25 %), les compétences reprises des acquis du cours. La
+   coordination y ajoute ensuite les indicateurs et leurs ★. Ne crée que ce qui manque. */
+const DISPOSITIF_AESI = [
+  { grille: 'aesi_equipe', intitule: 'Équipe soignante', rempli_par: 'maitre_stage', moment: 'En fin de stage (grille papier)', poids: 50 },
+  { grille: 'aesi_superviseur', intitule: 'Superviseur', rempli_par: 'superviseur', moment: 'En fin de stage', poids: 30 },
+  { grille: 'aesi_rapport', intitule: 'Rapport de stage', rempli_par: 'superviseur', moment: 'À la correction du rapport', poids: 20 },
+  { grille: 'aesi_ecos', intitule: 'ECOS', rempli_par: 'examinateur', moment: 'Examen clinique', poids: 25 },
+];
+r.post('/dispositif-aesi', authRequired, (req, res) => {
+  const annee = String(req.body?.annee || ''), ue = Number(req.body?.ue_num), cours = String(req.body?.cours_code || '');
+  const u = uesDuDomaine('stage', annee).find(x => x.ue_num === ue);
+  if (!u) return res.status(400).json({ error: 'Cette UE n’a pas de cours de stage cette année.' });
+  if (!peutRegler(req.user, u.section, 'stage')) return res.status(403).json({ error: 'La coordination de la section ou un responsable désigné règle ces fiches.' });
+  const acquis = acquisDuCours(cours, ue, annee);
+  if (!acquis.length) return res.status(400).json({ error: 'Aucun acquis n’est lié à ce cours : les compétences de la grille en viennent.' });
+  const competences = acquis.map(a => ({ aa_code: a.aa_code, titre: `${a.aa_code} — ${a.description}`.slice(0, 300), indicateurs: [] }));
+  const existantes = new Set(db.prepare(`SELECT grille FROM fiche_modele WHERE annee_scolaire = ? AND domaine = 'stage' AND ue_num = ?`).all(annee, ue).map(x => x.grille));
+  const crees = [];
+  db.transaction(() => {
+    for (const d of DISPOSITIF_AESI) {
+      if (existantes.has(d.grille)) continue;
+      const detail = d.grille === 'aesi_ecos' ? { stations: [] } : { competences };
+      const f = { ue, cours, intitule: d.intitule, sur: 20, poids: d.poids, criteres: [], grille: d.grille };
+      const evId = ecrireCarnet(f, annee, qui(req));
+      const ordre = (db.prepare(`SELECT MAX(ordre) m FROM fiche_modele WHERE annee_scolaire = ? AND domaine = 'stage' AND ue_num = ?`).get(annee, ue)?.m ?? 0) + 1;
+      db.prepare(`INSERT INTO fiche_modele (annee_scolaire, domaine, ue_num, cours_code, intitule, rempli_par, moment, sur, poids, ordre, evaluation_id, cree_par, grille, grille_json)
+        VALUES (?,'stage',?,?,?,?,?,20,?,?,?,?,?,?)`).run(annee, ue, cours, d.intitule, d.rempli_par, d.moment, d.poids, ordre, evId, qui(req), d.grille, JSON.stringify(detail));
+      crees.push(d.intitule);
+    }
+  })();
+  res.json({ ok: true, crees });
 });
 
 r.delete('/fiche/:id', authRequired, (req, res) => {

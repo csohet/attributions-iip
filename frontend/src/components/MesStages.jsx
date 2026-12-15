@@ -104,7 +104,13 @@ export default function MesStages() {
                       {s.lieu.adresse && <div className="text-second text-slate-500">{s.lieu.adresse}</div>}
                       <div><span className="text-slate-500">Période :</span> {s.debut ? `du ${fr(s.debut)} au ${fr(s.fin)}` : 'à fixer'}{s.heures_prevues ? ` · ${s.heures_prevues} h prévues` : ''}</div>
                       <Heures stage={s} onFait={charger} />
-                      {s.note_stage && <div className="flex items-center gap-2"><span className="text-slate-500">Note du stage :</span> <b>{String(s.note_stage.note).replace('.', ',')} / 20</b>
+                      {s.note_stage?.aesi && <div className="flex flex-wrap items-center gap-2"><span className="text-slate-500">Cote du stage :</span>
+                        {s.note_stage.pct == null ? <span className="text-second text-slate-500">à venir — manque : {s.note_stage.manque.join(', ')}</span> : <>
+                          <b className="tabular-nums">{String(s.note_stage.pct).replace('.', ',')} %</b>
+                          <PastilleEtat etat={s.note_stage.mention === 'A' ? 'reussi' : s.note_stage.mention === 'VA' ? 'surveiller' : 'corriger'}>
+                            {s.note_stage.echec ? `échec d’office (${String(s.note_stage.brut).replace('.', ',')} % < 50)` : s.note_stage.mention === 'A' ? 'A — acquis' : 'VA — voie d’acquisition'}</PastilleEtat>
+                          <span className="text-second text-slate-500">{s.note_stage.par.map(p => `${p.intitule} ${p.poids} %`).join(' · ')}</span></>}</div>}
+                      {s.note_stage && !s.note_stage.aesi && <div className="flex items-center gap-2"><span className="text-slate-500">Note du stage :</span> <b>{String(s.note_stage.note).replace('.', ',')} / 20</b>
                         <PastilleEtat etat={s.note_stage.valide ? 'reussi' : 'corriger'}>{s.note_stage.valide ? 'validé' : s.note_stage.mention === 'EG' ? 'non validé — erreur grave' : 'non validé'}</PastilleEtat>
                         <span className="text-second text-slate-500">{s.note_stage.par.length > 1 ? 'moyenne maître de stage et superviseur' : 'une seule grille'}</span></div>}
                       {s.etudiant.email && <div><span className="text-slate-500">Étudiant :</span> <span className="select-all">{s.etudiant.email}</span></div>}

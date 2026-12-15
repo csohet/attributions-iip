@@ -1,12 +1,18 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LE CALCUL DES GRILLES À NIVEAUX, RECOPIÉ DU SERVEUR (backend/src/lib/grillesStage.js) pour la note suggérée en direct.
    Qui change une règle change les deux copies. */
+import { TYPES_AESI, calculerAesi } from './grilleAesi.js';
+
 export const ECART_JUSTIFIE = 2;
 const arr = n => Math.round(n * 10) / 10;
 
 /** La note suggérée d'une grille remplie : { suggeree, mention, bloque, detail }. */
 export function calculer(m, reponses = {}) {
   if (!m) return { suggeree: null, mention: null, bloque: 'modèle inconnu', detail: [] };
+  if (TYPES_AESI.includes(m.type)) {
+    const c = calculerAesi(m, m.d || {}, reponses);
+    return { suggeree: c.cote, pct: c.pct, mention: c.mention, bloque: c.bloque, detail: c.competences, manque: c.manque };
+  }
   if (m.type === 'capacites') {
     const pts = Object.fromEntries(m.niveaux.map(n => [n.code, n.points]));
     let total = 0, no = 0, eg = false, f = false; const detail = [];
