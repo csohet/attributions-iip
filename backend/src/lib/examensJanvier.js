@@ -79,6 +79,7 @@ export async function lireHoraireExamens(buf) {
         else if (/^examen \/ cours/.test(t)) e.intitule = i; else if (/^titulaire/.test(t)) e.titulaire = i;
         else if (t === 'type') e.type = i; else if (t === 'gr') e.gr = i; else if (/^nombre etudiants tot/.test(t)) e.tot = i;
         else if (/^local \d/.test(t)) (e.locaux ??= []).push(i);
+        else if (/^local inclusif/.test(t)) e.inclusif = i;
         else if (/^surveillan/.test(t)) (e.surv ??= []).push(i);
       });
       if (e.date && e.h1 && e.intitule && e.type) { ws = f; ent = e; ligne = r; }
@@ -101,6 +102,9 @@ export async function lireHoraireExamens(buf) {
     }
     lignes.push({ ri: i, section: v('section').replace(/\s+/g, ' '), annee: v('annee'), date, h1, h2, tiers: v('tiers'), intitule: v('intitule').replace(/\s+/g, ' '),
       titulaire: v('titulaire'), type: v('type'), nature: natureDe(v('type')), gr: v('gr'), ...(posees.length ? { posees } : {}),
+      // LE LOCAL INCLUSIF (tiers-temps) : son nom et ses étudiants ; il compte comme un local de l'épreuve pour la surveillance.
+      ...(() => { if (!ent.inclusif) return {}; const nom = texte(r.getCell(ent.inclusif).value).replace(/\s+/g, ' ').trim(); if (!nom || nom === '-') return {};
+        const n = Number(texte(r.getCell(ent.inclusif + 1).value).trim()); return { inclusif: [nom, Number.isFinite(n) && n > 0 ? n : null] }; })(),
       // LES SURVEILLANTS (Charles, 14/12 : « je n'ai pas les surveillants… c'est toute la partie gestion dont on a besoin ») : SURVEILLANCE 1 à 6.
       ...(() => { const sv = [...new Set((ent.surv || []).flatMap(k => texte(r.getCell(k).value).split(/\s*[\n;\/+]\s*/)).map(x => x.replace(/\s+/g, ' ').trim()).filter(x => x && x !== '-'))];
         // Un NOMBRE dans ces colonnes (« 2 », « 1 surveillant supplémentaire ») n'est pas une personne : c'est un nombre de surveillants demandés.

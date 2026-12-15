@@ -4,7 +4,7 @@
  * Onglet de la simulation (Lucie et lien de la HELB). La règle : `lib/sessionJanvier.js`.
  */
 import { useMemo, useRef, useState } from 'react';
-import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite, surveillantsSession, nomsSurveillants, besoinSurveillants, surveillantsDe } from '../lib/sessionJanvier.js';
+import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite, surveillantsSession, nomsSurveillants, besoinSurveillants, surveillantsDe, surveillanceDuJour } from '../lib/sessionJanvier.js';
 import { saisir, demander, informer } from '../lib/dialogue.jsx';
 import { COUL } from './AttributionSalles.jsx';
 import { authHeaders } from '../lib/api.js';
@@ -254,6 +254,28 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
           </tbody>
         </Tableau>
       </div>
+
+      {/* QUI SURVEILLE OÙ (Charles, 15/12) : le jour choisi, local par local — les écrits qui s'y tiennent, leurs étudiants, qui est là. */}
+      {(() => {
+        const S = surveillanceDuJour(D, P, j), aTrouver = S.filter(x => x.manque).length, deux = S.filter(x => x.epreuves.length > 1).length;
+        return (
+          <div className="carte">
+            <EnteteCarte titre={`Qui surveille où — ${dateC(j)}`} sous={S.length ? `${S.length} local${S.length > 1 ? 'aux' : ''} d'écrit occupé${S.length > 1 ? 's' : ''}${deux ? ` · ${deux} avec deux épreuves ou plus` : ''}${aTrouver ? ` · ${aTrouver} sans personne` : ' · chacun a quelqu’un'}. Le titulaire est dans LOCAL 1 (colonne U), les surveillants dans les locaux suivants, dans l'ordre des colonnes SURVEILLANCE.` : 'Aucun écrit ce jour-là.'} />
+            {S.length > 0 && <Tableau className="!border-0 !rounded-none" dense>
+              <TableauEntete><Th>Heure</Th><Th>Local</Th><Th>Épreuve(s)</Th><Th align="droite">Étudiants</Th><Th>Qui est là</Th></TableauEntete>
+              <tbody>
+                {S.map((x, i) => <Tr key={i}>
+                  <Td className="whitespace-nowrap tabular-nums">{heure(x.h1)}–{heure(x.h2)}</Td>
+                  <Td className="whitespace-nowrap font-semibold">{x.local}{x.epreuves.some(e => e.inclusif) ? <span className="text-mention text-slate-500 font-normal"> · inclusif</span> : null}</Td>
+                  <Td>{x.epreuves.map((e, k) => <span key={k} className="block">{e.l.section}{e.l.annee ? ` ${e.l.annee}` : ''} · {e.l.intitule}{e.l.gr && !/^tous$/i.test(e.l.gr) ? ` · gr. ${e.l.gr}` : ''}{e.n ? <span className="text-slate-500"> · {e.n}</span> : null}</span>)}</Td>
+                  <Td align="droite" className="tabular-nums">{x.etudiants || '—'}</Td>
+                  <Td>{x.personnes.length ? x.personnes.map((pp, k) => <span key={k} className="block"><span style={SV.has(`${pp.ri}|${pp.nom}`) ? { color: 'var(--c-refuse)', fontWeight: 700 } : undefined}>{pp.nom}</span> <span className="text-mention text-slate-500">{pp.titulaire ? 'titulaire' : 'surveillant'}</span></span>)
+                    : <span style={{ color: 'var(--c-attente)', fontWeight: 600 }}>personne — à trouver</span>}</Td>
+                </Tr>)}
+              </tbody>
+            </Tableau>}
+          </div>);
+      })()}
 
       {/* LE TABLEAU DES EXAMENS (Charles, 14/12 : « ce tableau dans Lucie, mais en plus beau, avec sections, années ») : toute la session,
           rangée par cursus puis par année, une ligne par épreuve — date, heure, nature, étudiants, locaux, titulaire, surveillants. */}
