@@ -20,6 +20,7 @@ import OutilLocaux from '../components/OutilLocaux.jsx';
 import PlansCampus from '../components/PlansCampus.jsx';
 import { poserCorrections } from '../lib/plansCampus.js';
 import '../components/campus.css';
+import { poser as poserCouleurs, COULEURS_CAMPUS } from '../lib/couleurs.js';
 
 const C = { marine: '#23406B', orange: '#EEA83B', ciel: '#4AA8DE', vert: '#6AA843', bleu: '#3C93CE', rouge: '#D2334A', violet: '#8E3A8F' };
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
@@ -28,14 +29,14 @@ const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
 const THEME = {
   '--c-principal': C.marine, '--c-principal-rgb': hex(C.marine), '--e-principal-700': hex('#1A3152'), '--e-principal-400': hex('#5E7BA3'), '--e-principal-50': hex('#EEF2F8'),
   '--c-attente': C.orange, '--c-refuse': C.rouge, '--c-reussi': C.vert, '--c-disponible': C.bleu, '--c-titre': C.marine,
-  '--page-fond': '#F4F6F9', background: '#F4F6F9',
+  '--page-fond': COULEURS_CAMPUS.fond_page, background: COULEURS_CAMPUS.fond_page,
 };
 
 /** LA TÊTE (Charles, 15/12/2026 : « le modèle Campus gris ; réduire la bande, juste la ligne multicolore ; en taille normale ») :
  *  une seule ligne sur le gris de la page, puis le filet aux couleurs des deux logos. */
 function Tete({ nom }) {
   return (
-    <header style={{ background: '#F4F6F9' }}>
+    <header style={{ background: COULEURS_CAMPUS.fond_page }}>
       <div className="max-w-7xl mx-auto px-4 py-2 flex items-baseline gap-3 text-[14px] leading-snug">
         <span className="min-w-0 truncate font-semibold" style={{ color: C.marine }}>Campus Erasme — Gestion des bâtiments — Ilya Prigogine</span>
         {nom ? <span className="ml-auto shrink-0 text-[13px]" style={{ color: '#667385' }}>{nom}</span> : null}
@@ -89,6 +90,14 @@ export default function SallesPubliques() {
       })
       .catch(e => setErreur(e.message));
   };
+  /* TOUT CAMPUS (Charles, 15/12/2026 : « le modèle Campus gris » ; « c'est pas tout Campus ») : la page pose le style Campus de Lucie
+   * (data-theme="campus", fond gris, dominante jaune) sur tout le document — tuiles, tableaux, boutons, onglets prennent son dessin,
+   * quel que soit le thème gardé dans ce navigateur. */
+  useEffect(() => {
+    const r = document.documentElement, avant = { theme: r.dataset.theme, mode: r.dataset.mode };
+    r.dataset.theme = 'campus'; r.dataset.mode = 'clair'; poserCouleurs(COULEURS_CAMPUS);
+    return () => { r.dataset.theme = avant.theme || ''; r.dataset.mode = avant.mode || 'clair'; };
+  }, []);
   useEffect(() => {
     document.title = 'Les salles du campus Erasme';
     let c = ''; try { c = sessionStorage.getItem(cle) || ''; } catch { /* sans stockage */ }
