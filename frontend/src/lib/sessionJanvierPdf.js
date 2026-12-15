@@ -223,3 +223,38 @@ function couvertureJanvier(D, P, jours, nom, portee = '') {
   </div></body></html>`;
   return couverture;
 }
+
+/** LA LISTE DES EXAMENS ET DE LEURS SURVEILLANTS (Charles, 15/12/2026 : « une liste très structurée, par jour, classée par heure, des
+ *  examens ; avec le local ; le nombre d'étudiants / le nombre de places disponibles en configuration d'examen ; le nombre de surveillants,
+ *  titulaire compris »). Un jour par page (A4 paysage) : les écrits local par local, regroupés par heure de début ; puis les oraux et les
+ *  cours du jour avec leurs locaux. `S` = surveillanceSession, `places` = Map local → { p1, p2 } (grille des places en examen). */
+export function documentSurveillance(D, P, S, places, { jours: choix = null } = {}) {
+  const jours = P.jours.filter(j => !choix || choix.includes(j));
+  const cap = x => { const p = places.get(x.local); if (!p) return null; return x.epreuves.length > 1 ? (p.p2 || p.p1) * x.epreuves.length : p.p1; };
+  const pages = jours.map(j => {
+    const L = S.filter(x => x.date === j).sort((a, b) => a.h1 - b.h1 || a.local.localeCompare(b.local, 'fr', { numeric: true }));
+    const faut = L.reduce((t, x) => t + x.faut, 0), manque = L.reduce((t, x) => t + x.manque, 0), etu = L.reduce((t, x) => t + x.etudiants, 0);
+    const ecrits = new Set(L.flatMap(x => x.epreuves.map(e => e.l.ri))).size;
+    const tete = `<div class="tete"><div><div class="surtitre">Campus Erasme · session de janvier · examens et surveillances</div><h2>${majuscule(dateLongue(j))}</h2></div>
+      <div class="chiffres">${[[C.marine, fmt(ecrits), 'écrits'], [C.bleu, fmt(etu), 'étudiants assis'], [C.violet, fmt(faut), 'surveillants nécessaires'], [manque ? C.rouge : C.vert, fmt(manque), 'à trouver']]
+        .map(([f, b, s]) => `<div class="ch" style="background:${f}"><b>${b}</b><span>${s}</span></div>`).join('')}</div></div>`;
+    let debut = null; const rows = [];
+    for (const x of L) {
+      if (x.h1 !== debut) { debut = x.h1; rows.push(`<tr><td colspan="6" style="background:${C.pale};font-weight:800;color:${C.marine}">${heure(x.h1)}</td></tr>`); }
+      const c = cap(x);
+      const ep = x.epreuves.map((e, k) => `<div>${x.epreuves.length > 1 ? `<b>${String.fromCharCode(65 + k)}</b> · ` : ''}${esc(e.l.section)} ${esc(e.l.annee)}${e.l.gr && !/^tous$/i.test(e.l.gr) ? ` <span class="gris">gr. ${esc(e.l.gr)}</span>` : ''} — ${esc(e.l.intitule)}${e.n ? ` <span class="gris">(${e.n})</span>` : ''}${e.inclusif ? ' <span class="gris">· inclusif</span>' : ''}</div>`).join('');
+      const qui = x.personnes.map(p => `${esc(p.nom)}${p.titulaire ? ' <span class="gris">(tit.)</span>' : ''}`).join(', ') || '<span class="gris">—</span>';
+      rows.push(`<tr><td style="white-space:nowrap">${heure(x.h1)}–${heure(x.h2)}</td><td style="white-space:nowrap;font-weight:700">${esc(x.local)}</td><td>${ep}</td>
+        <td class="num">${fmt(x.etudiants)} / ${c != null ? fmt(c) : '?'}${c != null && x.etudiants > c ? ' <span class="rouge">trop</span>' : ''}</td>
+        <td class="num">${Math.min(x.personnes.length, x.faut)} / ${x.faut}${x.manque ? ` <span class="rouge">−${x.manque}</span>` : ''}</td><td>${qui}</td></tr>`);
+    }
+    const autres = D.examens.lignes.filter(l => l.date === j && (l.nature === 'oral' || l.nature === 'cours')).sort((a, b) => a.h1 - b.h1);
+    const tAutres = !autres.length ? '' : `<div class="surtitre" style="margin:5mm 0 2mm">Oraux, cours et TP du jour</div><table><thead><tr><th>Heure</th><th>Section</th><th>Activité</th><th>Nature</th><th style="text-align:right">Étudiants</th><th>Local</th><th>Titulaire</th></tr></thead><tbody>${autres.map(l => {
+      const r = P.parLigne.get(l.ri);
+      return `<tr><td style="white-space:nowrap">${heure(l.h1)}–${heure(l.h2)}</td><td style="white-space:nowrap">${esc(l.section)} ${esc(l.annee)}</td><td>${esc(l.intitule)}</td><td>${NATURE[l.nature]}</td>
+        <td class="num">${l.eff != null ? fmt(l.eff) : '—'}</td><td>${(r?.locaux || []).map(([n]) => esc(n)).join(', ') || '<span class="gris">—</span>'}</td><td>${esc(l.titulaire || '—')}</td></tr>`; }).join('')}</tbody></table>`;
+    return `<section class="page">${tete}<table><thead><tr><th>Heure</th><th>Local</th><th>Épreuve(s)</th><th style="text-align:right">Étudiants / places</th><th style="text-align:right">Surveillants</th><th>Qui (titulaire compris)</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="6" class="gris">Aucun écrit ce jour-là.</td></tr>'}</tbody></table>
+      <div class="legende">Places : la grille des places en examen — une épreuve seule, une place entre ; à deux épreuves ou plus, A/B. Surveillants nécessaires : 2 par local, un de plus par tranche de 40 étudiants ; le titulaire compte.</div>${tAutres}</section>`;
+  });
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:11mm 12mm 13mm}${STYLE}</style></head><body>${pages.join('') || '<p>Rien à imprimer.</p>'}</body></html>`;
+}

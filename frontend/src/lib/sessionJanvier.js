@@ -12,7 +12,7 @@
  * le campus a d'autres locaux (laboratoires, salles de pratique) que la feuille des places en examen ne nomme pas. Deux activités se chevauchent dès qu'elles partagent une minute.
  */
 export const EFFECTIF_INCONNU = 30;
-const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+const norm = s => String(s || '').replace(/\*/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /** Les locaux utilisables : ceux de la feuille des places, rapprochés des salles de la simulation (« P2 524 » → « P2 524 Aud. … »). */
 export function locauxExamen(D) {
@@ -186,8 +186,15 @@ export function surveillanceDuJour(D, P, date) {
     if (g) { g.epreuves.push(p); g.h2 = Math.max(g.h2, fin); g.h1 = Math.min(g.h1, p.l.h1); }
     else groupes.push({ local: p.local, h1: p.l.h1, h2: fin, epreuves: [p] });
   }
+  const poses = (D.examens.surveillances || []).filter(x => x.date === date);
   return groupes.map(g => {
-    const personnes = []; for (const e of g.epreuves) for (const x of e.personnes) if (!personnes.some(y => y.nom.toUpperCase() === x.nom.toUpperCase())) personnes.push(x);
+    let personnes = []; for (const e of g.epreuves) for (const x of e.personnes) if (!personnes.some(y => y.nom.toUpperCase() === x.nom.toUpperCase())) personnes.push(x);
+    // Les gestes posés à la main sur ce local et ce créneau : un retrait ôte une personne du fichier, un ajout en met une.
+    const ici = poses.filter(x => x.local === g.local && x.h1 < g.h2 && g.h1 < x.h2);
+    const retires = ici.filter(x => x.sens === 'retrait');
+    personnes = personnes.filter(x => !retires.some(r => r.nom.toUpperCase() === x.nom.toUpperCase())).map(x => ({ ...x, retrait: retires.find(r => r.nom.toUpperCase() === x.nom.toUpperCase())?.id }));
+    for (const a of ici.filter(x => x.sens === 'ajout')) if (!personnes.some(y => y.nom.toUpperCase() === a.nom.toUpperCase())) personnes.push({ nom: a.nom, titulaire: a.role === 'titulaire', ri: null, pose: a.id });
+    g.retires = retires;
     const etudiants = g.epreuves.reduce((t, e) => t + (e.n || 0), 0);
     const faut = surveillantsNecessaires(etudiants || 1);
     return { ...g, personnes, etudiants, faut, manque: Math.max(0, faut - personnes.length) };
@@ -265,4 +272,32 @@ export function optimiserEcrits(D) {
   const fichier = bilan(ecrits.flatMap(l => (l.posees || []).map(([nom, n]) => ({ local: nomGrille.get(norm2(nom)) || norm2(nom), l, n: n || 0 }))));
   const propose = bilan(ecrits.flatMap(l => (parLigne.get(l.ri) || []).map(([nom, n]) => ({ local: nom, l, n }))));
   return { parLigne, fichier, propose, nonLoges };
+}
+
+/** TOUTE LA SESSION, LOCAL PAR LOCAL : surveillanceDuJour pour chaque jour, avec sa date. */
+export function surveillanceSession(D, P) {
+  return P.jours.flatMap(d => surveillanceDuJour(D, P, d).map(x => ({ ...x, date: d })));
+}
+
+/** LE PLAN DES BANCS d'un local : encodé (rangées × bancs, allées), sinon une grille approchée tirée de ses places « 1 classe »
+ *  (une place sur deux occupée : deux bancs par place). */
+export function planDesBancs(D, local) {
+  const b = D.examens?.bancs?.[local];
+  if (b) return { ...b, approx: false };
+  const p1 = locauxExamen(D).find(l => l.nom === local)?.p1 || 30;
+  const par = Math.max(4, Math.round(Math.sqrt(2 * p1 * 1.6))), rangees = Math.max(2, Math.ceil((2 * p1) / par));
+  return { rangees, par_rangee: par, allees: [], approx: true };
+}
+
+/** LES ÉTUDIANTS DANS LES BANCS : une épreuve seule prend un banc sur deux, en damier (« une place entre ») ; plusieurs épreuves
+ *  alternent (A, B…) sur tous les bancs. Rend { bancs: [[r, c, k|null]], sansBanc } — k = rang de l'épreuve dans le local. */
+export function placerDansLesBancs(plan, effectifs) {
+  const k = effectifs.length, reste = effectifs.map(n => n || 0), bancs = [];
+  for (let r = 0; r < plan.rangees; r++) for (let c = 0; c < plan.par_rangee; c++) {
+    let e = null;
+    if (k === 1) { if ((r + c) % 2 === 0 && reste[0] > 0) { e = 0; reste[0]--; } }
+    else if (k > 1) { const v = (r + c) % k; if (reste[v] > 0) { e = v; reste[v]--; } }
+    bancs.push([r, c, e]);
+  }
+  return { bancs, sansBanc: reste.reduce((t, n) => t + n, 0) };
 }
