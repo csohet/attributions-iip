@@ -279,25 +279,35 @@ export function surveillanceSession(D, P) {
   return P.jours.flatMap(d => surveillanceDuJour(D, P, d).map(x => ({ ...x, date: d })));
 }
 
+/** UN RANG LIBRE TOUS LES DEUX RANGS (Charles, 15/12/2026) : les rangs 3, 6, 9… restent vides, pour circuler et surveiller. */
+export const rangLibre = r => r % 3 === 2;
+
 /** LE PLAN DES BANCS d'un local : encodé (rangées × bancs, allées), sinon une grille approchée tirée de ses places « 1 classe »
- *  (une place sur deux occupée : deux bancs par place). */
+ *  (une place sur deux occupée, un rang sur trois libre : trois bancs par place). */
 export function planDesBancs(D, local) {
   const b = D.examens?.bancs?.[local];
   if (b) return { ...b, approx: false };
   const p1 = locauxExamen(D).find(l => l.nom === local)?.p1 || 30;
-  const par = Math.max(4, Math.round(Math.sqrt(2 * p1 * 1.6))), rangees = Math.max(2, Math.ceil((2 * p1) / par));
+  const par = Math.max(4, Math.round(Math.sqrt(3 * p1 * 1.6))), rangees = Math.max(3, Math.ceil((3 * p1) / par));
   return { rangees, par_rangee: par, allees: [], approx: true };
 }
 
-/** LES ÉTUDIANTS DANS LES BANCS : une épreuve seule prend un banc sur deux, en damier (« une place entre ») ; plusieurs épreuves
- *  alternent (A, B…) sur tous les bancs. Rend { bancs: [[r, c, k|null]], sansBanc } — k = rang de l'épreuve dans le local. */
+/** LES ÉTUDIANTS DANS LES BANCS : un rang libre tous les deux rangs ; dans les rangs occupés, une épreuve seule prend un banc sur deux
+ *  (« une place entre »), plusieurs épreuves alternent (A, B…) banc après banc. Rend { bancs: [[r, c, k|null, libre]], sansBanc }. */
 export function placerDansLesBancs(plan, effectifs) {
   const k = effectifs.length, reste = effectifs.map(n => n || 0), bancs = [];
-  for (let r = 0; r < plan.rangees; r++) for (let c = 0; c < plan.par_rangee; c++) {
-    let e = null;
-    if (k === 1) { if ((r + c) % 2 === 0 && reste[0] > 0) { e = 0; reste[0]--; } }
-    else if (k > 1) { const v = (r + c) % k; if (reste[v] > 0) { e = v; reste[v]--; } }
-    bancs.push([r, c, e]);
+  let occ = 0;
+  for (let r = 0; r < plan.rangees; r++) {
+    const libre = plan.rangees >= 3 && rangLibre(r);
+    for (let c = 0; c < plan.par_rangee; c++) {
+      let e = null;
+      if (!libre) {
+        if (k === 1) { if ((c + occ) % 2 === 0 && reste[0] > 0) { e = 0; reste[0]--; } }
+        else if (k > 1) { const v = (c + occ) % k; if (reste[v] > 0) { e = v; reste[v]--; } }
+      }
+      bancs.push([r, c, e, libre]);
+    }
+    if (!libre) occ++;
   }
   return { bancs, sansBanc: reste.reduce((t, n) => t + n, 0) };
 }
