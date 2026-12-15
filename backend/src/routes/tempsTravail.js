@@ -15,9 +15,10 @@ import {
 import { migrerAgenda, fermetures } from '../lib/agendaEcole.js';
 import { besoins, relais, relaisAnnee, joursExamen } from '../lib/besoinsEcole.js';
 import { monTemps, deposerDemande, notifierReponse, planHeures, retoucherSemaine, semaineType, poserSemaineType, migrerDerogation } from '../lib/monTemps.js';
+import { migrerHorairesEquipe, gestionEquipe, desiderata, ecrireDesiderata, retirerDesiderata, charges, ecrireCharge, retirerCharge, reglesCouverture, ecrireReglesCouverture, besoinsAnnee, semaineCouverture, ajuster, MISSIONS, TYPES_CHARGE, JOURS as JOURS_EQ } from '../lib/horairesEquipe.js';
 import { migrerLigneTemps, ligne, moments as momentsDe, ecrireMoment, retirerMoment, forcerChaleur, assistant, proposer, modulations, valider, refuser } from '../lib/ligneTemps.js';
 
-try { migrerAgenda(); migrerTempsTravail(); migrerDerogation(); migrerLigneTemps(); const n = recalerAnnees(); if (n) console.log(`[temps de travail] ${n} semaine(s) recalée(s) sur l'année qui commence le 15 août`); } catch (e) { console.error('[temps de travail] migration', e.message); }
+try { migrerAgenda(); migrerTempsTravail(); migrerDerogation(); migrerLigneTemps(); migrerHorairesEquipe(); const n = recalerAnnees(); if (n) console.log(`[temps de travail] ${n} semaine(s) recalée(s) sur l'année qui commence le 15 août`); } catch (e) { console.error('[temps de travail] migration', e.message); }
 
 const r = Router();
 const GERER = ['admin', 'directeur', 'directeur_adjoint'];
@@ -45,7 +46,7 @@ r.get('/personnes', authRequired, (req, res) => {
   if (!gere(req.user)) return res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' });
   const an = annee(req);
   const personnes = db.prepare(`SELECT p.*, u.nom_complet, u.email, u.role FROM tt_personne p JOIN utilisateur u ON u.id = p.utilisateur_id
-    ORDER BY nom`).all().map(p => {
+    ORDER BY lucie_nom_compte(u.nom_complet, u.email)`).all().map(p => {
     const sem = anneeDe(p.utilisateur_id, an);
     return { ...p, nom: nomEcranDuCompte(p.nom_complet, p.email), genere: sem.length > 0,
       total: sem.reduce((s, x) => s + x.minutes, 0), cible: Math.round(REGLES.hebdo * p.fraction) * (52 - REGLES.congesAnnuels) };
@@ -232,6 +233,53 @@ r.post('/recuperation/poser', authRequired, (req, res) => {
 r.post('/relais-annee', authRequired, (req, res) => {
   if (!gere(req.user)) return res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' });
   try { res.json(relaisAnnee(annee(req), { ecrire: req.body?.ecrire === true, exclus: Array.isArray(req.body?.exclus) ? req.body.exclus : [], strategie: req.body?.strategie === 'B' ? 'B' : 'A', user: req.user, nomUser: nomDe(req.user) })); }
+  catch (e) { faute(res, e); }
+});
+/* ── LES HORAIRES DU PERSONNEL EN TROIS MODULES (lib/horairesEquipe.js) ──
+   1. La gestion : l'équipe, les desiderata (chacun les siens, la direction tous), les charges (la direction).
+   2. Les besoins : règles de couverture (la direction les règle), l'année, une semaine.
+   3. L'ajustement : simulation, puis écriture par la direction ; chacun est prévenu. */
+const reserve = (req, res) => { if (gere(req.user)) return true; res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' }); return false; };
+r.get('/equipe-gestion', authRequired, (req, res) => {
+  if (!reserve(req, res)) return;
+  try { res.json({ equipe: gestionEquipe(), missions: MISSIONS, types: TYPES_CHARGE, jours: JOURS_EQ }); } catch (e) { faute(res, e); }
+});
+r.get('/desiderata/:uid', authRequired, (req, res) => {
+  const uid = cible(req, res); if (uid == null) return;
+  try { res.json({ ...desiderata(uid), charges: charges(uid), missions: MISSIONS, types: TYPES_CHARGE }); } catch (e) { faute(res, e); }
+});
+r.put('/desiderata/:uid', authRequired, (req, res) => {
+  const uid = cible(req, res); if (uid == null) return;
+  try { res.json(ecrireDesiderata(uid, req.body || {}, nomDe(req.user))); } catch (e) { faute(res, e); }
+});
+r.delete('/desiderata/:uid/:id', authRequired, (req, res) => {
+  const uid = cible(req, res); if (uid == null) return;
+  try { res.json(retirerDesiderata(uid, req.params.id)); } catch (e) { faute(res, e); }
+});
+r.put('/charges/:uid', authRequired, (req, res) => {
+  if (!reserve(req, res)) return;
+  try { res.json(ecrireCharge(Number(req.params.uid), req.body || {}, nomDe(req.user))); } catch (e) { faute(res, e); }
+});
+r.delete('/charges/:uid/:id', authRequired, (req, res) => {
+  if (!reserve(req, res)) return;
+  try { res.json(retirerCharge(Number(req.params.uid), req.params.id)); } catch (e) { faute(res, e); }
+});
+r.get('/couverture/regles', authRequired, (req, res) => { if (!reserve(req, res)) return; res.json(reglesCouverture()); });
+r.put('/couverture/regles', authRequired, (req, res) => {
+  if (!reserve(req, res)) return;
+  try { res.json(ecrireReglesCouverture(req.body?.regles || [])); } catch (e) { faute(res, e); }
+});
+r.get('/couverture/annee', authRequired, (req, res) => {
+  if (!reserve(req, res)) return;
+  try { res.json(besoinsAnnee(annee(req))); } catch (e) { faute(res, e); }
+});
+r.get('/couverture/semaine', authRequired, (req, res) => {
+  if (!reserve(req, res)) return;
+  try { res.json(semaineCouverture(annee(req), String(req.query.lundi || new Date().toISOString().slice(0, 10)))); } catch (e) { faute(res, e); }
+});
+r.post('/ajuster', authRequired, (req, res) => {
+  if (!reserve(req, res)) return;
+  try { res.json(ajuster(annee(req), { lundis: Array.isArray(req.body?.lundis) ? req.body.lundis : null, ecrire: req.body?.ecrire === true, user: req.user, nomUser: nomDe(req.user) })); }
   catch (e) { faute(res, e); }
 });
 // LA SEMAINE TYPE : lire, simuler, enregistrer (et appliquer aux semaines à venir).
