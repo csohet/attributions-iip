@@ -219,13 +219,13 @@ function FicheLocal({ x, D, P, places, peut, noms, onFermer, onPoser, onDefaire,
             <button type="button" className="bouton-fort controle" onClick={() => { onBancs({ nom: x.local, ...plan }); setPlan(null); }}>Enregistrer</button>
           </div>}
           <svg viewBox={`-2 -2 ${largeur + 4} ${hauteur + 14}`} className="w-full" style={{ maxHeight: '20rem' }} role="img" aria-label={`Plan des bancs de ${x.local}`}>
-            {bancs.map(([r, c, e]) => <rect key={`${r}-${c}`} x={c * (T + G)} y={yDe(r)} width={T} height={T} rx="2"
-              style={{ fill: e == null ? '#EEF1F5' : couleurCursus(x.epreuves[e].l.section), opacity: e == null ? 1 : (e % 2 ? 0.7 : 1), stroke: '#D5DAE1', strokeWidth: 0.5 }} />)}
+            {bancs.map(([r, c, e, libre]) => <rect key={`${r}-${c}`} x={c * (T + G)} y={yDe(r)} width={T} height={T} rx="2"
+              style={{ fill: e == null ? (libre ? '#fff' : '#EEF1F5') : couleurCursus(x.epreuves[e].l.section), opacity: e == null ? 1 : (e % 2 ? 0.7 : 1), stroke: libre ? '#B4BECB' : '#D5DAE1', strokeWidth: 0.5, strokeDasharray: libre ? '2 1.5' : undefined }} />)}
             <rect x="0" y={hauteur + 6} width={largeur - G} height="5" rx="1" style={{ fill: '#C9D0D9' }} />
             <text x={largeur / 2} y={hauteur + 13.5} textAnchor="middle" style={{ fill: '#64748B', fontSize: 4 }}>tableau</text>
           </svg>
           {sansBanc > 0 && <div className="text-mention font-semibold" style={{ color: 'var(--c-refuse)' }}>{sansBanc} étudiant{sansBanc > 1 ? 's' : ''} sans banc sur ce plan</div>}
-          {p && <div className="text-mention" style={{ color: 'var(--cp-gris)' }}>Grille des places : {p.p1} seul (une place entre){p.p2 ? `, ${p.p2} par épreuve à deux (A/B)` : ''}.</div>}
+          {p && <div className="text-mention" style={{ color: 'var(--cp-gris)' }}>Un rang libre tous les deux rangs (pointillé), pour circuler. Grille des places : {p.p1} seul (une place entre){p.p2 ? `, ${p.p2} par épreuve à deux (A/B)` : ''}.</div>}
         </div>
 
         <div>
