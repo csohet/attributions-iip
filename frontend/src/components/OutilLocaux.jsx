@@ -324,6 +324,12 @@ function EtapeLocaux({ vueRail = 'libre', titreVue = null, demande = null, versA
       const b = g.get(bat) || g.set(bat, new Map()).get(bat);
       (b.get(niv) || b.set(niv, []).get(niv)).push(x);
     }
+    /* UN NIVEAU SANS LOCAL RESTE UN NIVEAU (Charles, 15/12/2026, bâtiment R : « il manque le 2 ») : entre le plus bas et le plus haut
+       niveau d'un bâtiment, un niveau vide paraît quand même — on y glisse un local. */
+    for (const m of g.values()) {
+      const ns = [...m.keys()].filter(n => /^\d+$/.test(n)).map(Number);
+      if (ns.length > 1) for (let n = Math.min(...ns) + 1; n < Math.max(...ns); n++) if (!m.has(String(n))) m.set(String(n), []);
+    }
     const rangB = b => { const i = ORDRE_BAT.indexOf(b); return i < 0 ? (b === 'Autres' ? 99 : 50) : i; };
     return [...g.entries()].sort((a, b) => rangB(a[0]) - rangB(b[0]) || a[0].localeCompare(b[0], 'fr'))
       .map(([b, m]) => [b, [...m.entries()].sort((x, y) => (x[0] === '—') - (y[0] === '—') || Number(x[0]) - Number(y[0]))
@@ -406,7 +412,7 @@ function EtapeLocaux({ vueRail = 'libre', titreVue = null, demande = null, versA
                         <span className="inline-flex items-center gap-2">
                           <span className="inline-grid place-items-center w-7 h-7 rounded text-white font-extrabold text-second" style={{ background: couleurNiveau(niv) }}>{niv === '—' ? '?' : niv}</span>
                           <b>{niv === '—' ? 'Niveau inconnu' : niv === '0' ? 'Rez-de-chaussée' : `Niveau ${niv}`}</b>
-                          <span className="text-slate-500">· {l.length} {l.length > 1 ? 'locaux' : 'local'} · {l.reduce((u, x) => u + (Number(x.places) || 0), 0)} places{l.some(x => x.places == null && x.dans_horaire) ? ` · ${l.filter(x => x.places == null && x.dans_horaire).length} sans places` : ''}</span>
+                          <span className="text-slate-500">{!l.length ? <>· aucun local ici{ecriture ? ' — glissez-y un local par sa poignée' : ''}</> : <>· {l.length} {l.length > 1 ? 'locaux' : 'local'} · {l.reduce((u, x) => u + (Number(x.places) || 0), 0)} places{l.some(x => x.places == null && x.dans_horaire) ? ` · ${l.filter(x => x.places == null && x.dans_horaire).length} sans places` : ''}</>}</span>
                           {ferme(k) ? <IconChevronRight size={14} className="text-slate-400" /> : <IconChevronDown size={14} className="text-slate-400" />}</span></td>
                     </tr>,
                     ...(ferme(k) ? [] : l.map((x, i) => <LigneLocal key={x.nom} x={x} arbre niv={niv} bat={bat} dernier={i === l.length - 1} types={loc.types} ecriture={ecriture}

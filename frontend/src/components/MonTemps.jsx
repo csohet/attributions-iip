@@ -4,6 +4,7 @@ import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { TuileEtat, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, ListeEtats, LigneEtat, PastilleEtat, Encadre, Fenetre, BulleAide } from './ui.jsx';
 import { informer } from '../lib/dialogue.jsx';
 import { getUser } from '../lib/api.js';
+import { DesiderataPersonne, ChargesPersonne } from './HorairesGestion.jsx';
 
 /* MON TEMPS. L'écran du personnel : sa semaine et « j'ai travaillé autrement », son relevé à signer, son
    année en 52 cases où une semaine se touche pour DEMANDER (un congé, une semaine de travail, plus ou moins d'heures), et ses
@@ -154,6 +155,10 @@ export default function MonTemps({ api }) {
 
       {ecart && <FenetreEcart j={ecart} absences={d.absences} api={api} onFermer={() => setEcart(null)} onFait={() => { setEcart(null); charger(lundi); }} />}
       {choix && <FenetreDemande s={choix} d={d} api={api} onFermer={() => setChoix(null)} onFait={() => { setChoix(null); charger(lundi); }} />}
+      {/* MES DESIDERATA (horaires du personnel, module 1) : chacun peint sa grille type et ses périodes ; la direction les voit et
+          peut corriger ; les charges (plages fixes, missions, congés personnels) se lisent ici et se règlent par la direction. */}
+      <DesiderataPersonne api={api} uid={getUser()?.id} />
+      <ChargesPersonne api={api} uid={getUser()?.id} lecture />
     </div>
   );
 }

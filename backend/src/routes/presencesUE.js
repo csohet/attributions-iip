@@ -16,6 +16,8 @@ import { anneeDeTravail } from '../helpers/annee.js';
 import { ecrirePresences, MOTIFS_JUSTIFIES, STATUTS_PRESENCE } from '../lib/cep.js';
 import { periodesDI } from '../lib/periodesUE.js';
 import { comparerDatesUE } from '../lib/datesReelles.js';
+import { presencesParJour } from '../lib/presencesParJour.js';
+import { reglagesPresenceQr } from '../lib/presenceQr.js';
 import { migrerRegularite, presencesDeLUE, marquerRegularite, uesAvecHoraire, SEUIL_REGULARITE, jalonsChoisis, NOM_DIXIEME } from '../lib/regularite.js';
 
 try { migrerRegularite(); } catch (e) { console.error('[migration] régularité :', e.message); }
@@ -34,7 +36,13 @@ r.get('/ue/:ue', authRequired, EDITEUR, (req, res) => {
     const annee = anneeDe(req);
     const choisis = jalonsChoisis(req.query.jalons);
     const x = presencesDeLUE(req.params.ue, annee, choisis);
-    res.json({ annee, ue_num: Number(req.params.ue), titre: x.opts.titre, sous: x.opts.sous, cours: x.opts.cours,
+    // LES DEUX LECTURES, JOUR PAR JOUR (docs/contexte/presences-ue.md) : vérification et assiduité réelle par activité.
+    const idsProfs = [...new Set(x.g.seances.map(s => s.professeur_id).filter(Boolean))];
+    const profs = idsProfs.length ? Object.fromEntries(db.prepare(`SELECT id, nom, prenom FROM professeur WHERE id IN (${idsProfs.map(() => '?').join(',')})`)
+      .all(...idsProfs).map(p => [p.id, `${String(p.nom || '').toLocaleUpperCase('fr')} ${p.prenom || ''}`.trim()])) : {};
+    let seuil = 0.4; try { seuil = (Number(reglagesPresenceQr().seuil_global_pct) || 40) / 100; } catch { /* défaut */ }
+    const parJour = presencesParJour(x.g, { cours: x.opts.cours, profs, seuil });
+    res.json({ par_jour: parJour, annee, ue_num: Number(req.params.ue), titre: x.opts.titre, sous: x.opts.sous, cours: x.opts.cours,
       jalons: x.jalons, choisis, libelles_jalons: Object.fromEntries(choisis.map(j => [j, NOM_DIXIEME(j)])), seuil: SEUIL_REGULARITE, dixieme: x.g.dixieme,
       motifs: MOTIFS_JUSTIFIES, statuts: STATUTS_PRESENCE, aujourdhui: new Date().toISOString().slice(0, 10),
       // LES DATES DE L'UE FACE À L'HORAIRE PUBLIÉ (« proposer de changer la date du DOCA, donc l'ouverture de l'UE,
@@ -77,7 +85,7 @@ r.put('/ue/:ue/presences', authRequired, EDITEUR, (req, res) => {
    la main. `simuler` rend ce qui serait écrit, sans rien écrire. */
 /** Ce que « Remplir » écrirait pour une UE : les cases vides des séances tenues (une séance, ou jusqu'à une date). Rend
     { lignes, resume } ou { erreur, statut } — la règle de « Remplir », écrite une fois pour une UE et pour toutes. */
-function aRemplir(ue, annee, { seanceId = null, jusquau = null } = {}) {
+function aRemplir(ue, annee, { seanceId = null, jusquau = null, date = null, heure = null } = {}) {
   const aujourdhui = new Date().toISOString().slice(0, 10);
   const orgs = db.prepare(`SELECT COUNT(DISTINCT COALESCE(num_organisation, 1)) n FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num = ?`).get(annee, ue).n;
   if (orgs > 1) return { statut: 409, organisations: orgs, erreur: `L’UE ${ue} est donnée en ${orgs} organisations : l’horaire ne dit pas quelle séance est suivie par qui. Ses présences s’encodent case par case.` };
@@ -104,7 +112,7 @@ function aRemplir(ue, annee, { seanceId = null, jusquau = null } = {}) {
   const codesDuCours = new Map();
   for (const [k, set] of groupesDe) { const c = k.split('|')[0]; if (!codesDuCours.has(c)) codesDuCours.set(c, new Set()); for (const g of set) codesDuCours.get(c).add(g); }
   x.g.seances.forEach((s0, i) => {
-    if (seanceId ? s0.id !== seanceId : s0.date > borne) return;
+    if (seanceId ? s0.id !== seanceId : date ? (s0.date !== date || (heure && String(s0.heure_debut || '').slice(0, 5) !== heure)) : s0.date > borne) return;
     if (s0.annule || s0.date > aujourdhui) return;
     const sg = s0.sous_groupe != null && s0.sous_groupe !== '' ? String(s0.sous_groupe).trim().toUpperCase() : null;
     const ghSeance = sg ? etudiantsDeLaSeance(annee, ue, sg) : null;   // groupes de l'horaire
@@ -124,7 +132,7 @@ function aRemplir(ue, annee, { seanceId = null, jusquau = null } = {}) {
     }
   });
   if (seanceId && sousGroupes) return { statut: 409, erreur: 'Séance d’un sous-groupe : Lucie ne sait pas quels étudiants en font partie. Encodez-la case par case.' };
-  return { lignes, resume: { cases: lignes.length, seances: seancesTouchees.size, sous_groupes: sousGroupes, jusquau: seanceId ? null : borne } };
+  return { lignes, resume: { cases: lignes.length, seances: seancesTouchees.size, sous_groupes: sousGroupes, jusquau: seanceId || date ? null : borne, date } };
 }
 
 r.post('/ue/:ue/remplir', authRequired, EDITEUR, (req, res) => {
@@ -132,8 +140,12 @@ r.post('/ue/:ue/remplir', authRequired, EDITEUR, (req, res) => {
   const ue = Number(req.params.ue);
   const seanceId = req.body?.seance_id ? Number(req.body.seance_id) : null;
   const jusquau = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.jusquau || '')) ? String(req.body.jusquau) : null;
-  if (!seanceId && !jusquau) return res.status(400).json({ error: 'Une séance, ou une date « jusqu’au ».' });
-  const a = aRemplir(ue, annee, { seanceId, jusquau });
+  // UNE JOURNÉE (la colonne d'une date) : toutes les séances tenues de ce jour.
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.date || '')) ? String(req.body.date) : null;
+  if (!seanceId && !jusquau && !date) return res.status(400).json({ error: 'Une séance, une journée, ou une date « jusqu’au ».' });
+  // Un MOMENT (une colonne) : la date et l'heure de début.
+  const heure = /^\d{2}:\d{2}$/.test(String(req.body?.heure || '')) ? String(req.body.heure) : null;
+  const a = aRemplir(ue, annee, { seanceId, jusquau, date, heure });
   if (a.erreur) return res.status(a.statut || 400).json({ error: a.erreur });
   if (req.body?.simuler) return res.json({ simulation: true, ...a.resume });
   if (!a.lignes.length) return res.json({ ok: true, ecrites: 0, ...a.resume });

@@ -326,12 +326,43 @@ export const ajouts = {
       titre: "Le temps de travail du secrétariat : le cadre",
       pour: 'sec dir',
       ou: "Organisation → Le temps de l'école → 6. Horaires du personnel (direction) ; Personnel → Mon temps (chaque personne désignée).",
-      texte: "Le temps de travail et les congés du personnel administratif suivent la réglementation, au jour près : 36 h de travail effectif par semaine pour un temps plein (circulaire 9760, point 1.3.8), en proportion pour un temps partiel ; une pause d'au moins 15 minutes dès que la journée dépasse 6 heures, jamais plus de 6 heures d'affilée ; 8 heures par jour au plus, 9 heures en semaine de 4 jours ou en horaire variable inscrit au règlement de travail ; 11 heures de repos entre deux journées. La direction a quatre faces : L'équipe · Les besoins de l'école · Relevés · Préparer l'année ; la ligne du temps détaillée se déplie sous « Les besoins de l'école ». Chaque personne désignée a « Mon temps », dans Personnel.",
+      texte: "Le temps de travail et les congés du personnel administratif suivent la réglementation, au jour près : 36 h de travail effectif par semaine pour un temps plein (circulaire 9760, point 1.3.8), en proportion pour un temps partiel ; une pause d'au moins 15 minutes dès que la journée dépasse 6 heures, jamais plus de 6 heures d'affilée ; 8 heures par jour au plus, 9 heures en semaine de 4 jours ou en horaire variable inscrit au règlement de travail ; 11 heures de repos entre deux journées. La direction a trois modules et trois faces : 1 · La gestion · 2 · Les besoins · 3 · L'ajustement, puis L'année de l'équipe · Relevés · Préparer l'année ; la ligne du temps détaillée se déplie sous « L'année de l'équipe ». Chaque personne désignée a « Mon temps », dans Personnel.",
       savoir: [
         "13 semaines de congé par an, été compris ; le dû est toujours de 36 h × 39 semaines = 1 404 heures par temps plein, en proportion pour un temps partiel. On module les semaines, jamais le total.",
         "Un jour férié pendant une semaine de travail compte pour ses heures prévues : il ne se récupère pas.",
         "Chaque membre désigné voit ses heures et, des autres, seulement qui travaille et qui est en congé.",
         "Le module a sa propre année (en tête d'écran) : 52 semaines, qui commencent une semaine avant la rentrée ; on prépare l'année suivante sans changer l'année de travail du reste de Lucie.",
+      ],
+    },
+    {
+      titre: "Horaires du personnel, module 1 : la gestion — ce que chacun peut donner",
+      pour: 'sec dir',
+      ou: "Organisation → Le temps de l'école → 6. Horaires du personnel → 1 · La gestion (la direction) ; Personnel → Mon temps → Desiderata (chacun).",
+      texte: "Chacun peint ses desiderata sur une grille du lundi au dimanche, de demi-heure en demi-heure, de 7 h à 21 h 30 : [[Volontiers]] en vert, [[Si nécessaire]] en orange, [[Impossible]] en rouge. On choisit le pinceau, puis on clique ou on glisse ; tout s'enregistre seul. L'horaire de base se lit en cadre bleu. Une grille type vaut toute l'année ; [[Une période|IconPlus]] ajoute une variante (examens de janvier, été) qui la remplace entre deux dates. La direction voit et corrige la grille de chacun, et règle ses charges : plages fixes (accueil du guichet, réunion d'équipe), missions (inscriptions, examens, délibérations…), congés imposés personnels (crédit-temps, jour fixe d'un temps partiel).",
+      savoir: [
+        "Une grille jamais peinte vaut par défaut : l'horaire de base en vert, le reste du lundi au samedi en orange, le dimanche en rouge. La liste de l'équipe dit « à peindre ».",
+        "Une mission fait préférer la personne qui la porte, quand ce moment-là demande du monde ; une plage fixe ne se déplace jamais ; un congé personnel n'est jamais touché.",
+      ],
+    },
+    {
+      titre: "Horaires du personnel, module 2 : les besoins — quand faut-il du monde",
+      pour: 'dir',
+      ou: "Organisation → Le temps de l'école → 6. Horaires du personnel → 2 · Les besoins.",
+      texte: "Lucie lit l'année — l'agenda de l'école (fermetures, jours fermés, inscriptions, rentrée), l'horaire des cours, les épreuves et passages des sessions, les séances de délibération — et en tire, pour chaque demi-heure de chaque jour, le nombre de personnes demandées. L'année se lit en 52 barres (hauteur : le plus fort de la semaine ; couleur : ordinaire, inscriptions, examens, école fermée) ; un clic ouvre la semaine : « présents / demandés » par demi-heure, les trous en rouge, et [[Ajuster cette semaine|fort]]. Les règles de couverture se règlent ligne par ligne : jour ordinaire, soir de cours, samedi de cours, inscriptions, rentrée, jour d'examen, samedi d'examen, délibération du soir — de quelle heure à quelle heure, combien de personnes.",
+      savoir: [
+        "Quand deux règles se croisent, la plus exigeante l'emporte. Un soir de cours ordinaire ne demande personne par défaut (la ligne d'urgence du campus) : on le règle autrement si on le veut.",
+        "Le samedi d'examen suit les heures des épreuves quand elles sont encodées : une demi-heure avant le début, jusqu'à trois heures et demie après.",
+      ],
+    },
+    {
+      titre: "Horaires du personnel, module 3 : l'ajustement — faire coller l'équipe aux besoins",
+      pour: 'dir',
+      ou: "Organisation → Le temps de l'école → 6. Horaires du personnel → 3 · L'ajustement.",
+      texte: "Pour l'année à venir ou une semaine, [[Proposer]] calcule une proposition : décaler une journée (même durée), déplacer une pause, venir un jour non travaillé (un samedi d'examen) contre un jour de la même semaine rendu ou raccourci d'autant. Jamais une demi-heure rouge ; l'orange seulement s'il le faut ; plages fixes et congés personnels tenus ; 11 heures de repos. Les soirs et les samedis se répartissent : celui qui en a déjà fait passe après, et la direction n'est proposée qu'en dernier recours. Les tuiles disent ce qui est couvert, ce qui reste, combien d'orange ; chaque semaine se déplie (qui, quel jour, avant, proposé, en échange de quoi). Rien ne s'écrit avant [[Accepter et prévenir l'équipe|fort]] : la direction ou la direction adjointe accepte, et chaque personne concernée reçoit une notification de son horaire changé.",
+      savoir: [
+        "Une semaine dont un mois est approuvé (relevé signé par la direction) ne bouge pas.",
+        "Une proposition qui ne passerait pas les règles du temps de travail est écartée et dite ; ce qui reste à couvrir se nomme : c'est alors à la direction de trouver une autre solution (un renfort, une règle de couverture revue).",
+        "La direction adjointe n'accepte pas un changement de sa propre semaine : il reste à accepter par la direction.",
       ],
     },
     {
@@ -373,7 +404,7 @@ export const ajouts = {
     {
       titre: "La ligne du temps : l'année, les semaines, la semaine",
       pour: 'sec dir',
-      ou: "Organisation → Le temps de l'école → 6. Horaires du personnel → Les besoins de l'école → la ligne du temps détaillée, dépliée dessous.",
+      ou: "Organisation → Le temps de l'école → 6. Horaires du personnel → L'année de l'équipe → la ligne du temps détaillée, dépliée dessous.",
       texte: "Trois zooms. [[Année]] : les 52 semaines, une barre par personne et par semaine (sa hauteur, ses heures ; le pointillé, les 36 h de référence), les congés hachurés, le total de l'année face au dû, et la ligne des personnes au travail. [[Semaines]] : huit semaines, une barre par jour. [[Semaine]] : l'horaire de chaque jour, de 7 h à 19 h, la pause en blanc et, en cadre ocre, les heures réelles encodées au relevé. Au-dessus de chaque zoom, les grands moments et la période de chaque semaine (tension, calme). Toucher une semaine de l'année ouvre son détail : pourquoi elle est en tension ou calme, qui fait combien.",
       images: [{ src: "/guide/temps-ligne-annee.png", legende: "L'année de l'équipe (données d'essai) : les grands moments, la période (ocre : tension, bleu : calme), les heures de chacun, et le détail d'une semaine choisie." },
         { src: "/guide/temps-ligne-semaine.png", legende: "Le zoom Semaine : l'horaire de chacun, jour par jour, de 7 h à 19 h." }],
@@ -385,7 +416,7 @@ export const ajouts = {
     {
       titre: "Moduler son année : les demandes",
       pour: 'sec dir',
-      ou: "Personnel → Mon temps → mes demandes (la personne) ; Organisation → Le temps de l'école → 6. Horaires du personnel → L'équipe (la direction).",
+      ou: "Personnel → Mon temps → mes demandes (la personne) ; Organisation → Le temps de l'école → 6. Horaires du personnel → L'année de l'équipe (la direction).",
       texte: "La personne ne module plus son année elle-même : elle DEMANDE, dans Mon temps. « J'ai travaillé autrement » pour un écart de sa semaine ; prendre une semaine de congé à la place d'une autre ; faire plus ou moins d'heures. La direction voit les demandes dans L'équipe, « ce qui attend », et les accepte d'un clic ; la personne est prévenue de l'acceptation ou du refus.",
       savoir: [
         "Les bornes de l'horaire variable (art. 20bis) tiennent : 2 h de plus par jour, 5 h de plus par semaine. Une journée plus courte s'enregistre ; ce qui n'est pas compensé va au solde de l'année.",

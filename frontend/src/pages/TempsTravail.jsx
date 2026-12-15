@@ -2,7 +2,9 @@
 import MonTemps from '../components/MonTemps.jsx';
 import EquipeTemps from '../components/EquipeTemps.jsx';
 import SemaineTypeTemps from '../components/SemaineTypeTemps.jsx';
-import BesoinsEcole from '../components/BesoinsEcole.jsx';
+import HorairesGestion from '../components/HorairesGestion.jsx';
+import HorairesBesoins from '../components/HorairesBesoins.jsx';
+import HorairesAjustement from '../components/HorairesAjustement.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { IconPrinter, IconSignature } from '@tabler/icons-react';
 import { authHeaders, getUser } from '../lib/api.js';
@@ -50,7 +52,8 @@ function Signatures({ sig, ordre }) {
 export default function TempsTravail() {
   const moi = getUser();
   const [info, setInfo] = useState(null);
-  const [face, setFace] = useState('equipe');
+  const [face, setFace] = useState('gestion');
+  const [lundiAjuster, setLundiAjuster] = useState(null);
   const [uid, setUid] = useState(moi?.id);
   const [personnes, setPersonnes] = useState([]);
   const [apercu, setApercu] = useState(null);
@@ -83,7 +86,11 @@ export default function TempsTravail() {
      l'année de chacun, le plan d'heures), les relevés, la préparation de l'année, et les outils avancés (la ligne du temps). */
   // 3.5.309 : « Outils avancés » devient « Les besoins de l'école » (la charge de l'école, les jours d'examen et leur couverture) ;
   // la ligne du temps détaillée reste dessous, repliée.
-  const faces = [['equipe', 'L’équipe'], ['besoins', 'Les besoins de l’école'], ['releve', 'Relevés'], ['preparer', 'Préparer l’année']];
+  /* LES TROIS MODULES : 1 la gestion (desiderata, charges), 2 les besoins (règles de
+     couverture, l'année, la semaine), 3 l'ajustement (la proposition, acceptée par la direction). Puis l'année de l'équipe en heures
+     (plan d'heures, semaine type), les relevés et la préparation de l'année.
+     La ligne du temps détaillée se déplie sous « L'année de l'équipe ». */
+  const faces = [['gestion', '1 · La gestion'], ['besoins', '2 · Les besoins'], ['ajustement', '3 · L’ajustement'], ['equipe', 'L’année de l’équipe'], ['releve', 'Relevés'], ['preparer', 'Préparer l’année']];
   const listePers = personnes.personnes || [];
   const ouvrir = async url => { try { setApercu(await api(url)); } catch (e) { informer({ message: e.message }); } };
 
@@ -105,15 +112,17 @@ export default function TempsTravail() {
       </div>
       {erreur && <div className="text-sm text-red-700">{erreur}</div>}
       <div key={an} className="space-y-4">
-        {face === 'equipe' && <EquipeTemps api={api} onReleve={id => { setUid(id); setFace('releve'); }} onPreparer={() => setFace('preparer')} onBesoins={() => setFace('besoins')} />}
-        {face === 'chacun' && <EquipeTemps api={api} onReleve={id => { setUid(id); setFace('releve'); }} onPreparer={() => setFace('preparer')} onBesoins={() => setFace('besoins')} />}
-        {face === 'besoins' && <>
-          <BesoinsEcole api={api} />
+        {face === 'gestion' && <HorairesGestion api={api} />}
+        {face === 'ajustement' && <HorairesAjustement key={lundiAjuster || 'annee'} api={api} lundiInitial={lundiAjuster} />}
+        {face === 'equipe' && <>
+          <EquipeTemps api={api} onReleve={id => { setUid(id); setFace('releve'); }} onPreparer={() => setFace('preparer')} onBesoins={() => setFace('besoins')} />
           <details className="carte overflow-hidden">
             <summary className="px-4 py-3 cursor-pointer text-sm font-semibold text-iip-texte">La ligne du temps détaillée (zoom, tension, grands moments, assistant)</summary>
             <div className="px-4 pb-4"><LigneTempsTravail api={api} info={info} onReleve={id => { setUid(id); setFace('releve'); }} /></div>
           </details>
         </>}
+        {face === 'chacun' && <EquipeTemps api={api} onReleve={id => { setUid(id); setFace('releve'); }} onPreparer={() => setFace('preparer')} onBesoins={() => setFace('besoins')} />}
+        {face === 'besoins' && <HorairesBesoins api={api} onAjuster={l => { setLundiAjuster(l); setFace('ajustement'); }} />}
         {face === 'ligne' && <LigneTempsTravail api={api} info={info} onReleve={id => { setUid(id); setFace('releve'); }} />}
         {face === 'releve' && <>
           {info.gere && <Suivi uid={uid} onOuvrir={id => setUid(id)} />}
