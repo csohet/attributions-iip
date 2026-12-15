@@ -350,5 +350,32 @@
    "Complétude : Toutes les consignes sont respectées (ex. longueur, références)",
    "Pertinence : La rédaction est précise, fluide et adaptée au contexte académique"
   ]
+ },
+ "aesi_equipe": {
+  "titre": "Grille AeSI — équipe soignante (appréciation globale)",
+  "type": "aesi",
+  "mode": "appreciation",
+  "sur": 20,
+  "detail": true
+ },
+ "aesi_superviseur": {
+  "titre": "Grille AeSI — superviseur (pourcentage dans la fourchette)",
+  "type": "aesi",
+  "mode": "fourchette",
+  "sur": 20,
+  "detail": true
+ },
+ "aesi_rapport": {
+  "titre": "Grille AeSI — rapport de stage",
+  "type": "aesi_rapport",
+  "sur": 20,
+  "detail": true
+ },
+ "aesi_ecos": {
+  "titre": "Grille AeSI — ECOS (stations notées)",
+  "type": "stations",
+  "sur": 20,
+  "detail": true,
+  "hors_stage": true
  }
 }

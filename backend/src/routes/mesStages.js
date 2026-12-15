@@ -43,8 +43,8 @@ function profDe(req) {
   if (req.user?.apercuProfId) return req.user.apercuProfId;
   try { return db.prepare('SELECT professeur_id FROM utilisateur WHERE id = ?').get(req.user?.id)?.professeur_id || null; } catch { return null; }
 }
-/** Le superviseur remplit sa fiche, et celle du maître de stage à sa place. */
-const remplit = f => f.rempli_par === 'superviseur' || f.rempli_par === 'maitre_stage';
+/** Le superviseur remplit sa fiche, celle du maître de stage à sa place (grille papier de l'équipe AeSI), et l'ECOS. */
+const remplit = f => f.rempli_par === 'superviseur' || f.rempli_par === 'maitre_stage' || f.rempli_par === 'examinateur';
 
 const SQL_STAGE = `SELECT s.*, e.nom etud_nom, e.prenom etud_prenom, e.email_ecole, e.section_rattachement sec,
     l.nom lieu_nom, l.service lieu_service, l.adresse lieu_adresse, l.cp lieu_cp, l.localite lieu_localite,
