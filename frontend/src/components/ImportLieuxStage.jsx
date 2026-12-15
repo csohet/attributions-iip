@@ -17,8 +17,10 @@ import { api, authHeaders } from '../lib/api.js';
 /* Les en-têtes de chaque section ne se ressemblent pas : AeSI écrit « Lieux de
    stage · Statuts · Adresses · Personne de contact ». */
 const COLONNES = {
-  type: /type|statut/i, responsable: /responsable|contact/i, nom: /nom de l|organisme|lieux? de stage/i,
-  adresse: /adresse/i, demande: /demande/i,
+  type: /type|statut|cat[ée]gorie/i, responsable: /responsable|contact/i, nom: /nom de l|organisme|lieux? de stage|[ée]tablissement/i,
+  adresse: /adresse/i, demande: /demande/i, service: /^\s*(service|unit[ée]|d[ée]partement)/i,
+  annees: /ann[ée]es?\s*(accueillies|d.[ée]tudes|accueil)|^\s*ann[ée]es?\s*$|^\s*blocs?\s*$/i, places: /places?/i,
+  stages_admis: /stages? admis|au stage|seulement/i, superviseur: /superviseu|professeur de stage/i,
 };
 
 function lireClasseur(buffer) {
@@ -38,7 +40,7 @@ function lireClasseur(buffer) {
        revalidation ») : le type devient le service, sans quoi la seconde ligne
        complèterait la première au lieu d'exister. */
     const compte = {}; lignes.forEach(l => { const k = l.nom.toLowerCase(); compte[k] = (compte[k] || 0) + 1; });
-    lignes.forEach(l => { if (compte[l.nom.toLowerCase()] > 1 && l.type) l.service = l.type; });
+    lignes.forEach(l => { if (!l.service && compte[l.nom.toLowerCase()] > 1 && l.type) l.service = l.type; });
     return { feuille: nomFeuille, colonnes: Object.keys(idx), lignes };
   }
   return null;
@@ -150,13 +152,14 @@ export default function ImportLieuxStage({ onClose, onFini }) {
           <div className="border border-slate-200 rounded-carte overflow-hidden">
             <table className="w-full text-second">
               <thead><tr className="tab-entete text-left text-mention uppercase tracking-[.08em] text-slate-500">
-                <th className="px-3 py-1.5">Organisme</th><th className="px-3 py-1.5">Type</th>
+                <th className="px-3 py-1.5">Organisme</th><th className="px-3 py-1.5">Type</th><th className="px-3 py-1.5">Années · places</th>
                 <th className="px-3 py-1.5">Adresse</th><th className="px-3 py-1.5">CP · localité</th><th className="px-3 py-1.5" /></tr></thead>
               <tbody>
                 {[...rapport.crees.map(l => ({ ...l, etat: 'à créer' })), ...rapport.completes.map(l => ({ ...l, etat: 'complété' }))].map((l, i) => (
                   <tr key={i} className="border-t border-slate-100">
                     <td className="px-3 py-1.5 font-semibold text-iip-texte">{l.nom}</td>
                     <td className="px-3 py-1.5 text-slate-600">{l.secteur || '—'}</td>
+                    <td className="px-3 py-1.5 text-slate-600 whitespace-nowrap">{[l.annees_accueil ? `années ${l.annees_accueil}` : null, l.places_periode != null ? `${l.places_periode} pl.` : null, l.superviseur || null].filter(Boolean).join(' · ') || '—'}</td>
                     <td className="px-3 py-1.5 text-slate-600">{l.adresse || '—'}</td>
                     <td className="px-3 py-1.5 text-slate-600">{[l.cp, l.localite].filter(Boolean).join(' ') || <span className="text-[color:var(--c-attente)]">à compléter</span>}</td>
                     <td className="px-3 py-1.5 text-xs text-slate-400">{l.etat}</td>

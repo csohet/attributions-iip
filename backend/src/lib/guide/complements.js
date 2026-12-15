@@ -134,6 +134,18 @@ export const ajouts = {
 
   organisation: [
     {
+      titre: "Les places par service, les périodes de stage, le parcours et la charge des superviseures",
+      pour: 'coo sec dir',
+      ou: "Organisation → Stages → 1. Les lieux (fiche d'un service ; « Les périodes de stage et la règle de parcours ») ; → 2. Affecter (choix de la période, carte « Places, parcours et charge »).",
+      texte: "Un service est une ligne du répertoire : son secteur (hôpital, maison de repos, revalidation), les années d'études qu'il accueille, ses places PAR PÉRIODE, les numéros de stage où il accueille (Bordet : au stage 3 seulement) et la superviseure qui le suit. L'import du répertoire lit aussi ces colonnes (service, années, places, superviseure). Les périodes : pour chaque année d'études, Stage 1, 2, 3 avec les dates de chaque classe (l'organisation de l'UE : GR1, B/C). La règle de parcours, par année d'études : « au moins » (un hôpital, une maison de repos) ou « stage par stage » (stage 1 et 2 en maison de repos, stage 3 en hôpital ou revalidation). À l'affectation, on choisit la période : chacun reçoit les dates de sa classe, le service donne sa superviseure, et Lucie signale ce qui ne va pas — places dépassées, année non accueillie, stage non admis, parcours, superviseure qui aurait trop d'étudiants en même temps.",
+      savoir: [
+        "Lucie signale, elle ne bloque pas : « Affecter » écrit quand même.",
+        "Les places se comptent par dates : les deux classes se partagent les places quand leurs stages se chevauchent.",
+        "La charge : les périodes attribuées sur les cours de stage de la section ; 60 périodes = 4 étudiants par an (15 par étudiant) ; au plus 2 en même temps par tranche de 60 périodes ; les périodes utilisées = semaines de stage × 15 / 11.",
+        "Les stages proposés suivent les périodes : un par période de la classe de l'étudiant.",
+      ],
+    },
+    {
       titre: "Les grilles de l'enseignement clinique AeSI",
       pour: 'ens coo sec dir',
       ou: "Organisation → Stages → 6. Évaluation et heures → Fiches d'évaluation → UE de stage AeSI → [[Dispositif AeSI]] ; le superviseur remplit dans Mes stages.",
