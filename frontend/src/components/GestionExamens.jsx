@@ -31,7 +31,7 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
   const [localVu, setLocalVu] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [impression, setImpression] = useState(false);
-  const [menuImpr, setMenuImpr] = useState(false);
+  const [menuImpr, setMenuImpr] = useState(null);   // la position du bouton quand le menu est ouvert
   const D = useMemo(() => (!D0?.examens ? D0 : { ...D0, examens: { ...D0.examens, ...etat } }), [D0, etat]);
   const P = useMemo(() => (D?.examens ? proposerSessionJanvier(D) : null), [D]);
   const S = useMemo(() => (P ? surveillanceSession(D, P) : []), [D, P]);
@@ -59,7 +59,7 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
   /* IMPRIMER : chaque lecture a sa pièce — par jour (le jour ou la session), par cursus, par local (avec le plan des bancs),
    * par personne (la liste, ou une convocation par surveillant). */
   const imprimer = async quoi => {
-    setErreur(null); setImpression(true); setMenuImpr(false);
+    setErreur(null); setImpression(true); setMenuImpr(null);
     const locs = [...new Set(S.map(x => x.local))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
     const localCourant = localVu && locs.includes(localVu) ? localVu : locs[0];
     const PIECES = {
@@ -121,8 +121,11 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
         </label>
         <span className="ml-auto flex gap-2 shrink-0">
           <span className="relative">
-            <button type="button" className="bouton controle" data-menu-bouton disabled={impression} aria-expanded={menuImpr} onClick={() => setMenuImpr(m => !m)}>{impression ? 'Composition…' : 'Imprimer ▾'}</button>
-            {menuImpr && <div data-menu className="absolute right-0 top-full mt-1 z-30 bg-white border rounded-champ shadow-flottant py-1 w-80" style={{ borderColor: 'var(--cp-filet)' }}>
+            <button type="button" className="bouton controle" data-menu-bouton disabled={impression} aria-expanded={!!menuImpr} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMenuImpr(m => (m ? null : { haut: r.bottom + 4, droite: window.innerWidth - r.right })); }}>{impression ? 'Composition…' : 'Imprimer ▾'}</button>
+            {menuImpr && <>
+              {/* Posé en « fixed » : la barre défile en largeur (overflow), elle couperait un menu en « absolute ». Un clic à côté le ferme. */}
+              <div className="fixed inset-0 z-30" onClick={() => setMenuImpr(null)} />
+              <div data-menu className="fixed z-40 bg-white border rounded-champ shadow-flottant py-1 w-80 max-h-[70vh] overflow-y-auto" style={{ borderColor: 'var(--cp-filet)', top: menuImpr.haut, right: menuImpr.droite }}>
               {[['jour', `Le jour — ${dateC(j)}`, 'les locaux, les épreuves et les surveillants'], ['session', 'Toute la session, jour par jour', 'une page par jour'],
                 ['cursus', 'Par cursus', 'une page par cursus : ses écrits et leurs locaux'],
                 ['local', `Ce local — ${localVu || [...new Set(S.map(x => x.local))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }))[0] || ''}`, 'ses créneaux et le plan des bancs'],
@@ -132,7 +135,8 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
                 <button key={v} type="button" onClick={() => imprimer(v)} className="block w-full text-left px-3 py-1.5 hover:bg-slate-50">
                   <span className="block font-semibold">{t}</span><span className="block text-mention" style={{ color: 'var(--cp-gris)' }}>{sous}</span>
                 </button>)}
-            </div>}
+              </div>
+            </>}
           </span>
         </span>
         {valide && <span className="text-second shrink-0" style={{ color: 'var(--cp-gris)' }}>Session validée : lecture seule.</span>}
