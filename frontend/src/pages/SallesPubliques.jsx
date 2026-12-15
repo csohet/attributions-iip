@@ -28,18 +28,17 @@ const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
 const THEME = {
   '--c-principal': C.marine, '--c-principal-rgb': hex(C.marine), '--e-principal-700': hex('#1A3152'), '--e-principal-400': hex('#5E7BA3'), '--e-principal-50': hex('#EEF2F8'),
   '--c-attente': C.orange, '--c-refuse': C.rouge, '--c-reussi': C.vert, '--c-disponible': C.bleu, '--c-titre': C.marine,
-  '--page-fond': '#F6F8FB', background: '#F6F8FB',
+  '--page-fond': '#F4F6F9', background: '#F4F6F9',
 };
 
+/** LA TÊTE (Charles, 15/12/2026 : « le modèle Campus gris ; réduire la bande, juste la ligne multicolore ; en taille normale ») :
+ *  une seule ligne sur le gris de la page, puis le filet aux couleurs des deux logos. */
 function Tete({ nom }) {
   return (
-    <header className="relative overflow-hidden bg-white border-b" style={{ borderColor: '#E3E8F0' }}>
-      <div className="relative max-w-7xl mx-auto px-4 py-5 flex items-center gap-4">
-        <div className="min-w-0 leading-tight">
-          <div className="text-[13px] font-semibold uppercase tracking-[.14em]" style={{ color: C.marine }}>Campus Erasme</div>
-          <div className="text-[26px] font-extrabold" style={{ color: C.orange }}>Ilya Prigogine</div>
-          <div className="text-[13px] text-slate-500 mt-0.5">Institut Ilya Prigogine · HELB Ilya Prigogine{nom ? ` — ${nom}` : ''}</div>
-        </div>
+    <header style={{ background: '#F4F6F9' }}>
+      <div className="max-w-7xl mx-auto px-4 py-2 flex items-baseline gap-3 text-[14px] leading-snug">
+        <span className="min-w-0 truncate font-semibold" style={{ color: C.marine }}>Campus Erasme — Gestion des bâtiments — Ilya Prigogine</span>
+        {nom ? <span className="ml-auto shrink-0 text-[13px]" style={{ color: '#667385' }}>{nom}</span> : null}
       </div>
       <div className="flex h-1" aria-hidden="true">{Object.values(C).map(c => <span key={c} className="flex-1" style={{ background: c }} />)}</div>
     </header>
