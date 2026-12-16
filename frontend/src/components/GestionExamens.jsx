@@ -12,7 +12,7 @@ import { proposerSessionJanvier, surveillanceSession, planDesBancs, placerDansLe
 import { couleurCursus } from '../lib/teinteCours.js';
 import { documentSurveillance, documentExamensCursus, documentExamensLocaux, documentExamensPersonnes, documentConvocations } from '../lib/sessionJanvierPdf.js';
 import { authHeaders } from '../lib/api.js';
-import { TuileEtat, EnteteCarte, Encadre, Tableau, TableauEntete, Th, Td, Tr } from './ui.jsx';
+import { TuileEtat, EnteteCarte, Encadre, Tableau, TableauEntete, Th, Td, Tr, OuvrirEditions } from './ui.jsx';
 
 const fmt = n => Number(n || 0).toLocaleString('fr-BE');
 const heure = m => `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
@@ -107,6 +107,8 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
   return (
     <div className="campus space-y-3">
       <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
+        {/* Dans Lucie, les pièces sortent d'Éditions (Charles, 16/12/2026) ; le lien de l'ASBL, qui n'a pas Éditions, garde son menu. */}
+        {simulationId && <span className="inline-flex items-center gap-1.5 text-second shrink-0"><OuvrirEditions titre="Imprimer — Éditions → Organisation → Les salles du campus → Les examens et les surveillants" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId, famille: 'examens' } }} /> Imprimer</span>}
         <div className="segments" role="group" aria-label="Lecture">
           {[['jour', 'Par jour'], ['cursus', 'Par cursus'], ['local', 'Par local'], ['personne', 'Par personne']].map(([v, t]) => <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)}>{t}</button>)}
         </div>
@@ -119,7 +121,7 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
             {[DISPOSITION_AUTO, ...DISPOSITIONS].map(d => <option key={d.cle} value={d.cle}>{d.nom}</option>)}
           </select>
         </label>
-        <span className="ml-auto flex gap-2 shrink-0">
+        {!simulationId && <span className="ml-auto flex gap-2 shrink-0">
           <span className="relative">
             <button type="button" className="bouton controle" data-menu-bouton disabled={impression} aria-expanded={!!menuImpr} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMenuImpr(m => (m ? null : { haut: r.bottom + 4, droite: window.innerWidth - r.right })); }}>{impression ? 'Composition…' : 'Imprimer ▾'}</button>
             {menuImpr && <>
@@ -138,7 +140,7 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
               </div>
             </>}
           </span>
-        </span>
+        </span>}
         {valide && <span className="text-second shrink-0" style={{ color: 'var(--cp-gris)' }}>Session validée : lecture seule.</span>}
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
