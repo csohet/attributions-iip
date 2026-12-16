@@ -7,6 +7,7 @@ import { sectionPropre, niveauEtudiant } from '../routes/etudiants.js';
 import { aRepresenterParCours } from '../routes/acquis.js';
 import { anciensAvant } from './primo.js';
 import { fonctionPour } from './fonctions.js';
+import { calculerDI, calculerDIS } from '../routes/droitInscription.js';
 
 const essai = (f, defaut) => { try { return f(); } catch { return defaut; } };
 const jour = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
@@ -122,15 +123,14 @@ export function dossiersIncomplets(annee, sections) {
   return lignes.sort((a, b) => a.section.localeCompare(b.section, 'fr') || b.nb - a.nb || a.etudiant.localeCompare(b.etudiant, 'fr'));
 }
 
-/* 5. LES ÉTUDIANTS EN SÉJOUR LIMITÉ AUX ÉTUDES (Charles, 16/12/2026 : « la liste de tous les étudiants SLE, classés par section »).
-   SLE = la case de la fiche (`etudiant.sejour_limite_etudes`), la règle de Gestion → Population et du périmètre d'Éditions. Inscrits
-   de l'année ; ce que l'onglet SLE de la fiche porte pour l'année (situation, mobilité) ; « à compléter » quand il est vide. */
-const SITUATION_SLE = { definitive: 'inscription définitive', echange: 'étudiant d’échange', preparatoire_inscrit: 'année préparatoire (inscrit)',
-  admis: 'admis (non définitive)', preparatoire_admis: 'année préparatoire (admis)', examen: 'examen d’admission' };   // les situations de l'annexe 1 (routes/annexe1.js)
+/* 5. LES ÉTUDIANTS EN SÉJOUR LIMITÉ AUX ÉTUDES (Charles, 16/12/2026 : « la liste de tous les étudiants SLE, classés par section » ;
+   puis « le nombre de périodes étudiant, et le DI + DIS si nécessaire »). SLE = la case de la fiche (`etudiant.sejour_limite_etudes`),
+   la règle de Gestion → Population et du périmètre d'Éditions. Périodes étudiant, DI et DIS : les calculs de la fiche d'inscription
+   (calculerDI, calculerDIS) — le DIS seulement pour un étudiant soumis, sinon vide. */
 const SORTIE = { archive: 'archivé', sorti: 'sorti', diplome: 'diplômé' };
+const euro = n => Math.round((Number(n) || 0) * 100) / 100;
 export function etudiantsSLE(annee, sections) {
   const sle = new Set(essai(() => db.prepare('SELECT id FROM etudiant WHERE COALESCE(sejour_limite_etudes, 0) = 1').all().map(x => x.id), []));
-  const fiche = essai(() => db.prepare('SELECT * FROM etudiant_sle WHERE etudiant_id = ? AND annee_scolaire = ?'), null);
   const nat = essai(() => db.prepare('SELECT nationalite FROM etudiant WHERE id = ?'), null);
   const prog = db.prepare(`SELECT COUNT(*) n, ROUND(SUM(COALESCE((SELECT u.ects FROM ue u WHERE u.ue_num = i.ue_num
       ORDER BY (u.annee_scolaire = i.annee_scolaire) DESC, u.annee_scolaire DESC LIMIT 1), 0)), 1) ects
@@ -138,15 +138,16 @@ export function etudiantsSLE(annee, sections) {
   const lignes = [];
   for (const e of inscritsDeLAnnee(annee, sections)) {
     if (!sle.has(e.id)) continue;
-    const f = fiche ? essai(() => fiche.get(e.id, annee), null) : null;
     const p = prog.get(e.id, annee) || {};
-    const situation = f ? [SITUATION_SLE[f.situation] || f.situation || '', f.mobilite ? `mobilité${f.mobilite_mois ? ` (${f.mobilite_mois})` : ''}` : '']
-      .filter(Boolean).join(' · ') : '';
+    const di = essai(() => calculerDI(e.id, annee), null);
+    const dis = essai(() => calculerDIS(e.id, annee), null);
+    const periodes = di ? di.detail.filter(d => !d.dispensee).reduce((t, d) => t + Number(d.periodes_etudiant ?? d.periodes ?? 0), 0) : '';
     lignes.push({ section: e.section || '—', etudiant: nom(e), matricule: e.id_ecampus || '',
       nationalite: nat ? essai(() => nat.get(e.id)?.nationalite, '') || '' : '',
       bloc: essai(() => niveauEtudiant(e.id, annee).niveau, '') || '',
-      ue: p.n || 0, ects: p.ects || 0,
-      onglet: f ? (situation || 'renseigné') : 'à compléter',
+      ue: p.n || 0, ects: p.ects || 0, periodes,
+      di: !di ? '' : di.tiers ? `payé par ${di.tiers.payeur}` : di.exonere ? 'exempté' : euro(di.montant_arrondi),
+      dis: dis?.soumis ? euro(dis.montant_du) : dis?.exempte ? 'exempté' : '',
       remarque: SORTIE[e.sortie_statut] || '' });
   }
   return lignes.sort((a, b) => a.section.localeCompare(b.section, 'fr') || a.etudiant.localeCompare(b.etudiant, 'fr'));
