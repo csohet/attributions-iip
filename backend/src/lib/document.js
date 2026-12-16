@@ -455,7 +455,10 @@ export function ponctuerListes(html) {
    le pied, la ligne d'authenticité, le code de la pièce, les dessins (SVG), les exposants. */
 export function stylesTailles() {
   const hors = ':not(svg *):not(.doc-entete, .doc-entete *):not(.authenticite, .authenticite *):not(.pied-lucie, .pied-lucie *)'
-    + ':not(.code-piece):not([class*="titre"]):not([class$="-t"]):not([class*="-t "])';
+    + ':not(.code-piece):not([class*="titre"]):not([class$="-t"]):not([class*="-t "])'
+    /* UNE PIÈCE DENSE GARDE SES TAILLES (Charles, 16 décembre 2026, fiche d'inscription / reçu : « police trop grande ») : un registre
+       à sept colonnes en 10 pt, en-têtes en capitales compris, déborde. Son corps porte « taille-libre ». */
+    + ':not(.taille-libre, .taille-libre *)';
   return `
   body :where(p, li, td, th, div, span, dd, dt, label, small, em, strong, b, i, u, a, blockquote, ul, ol, caption, font)${hors} { font-size: 10pt !important; }
   body :where(h2, h3, h4, h5, h6)${hors} { font-size: 11pt !important; }`;
