@@ -25,6 +25,9 @@ const TEINTE = { present: 'var(--c-reussi)', absent: 'var(--c-refuse)', justifie
 const LIBELLE = { present: 'Présent', absent: 'Absent', justifie: 'Justifié', non_encode: 'Non encodé', dispense: 'Dispensé', non_concerne: 'Non concerné' };
 // Les heures : « 4 », « 1,5 », « 1h40 » (une période de 50 minutes ne tombe pas sur la demi-heure).
 const hh = m => { const x = Math.round(m || 0); return x % 30 === 0 ? nb(x / 60) : `${Math.floor(x / 60)}h${String(x % 60).padStart(2, '0')}`; };
+// LES PÉRIODES (Charles, 16/12/2026) : une période = 50 minutes, à côté des heures ; le total de l'UE vient du dossier pédagogique.
+const pp = m => nb(Math.round((m || 0) / 50 * 10) / 10);
+const hp = (a, b) => `${hh(a)}/${hh(b)} h · ${pp(a)}/${pp(b)} p.`;
 const pct = t => (t == null ? '—' : `${nb(Math.round(t * 1000) / 10)} %`);
 // LE CODE D'UN MOMENT : UNE lettre, celle de la séance qui fait foi (P, P*, M, A, J, CM, NE) ; D ou NC si rien n'est dû.
 const RANG = { present: 0, justifie: 1, absent: 2, non_encode: 3, dispense: 4, non_concerne: 5 };
@@ -82,6 +85,8 @@ export default function PresencesUE({ ueInitiale = null }) {
   useEffect(() => { setD(null); setMenu(null); charger(ue); }, [ue]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const pj = d?.par_jour;
+  const perDP = d?.periodes || null;   // { ue, cours: { code: périodes } } du dossier pédagogique
+  const dp = v => (v ? `${nb(v)} p. au DP` : 'périodes du DP inconnues');
   // LE 1ER ET LE 5E DIXIÈME (méthode de la vérificatrice : 1/10 et 5/10 entre la première et la dernière séance de l'UE,
   // la séance la plus proche) : la colonne qui porte cette séance est marquée.
   const jalonsCol = useMemo(() => {
@@ -125,12 +130,13 @@ export default function PresencesUE({ ueInitiale = null }) {
   // L'EXPORT suit la lecture choisie : les nombres, ou en plus le compte par activité.
   async function exporter() {
     const XLSX = await import('xlsx');
-    const tete = ['Étudiant', 'Matricule', ...pj.jours.map(j => `${fr(j.date)}${j.date_fin !== j.date ? `–${fr(j.date_fin)}` : ` ${j.heure_debut}`} · ${j.combinaison}`), 'Total UE (suivies/dues)', 'Total UE %', 'Justifiées (h)',
-      ...(interne ? [...pj.activites.map(a => `${a.code} (suivies/dues)`), 'Activité en défaut'] : [])];
+    const tete = ['Étudiant', 'Matricule', ...pj.jours.map(j => `${fr(j.date)}${j.date_fin !== j.date ? `–${fr(j.date_fin)}` : ` ${j.heure_debut}`} · ${j.combinaison}`), 'Total UE (suivies/dues, heures)', 'Total UE (suivies/dues, périodes)', 'Périodes au DP (UE)', 'Total UE %', 'Justifiées (h)', 'Justifiées (p.)',
+      ...(interne ? [...pj.activites.flatMap(a => [`${a.code} (suivies/dues, heures)`, `${a.code} (suivies/dues, périodes)`, `${a.code} (au DP, p.)`]), 'Activité en défaut'] : [])];
     const rangs = (pj.lignes || []).map(l => [`${String(l.etudiant.nom || '').toUpperCase()} ${l.etudiant.prenom || ''}`, l.etudiant.id_ecampus || '',
       ...l.cases.map(c => (!c.concerne && !c.detail.length ? '—' : codeMoment(c))),
-      l.total.du ? `${hh(l.total.present)}/${hh(l.total.du)}` : '—', l.total.du ? Math.round((l.total.taux || 0) * 1000) / 10 : '', l.total.justifie ? hh(l.total.justifie) : '',
-      ...(interne ? [...pj.activites.map(a => { const x = l.activites[a.code]; return x?.du ? `${hh(x.present)}/${hh(x.du)}` : '—'; }), l.en_defaut.join(', ')] : [])]);
+      l.total.du ? `${hh(l.total.present)}/${hh(l.total.du)}` : '—', l.total.du ? `${pp(l.total.present)}/${pp(l.total.du)}` : '—', perDP?.ue || '',
+      l.total.du ? Math.round((l.total.taux || 0) * 1000) / 10 : '', l.total.justifie ? hh(l.total.justifie) : '', l.total.justifie ? pp(l.total.justifie) : '',
+      ...(interne ? [...pj.activites.flatMap(a => { const x = l.activites[a.code]; return x?.du ? [`${hh(x.present)}/${hh(x.du)}`, `${pp(x.present)}/${pp(x.du)}`, perDP?.cours?.[a.code] || ''] : ['—', '—', perDP?.cours?.[a.code] || '']; }), l.en_defaut.join(', ')] : [])]);
     const ws = XLSX.utils.aoa_to_sheet([[`UE ${d.ue_num} — ${interne ? 'Présence – assiduité réelle' : 'Présence – vérification'} — ${d.annee}`], [], tete, ...rangs]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, interne ? 'Assiduité réelle' : 'Vérification');
@@ -263,7 +269,7 @@ export default function PresencesUE({ ueInitiale = null }) {
           <span className="text-second text-slate-500 min-w-0 truncate">
             {interne
               ? `Par activité : une activité est « en défaut » au-delà de ${Math.round(pj.seuil * 100)} % d’absences injustifiées.`
-              : 'Heures suivies (présences) sur les heures dues de l’UE, toutes activités ; les absences justifiées à part.'}
+              : `Heures et périodes suivies (présences) sur les dues à ce jour, toutes activités ; les absences justifiées à part.${perDP?.ue ? ` L’UE compte ${nb(perDP.ue)} périodes au dossier pédagogique.` : ''}`}
           </span>
           <button type="button" className="bouton ml-auto" onClick={imprimer} title="Le registre de l’UE : cette grille en PDF, signatures et motifs compris">Imprimer</button>
           <button type="button" className="bouton" onClick={() => exporter()}>Excel</button>
@@ -293,11 +299,13 @@ export default function PresencesUE({ ueInitiale = null }) {
                       <button type="button" className="block w-full h-6 border-t border-slate-200 text-[10px] font-bold text-iip-blue hover:bg-slate-100" disabled={!!occupe}
                         title="Tous P : les cases vides de cette séance en « présent »" onClick={() => remplir({ seances: j.creneaux.filter(c => c.tenu).flatMap(c => c.seances) }, `en ${j.combinaison} (séances tenues)`)}>P</button>)}
                   </th>))}
-                <th className="sep px-2 py-1.5 text-right whitespace-nowrap" title="Heures suivies (présences) sur les heures dues de l’UE, toutes activités : le chiffre de vérification">Total UE</th>
-                <th className="px-2 py-1.5 text-right" title="Absences justifiées (heures), comptées à part">J</th>
+                <th className="sep px-2 py-1.5 text-right whitespace-nowrap" title={`Heures et périodes suivies (présences) sur les dues à ce jour, toutes activités : le chiffre de vérification. Une période = 50 minutes. ${dp(perDP?.ue)}`}>
+                  Total UE{perDP?.ue ? <div className="font-normal normal-case tracking-normal text-slate-500">{nb(perDP.ue)} p. au DP</div> : null}</th>
+                <th className="px-2 py-1.5 text-right" title="Absences justifiées (heures · périodes), comptées à part">J</th>
                 {interne && pj.activites.map((a, ai) => (
                   <th key={a.code} className={`${ai === 0 ? 'sep ' : ''}px-2 py-1.5 text-right whitespace-nowrap normal-case tracking-normal`} title={a.nom}>
-                    <div className="font-semibold text-slate-800">{a.code}</div><div className="font-normal max-w-[7rem] truncate">{a.nom}</div></th>))}
+                    <div className="font-semibold text-slate-800">{a.code}</div><div className="font-normal max-w-[7rem] truncate">{a.nom}</div>
+                    {perDP?.cours?.[a.code] ? <div className="font-normal text-slate-500">{nb(perDP.cours[a.code])} p. au DP</div> : null}</th>))}
               </tr>
             </thead>
             <tbody>
@@ -332,17 +340,17 @@ export default function PresencesUE({ ueInitiale = null }) {
                         </button>
                       </td>);
                   })}
-                  <td className="sep px-2 text-right tabular-nums whitespace-nowrap" title={l.total.du ? `${nb(Math.round((l.total.taux || 0) * 1000) / 10)} % de présence sur l’UE` : ''}>
-                    {l.total.du ? <>{hh(l.total.present)}/{hh(l.total.du)} <span className="text-slate-500">· {pct(l.total.taux)}</span></> : '—'}
+                  <td className="sep px-2 text-right tabular-nums whitespace-nowrap" title={l.total.du ? `${nb(Math.round((l.total.taux || 0) * 1000) / 10)} % de présence sur ce qui est dû à ce jour · ${hp(l.total.present, l.total.du)}${perDP?.ue ? ` · ${nb(perDP.ue)} périodes au DP` : ''}` : ''}>
+                    {l.total.du ? <>{hh(l.total.present)}/{hh(l.total.du)} h <span className="text-slate-500">· {pp(l.total.present)}/{pp(l.total.du)} p. · {pct(l.total.taux)}</span></> : '—'}
                   </td>
-                  <td className="px-2 text-right tabular-nums text-slate-500">{l.total.justifie ? hh(l.total.justifie) : ''}</td>
+                  <td className="px-2 text-right tabular-nums text-slate-500">{l.total.justifie ? `${hh(l.total.justifie)} h · ${pp(l.total.justifie)} p.` : ''}</td>
                   {interne && pj.activites.map((a, ai) => {
                     const x = l.activites[a.code];
                     return (
                       <td key={a.code} className={`${ai === 0 ? 'sep ' : ''}px-2 text-right tabular-nums whitespace-nowrap`}
                         style={x?.en_defaut ? { color: 'var(--c-refuse)', fontWeight: 600 } : undefined}
-                        title={x?.du ? `${a.code} ${a.nom} : ${hh(x.present)} h suivies sur ${hh(x.du)} h · absences injustifiées ${pct(x.taux_injustifie)}${x.en_defaut ? ' — en défaut' : ''}` : 'Rien de dû dans cette activité'}>
-                        {x?.du ? <>{hh(x.present)}/{hh(x.du)}{x.en_defaut ? ' !' : ''}</> : '—'}
+                        title={x?.du ? `${a.code} ${a.nom} : ${hh(x.present)} h suivies sur ${hh(x.du)} h (${pp(x.present)} sur ${pp(x.du)} périodes${perDP?.cours?.[a.code] ? ` ; ${nb(perDP.cours[a.code])} au DP` : ''}) · absences injustifiées ${pct(x.taux_injustifie)}${x.en_defaut ? ' — en défaut' : ''}` : 'Rien de dû dans cette activité'}>
+                        {x?.du ? <>{hh(x.present)}/{hh(x.du)} h <span className="text-slate-500">· {pp(x.present)}/{pp(x.du)} p.</span>{x.en_defaut ? ' !' : ''}</> : '—'}
                       </td>);
                   })}
                 </tr>
@@ -360,13 +368,13 @@ export default function PresencesUE({ ueInitiale = null }) {
             <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
             <div className="fixed z-50 rounded-carte border border-slate-200 shadow-flottant p-3 space-y-2" style={{ background: '#fff', left: Math.min(menu.x, window.innerWidth - 400), top: Math.min(menu.y + 4, window.innerHeight - 320), width: 390 }}>
               <div className="font-semibold">{String(l.etudiant.nom || '').toUpperCase()} {l.etudiant.prenom} · {j.combinaison}</div>
-              <div className="text-second text-slate-500">{c.du ? `${hh(c.present)} h suivies sur ${hh(c.du)} h dues cette séance.` : c.prevu ? `${hh(c.prevu)} h prévues.` : 'Rien de dû pour cette séance.'}</div>
+              <div className="text-second text-slate-500">{c.du ? `${hh(c.present)} h suivies sur ${hh(c.du)} h dues cette séance (${pp(c.present)} sur ${pp(c.du)} périodes).` : c.prevu ? `${hh(c.prevu)} h prévues (${pp(c.prevu)} périodes).` : 'Rien de dû pour cette séance.'}</div>
               {c.detail.map(x => (
                 <div key={x.seance_id} className="border-t border-slate-100 pt-1.5">
                   <div className="flex items-center gap-2">
                     <span className="flex-1 min-w-0">
                       <b>{x.cours_code}</b>{x.cours ? ` ${x.cours}` : ''}{x.groupe ? ` · gr. ${x.groupe}` : ''}
-                      <span className="block text-xs text-slate-500">{frl(x.date)} à {String(x.heure_debut || '').slice(0, 5)} · {hh(x.minutes)} h{x.profs.length ? ` · ${x.profs.join(', ')}` : ''}{x.seances.length > 1 ? ` · SPLIT (${x.seances.length} séances), comptée une fois` : ''}</span>
+                      <span className="block text-xs text-slate-500">{frl(x.date)} à {String(x.heure_debut || '').slice(0, 5)} · {hh(x.minutes)} h ({pp(x.minutes)} p.){x.profs.length ? ` · ${x.profs.join(', ')}` : ''}{x.seances.length > 1 ? ` · SPLIT (${x.seances.length} séances), comptée une fois` : ''}</span>
                     </span>
                     <span className="font-semibold" style={{ color: TEINTE[x.statut] || 'rgb(var(--gris-500))' }}>{LIBELLE[x.statut] || (x.tenu ? '' : 'à venir')}</span>
                     {x.tenu && x.statut !== 'dispense' && <button type="button" className="bouton h-7 px-2" onClick={() => { setMotif(''); setChoixSeance(choixSeance === x.seance_id ? null : x.seance_id); }}>Changer</button>}
