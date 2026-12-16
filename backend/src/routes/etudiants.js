@@ -11280,7 +11280,7 @@ r.get('/:id/fiche-inscription', authRequired, (req, res) => {
   .code-ue { font-size: 7.5pt; color: #475569; font-weight: 400; margin-left: 1mm; }
   .dix, .exo { font-size: 7.5pt; color: #475569; }
 `;
-  const corpsFiche = `
+  const corpsFiche = `<div class="taille-libre">
 <div class="meta">
   ${esc(e.titre || '')} <b>${esc(e.nom)} ${esc(e.prenom)}</b>${e.matricule ? ' · matricule ' + esc(e.matricule) : ''}
   ${e.date_naissance ? ' · né(e) le ' + esc(String(e.date_naissance).slice(0, 10).split('-').reverse().join('/')) : ''}${e.lieu_naissance ? ' à ' + esc(e.lieu_naissance) : ''}
@@ -11386,6 +11386,7 @@ ${(() => {
 <div class="footer">
   Mention « H » : UE organisée en enseignement hybride. Mention « CH » : UE suivie dans le cadre d'un programme d'études en codiplômation.
   « Sous réserve » : l'accès effectif dépend de la réussite de l'UE prérequise organisée la même année.
+</div>
 </div>
 `;
   const html = envelopperDocument({
