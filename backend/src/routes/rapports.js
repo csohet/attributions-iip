@@ -2558,7 +2558,7 @@ function documentSLE(p) {
   const html = `<div class="cp"><div class="cp-entete"><div style="flex:1"><div class="k">Étudiants · liste</div>
 <div class="t">${esc(titre)}</div><div class="s">Institut Ilya Prigogine · ${esc(sous)}</div></div></div>
 <div class="cp-corps">${L.length ? `<table class="sle"><thead>${tete}</thead><tbody>${corps}</tbody></table>
-<p class="cp-note">SLE : la case « séjour limité aux études » de la fiche de l’étudiant. Périodes étudiant, DI et DIS : les montants de la fiche d’inscription ; le DIS ne figure que pour un étudiant soumis (onglet DI de la fiche).</p>`
+<p class="cp-note">SLE : la case « séjour limité aux études » de la fiche de l’étudiant. Périodes étudiant, DI et DIS : les montants de la fiche d’inscription ; un étudiant SLE est exempté du DIS (circulaire 8681) ; un montant n'y figure que si un autre statut l'y soumet (onglet DI de la fiche).</p>`
     : '<p>Aucun étudiant en séjour limité aux études pour ce choix.</p>'}</div></div>`;
   return { corps: html, titre, entete: false, styles: STYLES_CAMPUS + STYLES_SLE, nom: `etudiants_SLE_${String(p.annee).replace(/\W/g, '')}` };
 }
@@ -3445,7 +3445,7 @@ export const RAPPORTS = [
        les annexes SLE : nationalité, situation de séjour. */
     id: 'etudiants-sle', domaine: 'etudiants', params: ['annee', 'section', 'nouveaux'],
     libelle: 'Les étudiants en séjour limité aux études (SLE)',
-    aide: "Les inscrits de l'année marqués SLE sur leur fiche, section par section : matricule, nationalité, bloc, unités, ECTS et périodes étudiant du programme, droit d'inscription (DI) et droit d'inscription spécifique (DIS) quand l'étudiant y est soumis — les montants de la fiche d'inscription.",
+    aide: "Les inscrits de l'année marqués SLE sur leur fiche, section par section : matricule, nationalité, bloc, unités, ECTS et périodes étudiant du programme, droit d'inscription (DI) et droit d'inscription spécifique (DIS : exempté, mention SLE, sauf autre statut) — les montants de la fiche d'inscription.",
     roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'],
     colonnes: COLS([['section', 'Section', 16], ['etudiant', 'Étudiant', 28], ['matricule', 'Matricule', 12], ['nationalite', 'Nationalité', 16],
       ['bloc', 'Bloc', 8], ['ue', 'UE'], ['ects', 'ECTS'], ['periodes', 'Périodes étudiant'], ['di', 'DI', 14, 'euro'], ['dis', 'DIS', 14, 'euro'],

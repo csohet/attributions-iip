@@ -111,31 +111,32 @@ export function exemptionDI(etudId, annee) {
 }
 export const libelleMotifDI = code => MOTIFS_DI.find(m => m.code === code)?.libelle || code || '';
 
-// Motifs d'exemption du DIS — tous ceux de la nomenclature « exemption_dis » de l'ETNIC (C01 à C13), aux libellés de l'ETNIC,
-// dans son ordre. `etnic` = le code envoyé (lu par lib/etnic.js). Les codes de Lucie ne changent jamais de sens : une exemption
-// déjà encodée reste la même. Base légale : A.E. du 25/09/1991 (art. 1er) pour les motifs historiques ; ceux qui n'ont pour source
-// que la nomenclature de l'ETNIC le disent (`source`). Les trois derniers n'ont pas de code ETNIC propre : à traduire à la main
-// dans Configuration → Échanges → ETNIC. C50 « séjour limité aux études » n'est pas une exemption ici : la circulaire 8681
-// soumet justement ces étudiants au DIS.
+// Motifs d'exemption du DIS — ceux de la circulaire 8681 (8 août 2022), dans son ordre (1 à 13, puis SLE), aux libellés de la
+// circulaire ; ce sont les codes C01 à C13 et C50 de la nomenclature « exemption_dis » de l'ETNIC (`etnic`, lu par lib/etnic.js).
+// Base : A.E. du 25/09/1991, art. 1er, et circulaire 8681. Les codes de Lucie ne changent jamais de sens. « Regroupement familial »
+// est l'article 10 de la loi du 15/12/1980, donc le motif 9 ; la protection subsidiaire ou temporaire (A.E., 5° quater) est rangée
+// par la circulaire au motif 7. Les bourses et la convention européenne d'établissement (A.E., art. 1er, 8° à 10°) ne sont pas dans
+// la circulaire et n'ont aucun code ETNIC qui leur corresponde : à traduire à la main (Configuration → Échanges → ETNIC).
 export const MOTIFS_DIS = [
-  { code: 'obligation_scolaire', etnic: 'C01', libelle: "Soumis à l'obligation scolaire", source: 'ETNIC' },
+  { code: 'obligation_scolaire', etnic: 'C01', libelle: "Soumis à l'obligation scolaire (moins de 18 ans au premier dixième de l'UE)" },
   { code: 'ue_membre',     etnic: 'C02', libelle: "Ressortissant d'un État membre de l'Union européenne" },
-  { code: 'parents_belges', etnic: 'C03', libelle: 'Parents ou tuteur belges', source: 'ETNIC' },
-  { code: 'parents_residants', etnic: 'C04', libelle: 'Parents ou tuteur non belges résidant en Belgique', source: 'ETNIC' },
-  { code: 'conjoint',      etnic: 'C05', libelle: 'Marié ou cohabitant avec un conjoint résidant en Belgique' },
-  { code: 'activite',      etnic: 'C06', libelle: 'Résidant en Belgique avec activité professionnelle ou revenu de remplacement' },
-  { code: 'refugie',       etnic: 'C07', libelle: 'Réfugié ou candidat réfugié reconnu en Belgique (loi du 15/12/1980), ou enfant de' },
-  { code: 'cpas',          etnic: 'C08', libelle: 'Pris en charge par un CPAS' },
-  { code: 'admis_3mois',   etnic: 'C09', libelle: 'Admis à séjourner plus de 3 mois en Belgique (loi du 15/12/1980)', source: 'ETNIC' },
-  { code: 'regroupement',  etnic: 'C09', libelle: 'Regroupement familial (admis à séjourner plus de 3 mois)', source: 'ETNIC' },
-  { code: 'protection',    etnic: 'C09', libelle: 'Protection subsidiaire ou temporaire (admis à séjourner plus de 3 mois)' },
-  { code: 'regularisation',etnic: 'C10', libelle: 'Demande de régularisation introduite (loi du 22/12/1999)' },
+  { code: 'parents_belges', etnic: 'C03', libelle: 'Parent(s) ou tuteur légal belge(s)' },
+  { code: 'parents_residants', etnic: 'C04', libelle: 'Parent(s) ou tuteur légal non belge(s) résidant en Belgique' },
+  { code: 'conjoint',      etnic: 'C05', libelle: 'Marié ou cohabitant légal, le conjoint résidant en Belgique et y travaillant ou percevant des revenus de remplacement' },
+  { code: 'activite',      etnic: 'C06', libelle: 'Réside en Belgique et y travaille (travail au pair assimilé) ou perçoit des revenus de remplacement' },
+  { code: 'refugie',       etnic: 'C07', libelle: 'Demandeur de protection internationale ou réfugié reconnu (art. 48/3 de la loi du 15/12/1980), ou dont les parents ou le tuteur le sont' },
+  { code: 'protection',    etnic: 'C07', libelle: 'Protection subsidiaire ou temporaire (attestation de protection)' },
+  { code: 'cpas',          etnic: 'C08', libelle: 'Pris en charge et entretenu par un CPAS' },
+  { code: 'admis_3mois',   etnic: 'C09', libelle: 'Admis à séjourner plus de trois mois ou autorisé à s\u2019établir (art. 10 et 15 de la loi du 15/12/1980)' },
+  { code: 'regroupement',  etnic: 'C09', libelle: 'Regroupement familial (art. 10 de la loi du 15/12/1980)' },
+  { code: 'regularisation',etnic: 'C10', libelle: 'Demande de régularisation (art. 9bis ou 9ter de la loi du 15/12/1980), ou parents ou tuteur dans ce cas' },
   { code: 'juge',          etnic: 'C11', libelle: 'Placé par le juge de la jeunesse' },
-  { code: 'tutelle',       etnic: 'C12', libelle: 'Sous tutelle officieuse' },
-  { code: 'art42bis',      etnic: 'C13', libelle: "Visé par l'article 42bis du décret du 30/06/1998", source: 'ETNIC' },
-  { code: 'bourse_coop',   etnic: null,  libelle: 'Boursier de la coopération au développement' },
-  { code: 'bourse_accord', etnic: null,  libelle: "Boursier dans le cadre d'un accord culturel" },
-  { code: 'convention',    etnic: null,  libelle: "Ressortissant d'un État ayant ratifié la convention européenne d'établissement" },
+  { code: 'tutelle',       etnic: 'C12', libelle: 'Bénéficiaire de la tutelle officieuse (art. 475bis à 475septies du Code civil)' },
+  { code: 'art42bis',      etnic: 'C13', libelle: "Visé à l'article 42bis du décret du 30/06/1998 (chances égales d'émancipation sociale)" },
+  { code: 'sle',           etnic: 'C50', libelle: 'SLE — séjour limité à la durée des études (titre de séjour temporaire ou visa au nom de l\u2019établissement)' },
+  { code: 'bourse_coop',   etnic: null,  libelle: 'Boursier de la coopération au développement (A.E. 25/09/1991)' },
+  { code: 'bourse_accord', etnic: null,  libelle: "Boursier dans le cadre d'un accord culturel (A.E. 25/09/1991)" },
+  { code: 'convention',    etnic: null,  libelle: "Ressortissant d'un État ayant ratifié la convention européenne d'établissement (A.E. 25/09/1991)" },
 ];
 
 export function migrerDroitInscription(dbx) {
@@ -349,18 +350,20 @@ export function calculerDI(etudId, annee) {
 }
 
 /** Droit d'inscription spécifique — A.E. 25-09-1991, art. 2, 4° a). */
-/* LE DIS SELON LA CIRCULAIRE 8681 (8 août 2022, « SLE ») — Charles, 16/12/2026 : « SLE = DIS d'office ». Tout étudiant hors UE est
-   tenu au DIS sauf exemption (A.E. 25-09-1991, art. 1er) ; un étudiant en séjour limité aux études l'est d'office. Montant :
-   30 € par période hebdomadaire, au plus 238 € ; périodes hebdomadaires = périodes des UE suivies (non dispensées) ÷ 40 semaines,
-   arrondi à l'unité inférieure. Des périodes hebdomadaires encodées sur la fiche l'emportent sur le calcul. */
+/* LE DIS SELON LA CIRCULAIRE 8681 (8 août 2022) : un étudiant hors UE en séjour limité à la durée des études (SLE) BÉNÉFICIE DE
+   L'EXONÉRATION du DIS, sous la mention « SLE » (ETNIC C50) — p. 7-8. Il est donc exempté d'office, motif « sle », tant qu'aucun autre
+   motif n'est encodé. Sont soumis les hors-UE qui ne relèvent d'aucun motif (sans domicile en Belgique avec séjour dans un autre pays
+   de l'UE, annexe 3 ou passeport national). Les périodes hebdomadaires : périodes des UE suivies (hors dispenses) ÷ 40, arrondi vers
+   le bas ; une valeur encodée l'emporte. (La 3.6.503 avait lu la règle à l'envers : corrigé en 3.6.516.) */
 export function calculerDIS(etudId, annee) {
   const b = bareme(annee);
   const e = db.prepare('SELECT * FROM etudiant WHERE id = ?').get(etudId);
   if (!e) return null;
 
-  const exempte = !!e.dis_motif_exemption;
   const sle = !!Number(e.sejour_limite_etudes || 0);
-  const soumis = (!!e.dis_soumis || sle) && !exempte;
+  const motif = e.dis_motif_exemption || (sle ? 'sle' : null);
+  const exempte = !!motif;
+  const soumis = !!e.dis_soumis && !exempte;
   const encodees = Number(e.dis_periodes_hebdo || 0);
   let periodesUE = 0;
   try { periodesUE = (calculerDI(etudId, annee)?.detail || []).filter(d => !d.dispensee).reduce((t, d) => t + Number(d.periodes || 0), 0); } catch { /* */ }
@@ -369,9 +372,9 @@ export function calculerDIS(etudId, annee) {
 
   return {
     soumis,
-    d_office: soumis && !e.dis_soumis && sle,
+    exempte_d_office: sle && !e.dis_motif_exemption,
     exempte,
-    motif_exemption: e.dis_motif_exemption || null,
+    motif_exemption: motif,
     periodes_hebdo: hebdo,
     periodes_hebdo_calculees: encodees > 0 ? null : hebdo,
     periodes_ue: periodesUE,

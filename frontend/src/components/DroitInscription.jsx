@@ -281,8 +281,8 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true, san
               className="mt-0.5" />
             <span>Étudiant de nationalité étrangère, concerné par ce droit</span>
           </label>
-          {dis.d_office && (
-            <p className="text-second text-slate-500">Soumis d'office : étudiant en séjour limité aux études (circulaire 8681). Une exemption se choisit ci-dessous.</p>
+          {dis.exempte_d_office && (
+            <p className="text-second text-slate-500">Exempté d'office : étudiant en séjour limité aux études — mention « SLE », circulaire 8681.</p>
           )}
 
           {(dis.soumis || dis.exempte) && (
