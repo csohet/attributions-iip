@@ -117,7 +117,7 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
           {[['jour', 'Par jour'], ['cursus', 'Par cursus'], ['local', 'Par local'], ['personne', 'Par personne']].map(([v, t]) => <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)}>{t}</button>)}
         </div>
         {vue === 'jour' && <select className="controle" aria-label="Jour" value={j} onChange={e => { setJour(e.target.value); setChoisi(null); }}>
-          {P.jours.map(d => { const c = chiffres(S.filter(x => x.date === d)); return <option key={d} value={d}>{dateC(d)}{c.manque ? ` — ${c.manque} surveillant${c.manque > 1 ? 's' : ''} à trouver` : ''}</option>; })}
+          {P.jours.map(d => { const c = chiffres(S.filter(x => x.date === d)); return <option key={d} value={d}>{dateC(d)}{c.manque ? ` — ${c.manque} à trouver` : ''}</option>; })}
         </select>}
         <label className="flex items-center gap-1.5 shrink-0 text-second" title="Le damier vaut pour tous les locaux qui n’ont pas le leur">
           <span>Damier</span>
@@ -354,7 +354,14 @@ function RegleSurveillants({ D, local, peut, onRegle, etudiants = null, compacte
       <span>étudiants</span>
       {brouillon && <button type="button" className="bouton-fort controle" onClick={enregistrer}>OK</button>}
     </span>);
-  if (compacte) return <span className="inline-flex items-center gap-1.5 text-second" title="La règle de la session : elle vaut pour tous les locaux qui n’ont pas la leur"><span>Surveillants</span>{champs}</span>;
+  if (compacte) return (
+    <span className="inline-flex items-center gap-1 text-second" title="Surveillants par local : tant d’office, plus un par tranche d’étudiants. La règle de la session vaut pour tous les locaux qui n’ont pas la leur.">
+      <span>Surveillants</span>
+      <input className="controle w-12" type="number" min="1" max="10" value={b.base} disabled={!peut} aria-label="Surveillants d’office" onChange={e => setBrouillon({ ...b, base: e.target.value })} />
+      <span>+1 par</span>
+      <input className="controle w-14" type="number" min="5" max="300" value={b.par} placeholder="—" disabled={!peut} aria-label="Étudiants par surveillant en plus" onChange={e => setBrouillon({ ...b, par: e.target.value })} />
+      {brouillon && <button type="button" className="bouton-fort controle" onClick={enregistrer}>OK</button>}
+    </span>);
   return (
     <div>
       <div className="flex items-center gap-x-2 gap-y-0.5 mb-1 flex-wrap">
