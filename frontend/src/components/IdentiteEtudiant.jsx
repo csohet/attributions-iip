@@ -4,6 +4,13 @@ import { useEffect, useState } from 'react';
 import { nomPropre } from '../lib/nom.js';
 import { IconDeviceFloppy, IconUpload, IconAlertTriangle, IconCheck, IconX, IconId, IconBuildingBank, IconSchool } from '@tabler/icons-react';
 import { demander } from '../lib/dialogue.jsx';
+
+const nuNat = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+const UE27 = new Set(['allemagne', 'autriche', 'bulgarie', 'chypre', 'croatie', 'danemark', 'espagne', 'estonie', 'finlande', 'france',
+  'grece', 'hongrie', 'irlande', 'italie', 'lettonie', 'lituanie', 'luxembourg', 'malte', 'paysbas', 'pologne', 'portugal', 'tchequie',
+  'republiquetcheque', 'roumanie', 'slovaquie', 'slovenie', 'suede'].map(nuNat));
+// La règle de zoneNationalite (backend/src/lib/chiffresCles.js) : be, ue, hors_ue ou null.
+const zoneNationalite = n => { const v = nuNat(n); if (!v) return null; if (v.startsWith('belg')) return 'be'; return UE27.has(v) ? 'ue' : 'hors_ue'; };
 import { eidReadAll, eidToProf } from '../lib/eid.js';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
 import { useDroits } from '../lib/droits.js';
@@ -353,8 +360,18 @@ export default function IdentiteEtudiant({ etudId, onModifie }) {
       <label className="flex items-center gap-2 text-sm text-slate-600">
         <input type="checkbox"
           checked={val('sejour_limite_etudes') === 1 || val('sejour_limite_etudes') === true}
-          onChange={ev => setModifs(m => ({
-            ...m, sejour_limite_etudes: ev.target.checked ? 1 : 0 }))} />
+          onChange={async ev => {
+            const coche = ev.target.checked;
+            /* LA GARDE DE LA CASE SLE : un Belge ou un ressortissant de l'Union n'est pas en séjour limité aux études ; une
+               nationalité vide ne permet pas d'en juger. On demande avant de cocher. */
+            if (coche) {
+              const z = zoneNationalite(val('nationalite'));
+              const pourquoi = z === 'be' ? 'Sa nationalité est belge.' : z === 'ue' ? 'Il ou elle est ressortissant(e) de l’Union européenne.'
+                : !z ? 'Sa nationalité n’est pas renseignée.' : '';
+              if (pourquoi && !(await demander({ message: `⚠ Cocher « séjour limité aux études » ? ${pourquoi} La case vaut pour un étudiant hors Union européenne dont le titre de séjour est limité aux études.`, confirmer: 'Cocher quand même' }))) return;
+            }
+            setModifs(m => ({ ...m, sejour_limite_etudes: coche ? 1 : 0 }));
+          }} />
         Séjour limité aux études
         <span className="text-xs text-slate-400">
           — conditionne l'annexe 2 et le droit d'inscription

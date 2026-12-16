@@ -154,3 +154,35 @@ export function etudiantsSLE(annee, sections, { nouveaux = false } = {}) {
   }
   return lignes.sort((a, b) => a.section.localeCompare(b.section, 'fr') || a.etudiant.localeCompare(b.etudiant, 'fr'));
 }
+
+/* LE CONTRÔLE DE LA CASE SLE (Charles, 16/12/2026 : « je m'étonne du nombre de SLE » — 318 inscrits sur 910). Trois cas à revoir :
+   coché alors que l'étudiant est belge, coché alors qu'il est ressortissant de l'Union, non coché alors qu'il vient d'ailleurs.
+   Pour une case cochée, qui l'a cochée et quand (journal des modifications). Une nationalité vide se signale aussi. */
+const nuNat = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+const UE27 = new Set(['allemagne', 'autriche', 'bulgarie', 'chypre', 'croatie', 'danemark', 'espagne', 'estonie', 'finlande', 'france',
+  'grece', 'hongrie', 'irlande', 'italie', 'lettonie', 'lituanie', 'luxembourg', 'malte', 'paysbas', 'pologne', 'portugal', 'tchequie',
+  'republiquetcheque', 'roumanie', 'slovaquie', 'slovenie', 'suede'].map(nuNat));
+// La zone d'une nationalité, la règle de lib/chiffresCles.js (zoneNationalite) : be, ue, hors_ue ou null (vide).
+const zoneNationalite = n => { const v = nuNat(n); if (!v) return null; if (v.startsWith('belg')) return 'be'; return UE27.has(v) ? 'ue' : 'hors_ue'; };
+export function sleAVerifier(annee, sections) {
+  const fiche = db.prepare('SELECT nationalite, COALESCE(sejour_limite_etudes, 0) sle FROM etudiant WHERE id = ?');
+  const coche = essai(() => db.prepare(`SELECT par, le FROM journal_modification WHERE etudiant_id = ? AND code = 'sejour_limite_etudes'
+    AND apres = '1' ORDER BY id DESC LIMIT 1`), null);
+  const lignes = [];
+  for (const e of inscritsDeLAnnee(annee, sections)) {
+    if (e.sortie_statut) continue;
+    const f = fiche.get(e.id) || {};
+    const zone = zoneNationalite(f.nationalite);
+    const sle = Number(f.sle) === 1;
+    let motif = '';
+    if (sle && zone === 'be') motif = 'coché SLE, nationalité belge';
+    else if (sle && zone === 'ue') motif = 'coché SLE, ressortissant de l’Union européenne';
+    else if (sle && !zone) motif = 'coché SLE, nationalité non renseignée';
+    else if (!sle && zone === 'hors_ue') motif = 'non coché, nationalité hors Union européenne';
+    if (!motif) continue;
+    const j = sle && coche ? essai(() => coche.get(e.id), null) : null;
+    lignes.push({ section: e.section || '—', etudiant: nom(e), matricule: e.id_ecampus || '', nationalite: f.nationalite || '',
+      sle: sle ? 'oui' : 'non', motif, coche_par: j?.par || '', coche_le: j ? jour(j.le) : '' });
+  }
+  return lignes.sort((a, b) => a.motif.localeCompare(b.motif, 'fr') || a.section.localeCompare(b.section, 'fr') || a.etudiant.localeCompare(b.etudiant, 'fr'));
+}
