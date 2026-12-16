@@ -13,7 +13,7 @@ import { migrerAttributionSalles, attributionDe, enregistrerProposition, decider
 import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
 import { completerJanvier } from '../lib/completerJanvier.js';
-import { migrerSurveillancesJanvier, bancsExamens, poserBancs, poserDamier, modelesExamens, poserModelesExamens, modelesDeDepart, chargesEnseignants, poserSurveillant, defaireSurveillant, surveillancesPosees } from '../lib/surveillancesJanvier.js';
+import { migrerSurveillancesJanvier, bancsExamens, poserBancs, poserDamier, modelesExamens, poserModelesExamens, poserRegleSurveillants, modelesDeDepart, chargesEnseignants, poserSurveillant, defaireSurveillant, surveillancesPosees } from '../lib/surveillancesJanvier.js';
 import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier, viderJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
 import { migrerLocauxCampus, listeLocaux, poserLocal, poserRapprochement, poserLocalPlan, locauxDesPlansCorriges, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
@@ -235,6 +235,7 @@ r.get('/campus/examens-modeles', ...gerer, repondre2(() => ({ ...modelesExamens(
 r.put('/campus/examens-modeles', authRequired, roleRequired('admin'), repondre2(req => poserModelesExamens(req.body || {})));
 r.get('/campus/examens-bancs', ...gerer, repondre2(() => bancsExamens()));
 r.put('/campus/examens-bancs', ...gerer, repondre2(req => poserBancs(req.body || {}, qui(req))));
+r.put('/campus/examens-surveillance', ...gerer, repondre2(req => poserRegleSurveillants(req.body || {}, qui(req))));
 r.put('/campus/examens-damier', ...gerer, repondre2(req => poserDamier(req.body || {}, qui(req))));
 r.get('/:id/examens/surveillants', ...gerer, essaye(id => surveillancesPosees(id)));
 r.post('/:id/examens/surveillants', ...gerer, essaye((id, req) => poserSurveillant(id, req.body || {}, qui(req))));

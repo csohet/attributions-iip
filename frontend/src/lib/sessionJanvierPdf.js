@@ -255,7 +255,7 @@ export function documentSurveillance(D, P, S, places, { jours: choix = null } = 
       return `<tr><td style="white-space:nowrap">${heure(l.h1)}–${heure(l.h2)}</td><td style="white-space:nowrap">${esc(l.section)} ${esc(l.annee)}</td><td>${esc(l.intitule)}</td><td>${NATURE[l.nature]}</td>
         <td class="num">${l.eff != null ? fmt(l.eff) : '—'}</td><td>${(r?.locaux || []).map(([n]) => esc(n)).join(', ') || '<span class="gris">—</span>'}</td><td>${esc(l.titulaire || '—')}</td></tr>`; }).join('')}</tbody></table>`;
     return `<section class="page">${tete}<table><thead><tr><th>Heure</th><th>Local</th><th>Épreuve(s)</th><th style="text-align:right">Étudiants / places</th><th style="text-align:right">Surveillants</th><th>Qui (titulaire compris)</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="6" class="gris">Aucun écrit ce jour-là.</td></tr>'}</tbody></table>
-      <div class="legende">Places : la grille des places en examen — une épreuve seule, une place entre ; à deux épreuves ou plus, A/B. Surveillants nécessaires : 2 par local, un de plus par tranche de 40 étudiants ; le titulaire compte.</div>${tAutres}</section>`;
+      <div class="legende">Places : la grille des places en examen — une épreuve seule, une place entre ; à deux épreuves ou plus, A/B. Surveillants nécessaires : selon la règle de chaque local (par défaut 2 d’office, un de plus par tranche de 40 étudiants) ; le titulaire compte.</div>${tAutres}</section>`;
   });
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:11mm 12mm 13mm}${STYLE}</style></head><body>${pages.join('') || '<p>Rien à imprimer.</p>'}</body></html>`;
 }
@@ -397,7 +397,7 @@ export function documentListeExamens(D, P, S, places, { jours: choix = null } = 
       [C.marine, fmt(E.length), 'examens'], [C.bleu, fmt(L.reduce((t, x) => t + x.etudiants, 0)), 'étudiants assis'], [C.violet, fmt(L.reduce((t, x) => t + x.faut, 0)), 'surveillants nécessaires'],
       [L.some(x => x.manque) ? C.rouge : C.vert, fmt(L.reduce((t, x) => t + x.manque, 0)), 'à trouver']])}
       <table><colgroup><col style="width:9%"><col style="width:11%"><col style="width:25%"><col style="width:7%"><col style="width:14%"><col style="width:34%"></colgroup><thead><tr><th>Heure</th><th>Cursus</th><th>Examen</th><th style="text-align:right">Étudiants</th><th>Titulaire (surveille d’office)</th><th>Locaux et surveillants</th></tr></thead><tbody>${rows.join('')}</tbody></table>
-      <div class="legende">Le titulaire surveille d’office dans le premier local de son examen ; les surveillants sont nommés local par local. Surveillants nécessaires : 2 par local, un de plus par tranche de 40 étudiants ; le titulaire compte.</div></section>`;
+      <div class="legende">Le titulaire surveille d’office dans le premier local de son examen ; les surveillants sont nommés local par local. Surveillants nécessaires : selon la règle de chaque local (par défaut 2 d’office, un de plus par tranche de 40 étudiants) ; le titulaire compte.</div></section>`;
   });
   return enveloppe(pages);
 }
