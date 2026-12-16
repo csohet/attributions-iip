@@ -11106,34 +11106,31 @@ r.get('/:id/fiche-inscription', authRequired, (req, res) => {
     const o = datesOrg[i.ue_num];
     const dates = o?.date_debut || o?.date_fin ? `${o?.date_debut ? frC(o.date_debut) : '…'}–${o?.date_fin ? frC(o.date_fin) : '…'}` : '—';
     const sous = [
-      codeFwbDe(i.ue_num) ? esc(codeFwbDe(i.ue_num)) : '',
-      dixDe(i) ? `1/10 : ${frD(dixDe(i))}` : '',
       d?.dispensee || i.dispense_complete ? '<b>dispense complète</b>' : '',
       sr ? `<i>sous réserve de l’UE ${sr.join(', ')}</i>` : '',
       dejaAcquise ? `<b class="ocre">déjà acquise en ${esc(dejaAcquise.annee_scolaire || '')}</b>` : '',
       sit.etat === 'impossible' ? `<b class="rouge">${sit.epreuve ? `épreuve intégrée : ${sit.chaine.length} UE antérieure(s) non acquise(s)` : `exige l’UE ${sit.chaine.join(', ')}`}</b>` : '',
       di?.exonere && nonCouverte(i) ? '<b class="rouge">pièce d’exemption postérieure au 1/10</b>' : '',
     ].filter(Boolean).join(' · ');
-    return `<tr><td><span class="ue-num">${i.ue_num}</span><b>${esc(i.ue_nom || '')}</b>${
+    const droit = d?.dispensee ? '—' : di?.exonere ? '<span class="g">exempté</span>' : d ? eur(d.total) : '—';
+    return `<tr><td><span class="ue-num">${i.ue_num}</span>${esc(i.ue_nom || '')}${
       hybrideDe(i.ue_num, i.num_organisation) ? ' <b>(H)</b>' : ''}${i.codiplomation_ch ? ' <b>(CH)</b>' : ''}${
+      codeFwbDe(i.ue_num) ? ` <span class="code">${esc(codeFwbDe(i.ue_num))}</span>` : ''}${
       sous ? `<div class="sous">${sous}</div>` : ''}</td>
       <td class="c">${dates}</td>
+      <td class="c">${dixDe(i) ? frC(dixDe(i)) : '—'}</td>
       <td class="n">${d ? d.periodes_brutes : '—'}${d?.porte_forfait ? '<span class="or" title="Cette UE porte le forfait annuel"> ◆</span>' : ''}</td>
+      <td class="n">${droit}</td>
       <td class="n">${i.ects != null ? i.ects : '—'}</td></tr>`;
   }).join('');
   const totEcts = inscriptions.reduce((t, x) => t + (Number(x.ects) || 0), 0);
   const totPer = (di?.detail || []).reduce((t, x) => t + (Number(x.periodes_brutes) || 0), 0);
 
-  const blocDI = !(di && di.detail.length) ? '<p class="g">Aucune unité : pas de droit d’inscription.</p>' : `
-    <table class="droit"><tbody>
-      <tr><td>Forfait annuel${di.ue_forfait ? ` <span class="g">(UE ${di.ue_forfait} ◆)</span>` : ''}</td><td class="n">${eur(di.forfait)}</td></tr>
-      ${di.retenues.secondaire ? `<tr><td>${di.retenues.secondaire} pér. du secondaire × ${eur(di.bareme.tarif_secondaire)}</td><td class="n">${eur(di.montant_secondaire)}</td></tr>` : ''}
-      ${di.retenues.superieur ? `<tr><td>${di.retenues.superieur} pér. du supérieur × ${eur(di.bareme.tarif_superieur)}</td><td class="n">${eur(di.montant_superieur)}</td></tr>` : ''}
-      <tr class="tot"><td>Droit d’inscription</td><td class="n">${di.exonere ? '0,00 € <span class="g">(exempté)</span>' : eur(di.montant_arrondi)}</td></tr>
-      ${dis && dis.soumis ? `<tr class="tot"><td>Droit spécifique <span class="g">(${dis.periodes_hebdo} pér./sem.)</span></td><td class="n">${eur(dis.montant_du)}</td></tr>` : ''}
-    </tbody></table>
-    ${di.plafond_atteint ? `<p class="petit">Plafond de ${di.bareme.plafond_periodes} périodes : ${di.retenues.secondaire + di.retenues.superieur} facturée(s) sur ${di.periodes.total}, le secondaire compté en premier.</p>` : ''}
-    ${(di?.detail || []).some(x => x.dispensee) ? `<p class="petit">Unité(s) en dispense complète : aucun droit (UE ${di.detail.filter(x => x.dispensee).map(x => x.ue_num).join(', ')}).</p>` : ''}
+  const blocDI = !(di && di.detail.length) ? '' : `<p class="petit">Droit d’inscription : forfait ${eur(di.forfait)}${
+      di.retenues.secondaire ? ` + ${di.retenues.secondaire} pér. du secondaire × ${eur(di.bareme.tarif_secondaire)}` : ''}${
+      di.retenues.superieur ? ` + ${di.retenues.superieur} pér. du supérieur × ${eur(di.bareme.tarif_superieur)}` : ''} = <b>${di.exonere ? '0,00 € (exempté)' : eur(di.montant_arrondi)}</b>${
+      dis && dis.soumis ? ` · droit spécifique (${dis.periodes_hebdo} pér./sem.) : <b>${eur(dis.montant_du)}</b>` : ''}.${
+      di.plafond_atteint ? ` Plafond de ${di.bareme.plafond_periodes} périodes : ${di.retenues.secondaire + di.retenues.superieur} facturée(s) sur ${di.periodes.total}, le secondaire compté en premier.` : ''}</p>
     ${di.exonere ? `<p class="petit vert">Exemption — <b>${esc(di.motif_libelle || 'motif à préciser')}</b>${
       di.organisme ? ` · pièce de ${esc(di.organisme)}` : ''}${di.justif_date ? ` du ${frD(di.justif_date)}` : ' · <b>date de la pièce à encoder</b>'}.${
       inscriptions.some(nonCouverte) ? ` <b class="rouge">Postérieure au 1/10 de l’UE ${inscriptions.filter(nonCouverte).map(x => x.ue_num).join(', ')} : elle ne la couvre pas.</b>` : ''}</p>` : ''}`;
@@ -11160,18 +11157,25 @@ r.get('/:id/fiche-inscription', authRequired, (req, res) => {
     const v = [...m.entries()];
     return `<tr><td class="g">${nom}</td><td>${v.length === 1 ? esc(v[0][0]) : v.map(([k, u]) => `${esc(k)} <span class="g">(UE ${u.join(', ')})</span>`).join(' · ')}</td></tr>`;
   };
-  const blocReperes = [
-    regroupe(i => i.date_inscription ? frD(i.date_inscription) : '', 'Inscrit le'),
-    regroupe(i => i.admission_type === 'titre' ? 'sur titre' : i.admission_type === 'test' ? 'sur test' : '', 'Admission'),
-  ].join('');
+  const reperesTitre = (() => {
+    const un = (f, nom) => {
+      const m = new Map();
+      for (const i of inscriptions) { const v = f(i); if (!v) continue; if (!m.has(v)) m.set(v, []); m.get(v).push(i.ue_num); }
+      if (!m.size) return '';
+      const v = [...m.entries()];
+      return v.length === 1 ? `${nom} ${esc(v[0][0])}` : `${nom} ${v.map(([k, u]) => `${esc(k)} (UE ${u.join(', ')})`).join(', ')}`;
+    };
+    return [un(i => i.date_inscription ? frD(i.date_inscription) : '', 'inscrit le'),
+      un(i => i.admission_type === 'titre' ? 'sur titre' : i.admission_type === 'test' ? 'sur test' : '', 'admission')].filter(Boolean).join(' · ');
+  })();
 
   const stylesFiche = `
   .meta { color: #475569; margin: 0 0 2.5mm; font-size: 8.8pt; line-height: 1.4; }
   .section-insc { margin: 0 0 2mm; font-size: 8.8pt; color: #334155; }
-  .deux { display: flex; gap: 5mm; align-items: flex-start; }
-  .deux > .g1 { flex: 1 1 57%; min-width: 0; } .deux > .g2 { flex: 1 1 43%; min-width: 0; }
   h3 { font-size: 8.4pt; color: #16406A; margin: 0 0 1.2mm; padding-left: 1.8mm; border-left: 0.8mm solid #16406A; }
-  .g2 h3 { margin-top: 3.5mm; } .g2 h3:first-child { margin-top: 0; }
+  h3 { margin-top: 3.5mm !important; } h3 .g { font-size: 7.6pt; }
+  .code { font-size: 6.8pt; color: #64748b; margin-left: 1mm; }
+  table.ues td:first-child { width: 52%; }
   table { width: 100%; border-collapse: collapse; }
   th, td { border-bottom: 0.2mm solid #E2E6EC; padding: 0.9mm 1.2mm; text-align: left; font-size: 8.3pt; vertical-align: top; }
   th { font-size: 6.6pt; text-transform: uppercase; letter-spacing: .3pt; color: #475569; border-bottom: 0.3mm solid #16406A; }
@@ -11222,19 +11226,13 @@ r.get('/:id/fiche-inscription', authRequired, (req, res) => {
 </div>
 ${alertes}
 ${secs.length ? `<p class="section-insc">${secs.length > 1 ? 'Sections' : 'Section'} : <b>${secs.map(esc).join(' · ')}</b></p>` : ''}
-<div class="deux">
-  <div class="g1">
-    <h3>Unités d’enseignement — inscription ${esc(annee)}</h3>
-    <table><thead><tr><th>Unité</th><th class="c">Dates</th><th class="n">Pér.</th><th class="n">ECTS</th></tr></thead>
-    <tbody>${lignesInsc ? `<tr class="tot"><td>${inscriptions.length} unité(s)</td><td></td><td class="n">${totPer || '—'}</td><td class="n">${totEcts || '—'}</td></tr>${lignesInsc}`
-      : '<tr><td colspan="4" class="g">Aucune UE inscrite pour cette année — encodez les inscriptions dans la grille de parcours.</td></tr>'}</tbody></table>
-  </div>
-  <div class="g2">
-    <h3>Droit d’inscription</h3>${blocDI}
-    ${blocReperes ? `<h3>Repères</h3><table><tbody>${blocReperes}</tbody></table>` : ''}
-    ${blocParcours}
-  </div>
-</div>
+${blocParcours}
+<h3>Unités d’enseignement — inscription ${esc(annee)}${reperesTitre ? ` <span class="g">· ${reperesTitre}</span>` : ''}</h3>
+<table class="ues"><thead><tr><th>Unité</th><th class="c">Dates</th><th class="c">1/10</th><th class="n">Pér.</th><th class="n">Droit d’inscr.</th><th class="n">ECTS</th></tr></thead>
+<tbody>${lignesInsc ? `<tr class="tot"><td>${inscriptions.length} unité(s)${di?.ue_forfait ? ` <span class="g">— forfait annuel ${eur(di.forfait)} porté par l’UE ${di.ue_forfait} ◆</span>` : ''}</td><td></td><td></td>
+  <td class="n">${totPer || '—'}</td><td class="n">${di && di.detail.length ? (di.exonere ? '0,00 €' : eur(di.montant_arrondi)) : '—'}</td><td class="n">${totEcts || '—'}</td></tr>${lignesInsc}`
+  : '<tr><td colspan="6" class="g">Aucune UE inscrite pour cette année — encodez les inscriptions dans la grille de parcours.</td></tr>'}</tbody></table>
+${blocDI}
 
 <div class="signer">
 <div class="engagement">
