@@ -136,7 +136,7 @@ export function cleExamen(intitule) {
 }
 
 /** Section du fichier des examens → préfixe du code de formation de la HELB. */
-const SECTION_HELB = { BIRSG: 'MBIRSG', BSF: 'MBSFEM', KINE: 'MBKINE', ERGO: 'MBERGO', PODO: 'MBPODO', HBD: 'MBHBDE', ORTHO: 'MBORTH',
+export const SECTION_HELB = { BIRSG: 'MBIRSG', BSF: 'MBSFEM', KINE: 'MBKINE', ERGO: 'MBERGO', PODO: 'MBPODO', HBD: 'MBHBDE', ORTHO: 'MBORTH',
   SIAMU: 'MSSIAM', PEDIA: 'MSPEDI', ONCO: 'MSONCO', ARTHE: 'MSARTH', MSI: 'MMSCIN', SCOM: 'MSSCOM', AS: 'HBASH', CREA: 'CBCINE', CDS: 'HBECOS' };
 const VIDES = new Set('de du des la le les et en a au aux d l un une pour par sur dans avec 1 2 3 i ii iii'.split(' '));
 const mots = t => n0(t).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(m => m.length > 1 && !VIDES.has(m));

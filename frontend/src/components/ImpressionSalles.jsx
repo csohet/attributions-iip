@@ -34,7 +34,7 @@ const PIECES_EXAMENS = [
   ['affiches', 'Le plan ou l’affiche de chaque examen', 'une page par local et par créneau, selon un modèle de la Configuration (Documents et envois → Plans et affiches d’examen)', null],
   ['cursus', 'Par cursus', 'une page par cursus : ses écrits et leurs locaux', 'paysage'],
   ['locaux', 'Par local, avec le plan des bancs', 'une page par local : ses créneaux et le damier — à afficher sur la porte', 'paysage'],
-  ['heures', 'Les surveillants : heures et charge', 'par personne : surveillances, heures, demi-journées, et le calcul au prorata de sa charge (un dixième = une demi-journée) ; puis le détail de chacun', 'portrait'],
+  ['heures', 'Les surveillants : heures et charge', 'par personne : surveillances, heures, demi-journées, et le calcul au prorata de sa charge (4 h par dixième de charge) ; puis le détail de chacun', 'portrait'],
   ['personnes', 'Par personne : la liste des surveillances', 'toutes les surveillances, personne par personne', 'portrait'],
   ['convocations', 'Par personne : les convocations', 'une convocation par surveillant', 'portrait'],
 ];

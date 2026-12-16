@@ -1,0 +1,181 @@
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+/**
+ * L'HORAIRE D'EXAMENS SUR MESURE (Charles, 16/12/2026 : « proposer un horaire d'examens sur mesure selon les dispos des profs pour
+ * réduire l'encadrement dans les locaux » ; tranché : tout le campus ; aussi déplacer des examens ; une demi-journée = 4 h de travail,
+ * donc deux examens de 2 h ; le titulaire compte ; disponibilités = l'agenda habituel ; le secrétariat surveille aussi).
+ *
+ * Deux calculs, tous deux PROPOSÉS, jamais écrits d'office :
+ *  1. LES DÉPLACEMENTS : un écrit qui, avancé ou reculé dans la même semaine, rejoint un autre écrit à la même heure, se partage un local
+ *     en A/B et fait l'économie de surveillants. Il ne bouge pas si un étudiant de sa cohorte (section, année, groupe) a déjà un examen
+ *     dans la même demi-journée, si un titulaire est en rouge dans son agenda, donne cours ou a un autre examen à ce moment-là. Une
+ *     activité dont les locaux ont été fixés à la main ne bouge pas. Chaque école accepte ou refuse les siens (serveur).
+ *  2. LES SURVEILLANTS : chaque enseignant doit 4 h de surveillance par dixième de charge (ETP × 40 h) ; ce qu'il fait déjà compte,
+ *     titulaire compris. Chaque local qui manque de monde reçoit d'abord l'enseignant libre (pas en rouge, ni en cours, ni ailleurs) à qui
+ *     il reste le plus à faire, de préférence déjà sur le campus ce jour-là ; puis les renforts du secrétariat ; sinon il reste « à trouver ».
+ */
+import { optimiserEcrits, titulairesDe, cleActivite } from './sessionJanvier.js';
+import { rapprocherEnseignant } from './sessionJanvierPdf.js';
+
+/** Une demi-journée de surveillance = 4 h ; un dixième de charge en doit une. */
+export const MINUTES_PAR_DIXIEME = 240;
+export const duEnMinutes = etp => Math.round((etp || 0) * 10 * MINUTES_PAR_DIXIEME);
+
+const chevauche = (a, b) => a.h1 < b.h2 && b.h1 < a.h2;
+export const demiJournee = h1 => (h1 < 12 * 60 + 30 ? 'm' : 'a');
+const jourSemaine = date => { const d = new Date(`${date}T12:00:00Z`).getUTCDay(); return d === 0 ? 7 : d; };
+const lundi = date => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - (jourSemaine(date) - 1)); return d.toISOString().slice(0, 10); };
+const heure = m => `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+const JOUR = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const dateC = iso => { const d = new Date(`${iso}T12:00:00Z`); return `${JOUR[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
+const court = t => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > 48 ? `${s.slice(0, 46)}…` : s; };
+
+/** La clé d'origine d'une ligne (avant un déplacement accepté) : c'est sous elle que le serveur range le déplacement. */
+export const cleOrigine = l => (l.deplace ? cleActivite({ ...l, ...l.deplace }) : cleActivite(l));
+
+/** Une cohorte d'étudiants : section et année ; un groupe nommé n'empêche que son propre groupe. */
+const cohorte = l => `${String(l.section || '').trim().toUpperCase()}|${String(l.annee || '').trim().toUpperCase()}`;
+const memeCohorte = (a, b) => cohorte(a) === cohorte(b) && (!a.gr || !b.gr || String(a.gr).trim() === String(b.gr).trim());
+
+/** L'agenda d'un enseignant sur un créneau : 0 rouge, 2 orange, 1 vert (sans case peinte). */
+export function niveauAgenda(ens, date, h1, h2) {
+  const j = jourSemaine(date);
+  const cases = (ens?.agenda || []).filter(c => c.jour === j && c.h1 < h2 && h1 < c.h2);
+  if (!cases.length) return 1;
+  return cases.some(c => c.v === 0) ? 0 : cases.some(c => c.v === 2) ? 2 : 1;
+}
+const enCours = (ens, date, h1, h2) => (ens?.cours || []).some(c => c.date === date && c.h1 < h2 && h1 < c.h2);
+
+/* ─── 1. LES DÉPLACEMENTS ─── */
+
+const coutJour = (D, lignes, date) => {
+  const L = lignes.filter(l => l.date === date);
+  if (!L.some(l => l.nature === 'ecrit')) return 0;
+  return optimiserEcrits({ ...D, examens: { ...D.examens, lignes: L } })?.propose?.surveillants || 0;
+};
+
+/**
+ * Cherche les déplacements utiles. `dispo` = la réponse de `GET /examens/disponibilites`. Rend { deplacements, avant, apres, examines }.
+ * `options.limite` (ms) borne le temps de calcul ; `options.auPas` est appelé de temps en temps (avancement, 0 → 1).
+ */
+export async function chercherDeplacements(D, dispo, options = {}) {
+  const { limite = 12000, auPas = null } = options;
+  const debut = Date.now();
+  const ens = dispo?.enseignants || [];
+  const retouches = D.examens.retouches || {};
+  const decides = new Set((D.examens.deplacements || []).filter(d => d.statut !== 'propose').map(d => d.cle));
+  const lignes = D.examens.lignes.map(l => ({ ...l }));
+  const titulaires = new Map(lignes.map(l => [l, titulairesDe(l).map(n => rapprocherEnseignant(n, ens)).filter(Boolean)]));
+  const cache = new Map();
+  const cout = date => { if (!cache.has(date)) cache.set(date, coutJour(D, lignes, date)); return cache.get(date); };
+  const dates = [...new Set(lignes.filter(l => l.date).map(l => l.date))].sort();
+  const avant = dates.reduce((t, d) => t + cout(d), 0);
+
+  // Les candidats : les écrits qui ne sont ni fixés à la main, ni déjà décidés, ni déjà déplacés ; les plus petits d'abord.
+  const ecrits = () => lignes.filter(l => l.nature === 'ecrit' && l.date);
+  const mobiles = ecrits().filter(l => !retouches[cleActivite(l)] && !decides.has(cleOrigine(l)) && !l.deplace)
+    .sort((a, b) => (a.eff ?? 30) - (b.eff ?? 30) || a.date.localeCompare(b.date) || a.h1 - b.h1);
+  const deplacements = [];
+  let examines = 0;
+  for (const [k, l] of mobiles.entries()) {
+    if (Date.now() - debut > limite) break;
+    if (auPas && k % 8 === 0) { auPas(k / mobiles.length); await new Promise(r => setTimeout(r, 0)); }
+    const dur = l.h2 - l.h1;
+    const sem = lundi(l.date);
+    const weekEnd = jourSemaine(l.date) >= 6;
+    // Les créneaux qui ont un sens : l'heure de début d'un autre écrit de la même semaine, de durée voisine.
+    const creneaux = new Map();
+    for (const p of ecrits()) {
+      if (p === l || lundi(p.date) !== sem || (jourSemaine(p.date) >= 6 && !weekEnd)) continue;
+      if (Math.abs((p.h2 - p.h1) - dur) > 60) continue;
+      if (p.date === l.date && p.h1 === l.h1) continue;
+      creneaux.set(`${p.date}|${p.h1}`, { date: p.date, h1: p.h1, h2: p.h1 + dur, avec: p });
+    }
+    const origine = { date: l.date, h1: l.h1, h2: l.h2 };
+    const coutAvant = d => cout(d);
+    let meilleur = null;
+    for (const c of creneaux.values()) {
+      // Une cohorte n'a jamais deux examens dans la même demi-journée.
+      if (lignes.some(o => o !== l && o.date === c.date && o.nature !== 'aucune' && memeCohorte(o, l)
+        && (demiJournee(o.h1) === demiJournee(c.h1) || chevauche(o, c)))) continue;
+      // Ses titulaires : libres à ce moment-là.
+      const tit = titulaires.get(l);
+      if (tit.some(t => niveauAgenda(t, c.date, c.h1, c.h2) === 0 || enCours(t, c.date, c.h1, c.h2))) continue;
+      if (tit.some(t => lignes.some(o => o !== l && o.date === c.date && chevauche(o, c) && titulaires.get(o)?.includes(t)))) continue;
+      examines++;
+      const jours = [...new Set([origine.date, c.date])];
+      const v0 = jours.reduce((t, d) => t + coutAvant(d), 0);
+      Object.assign(l, { date: c.date, h1: c.h1, h2: c.h2 });
+      const v1 = jours.reduce((t, d) => t + coutJour(D, lignes, d), 0);
+      Object.assign(l, origine);
+      const gain = v0 - v1;
+      const orange = tit.some(t => niveauAgenda(t, c.date, c.h1, c.h2) === 2);
+      if (gain >= 1 && (!meilleur || gain > meilleur.gain || (gain === meilleur.gain && !orange && meilleur.orange))) meilleur = { ...c, gain, orange };
+    }
+    if (!meilleur) continue;
+    Object.assign(l, { date: meilleur.date, h1: meilleur.h1, h2: meilleur.h2 });
+    for (const d of new Set([origine.date, meilleur.date])) cache.delete(d);
+    const tit = titulaires.get(l);
+    deplacements.push({
+      cle: cleOrigine({ ...l, date: origine.date, h1: origine.h1, h2: origine.h2 }),
+      ri: l.ri, ecole: l.ecole || null, section: l.section, annee: l.annee, intitule: l.intitule, eff: l.eff ?? null,
+      de: origine, date: meilleur.date, h1: meilleur.h1, h2: meilleur.h2, gain: meilleur.gain,
+      raison: `${meilleur.date === origine.date ? `Même jour, ${heure(meilleur.h1)}` : `${dateC(meilleur.date)} ${heure(meilleur.h1)}`} : rejoint ${court(`${meilleur.avec.section || ''} ${meilleur.avec.annee || ''}`)} — ${meilleur.gain} surveillant${meilleur.gain > 1 ? 's' : ''} de moins.`
+        + (tit.length ? (meilleur.orange ? ' Le titulaire est en orange dans son agenda.' : ' Le titulaire est libre.') : ' Titulaire inconnu de Lucie : à vérifier.'),
+    });
+  }
+  const apres = dates.reduce((t, d) => t + cout(d), 0);
+  auPas?.(1);
+  return { deplacements, avant, apres, examines, complet: Date.now() - debut <= limite };
+}
+
+/* ─── 2. LES SURVEILLANTS ─── */
+
+/**
+ * Propose qui surveille où. `S` = surveillanceSession(D, P). Rend { propositions, enseignants, restent, renforts }.
+ * Une proposition : { date, local, h1, h2, nom, prof_id, renfort, raison }. `maxRenfort` (minutes) : le temps au plus confié à chaque renfort.
+ */
+export function proposerSurveillants(S, dispo, { maxRenfort = 16 * 60 } = {}) {
+  const ens = (dispo?.enseignants || []).map(e => ({ ...e, du: duEnMinutes(e.etp), fait: 0, ajoute: 0, occupe: [...(e.cours || [])], jours: new Set() }));
+  const renforts = (dispo?.renforts || []).map(r => ({ nom: r.nom, ajoute: 0, occupe: [] }));
+  const parNom = new Map();
+  // Ce que chacun fait déjà (titulaire compris), et où il est déjà.
+  for (const g of S) for (const p of g.personnes) {
+    const e = parNom.has(p.nom) ? parNom.get(p.nom) : parNom.set(p.nom, rapprocherEnseignant(p.nom, ens)).get(p.nom);
+    if (e) { e.fait += g.h2 - g.h1; e.occupe.push({ date: g.date, h1: g.h1, h2: g.h2 }); e.jours.add(g.date); continue; }
+    const r = renforts.find(x => x.nom.toUpperCase() === p.nom.toUpperCase());
+    if (r) r.occupe.push({ date: g.date, h1: g.h1, h2: g.h2 });
+  }
+  const libre = (x, g) => !x.occupe.some(o => o.date === g.date && chevauche(o, g));
+  const propositions = [];
+  let restent = 0;
+  const besoins = S.filter(g => g.manque > 0).sort((a, b) => a.date.localeCompare(b.date) || a.h1 - b.h1 || b.manque - a.manque);
+  for (const g of besoins) {
+    for (let k = 0; k < g.manque; k++) {
+      const cand = ens.filter(e => e.du > 0 && e.fait + e.ajoute < e.du && libre(e, g) && niveauAgenda(e, g.date, g.h1, g.h2) !== 0)
+        .map(e => ({ e, score: (e.du - e.fait - e.ajoute) / e.du + (e.jours.has(g.date) ? 0.3 : 0) - (niveauAgenda(e, g.date, g.h1, g.h2) === 2 ? 0.25 : 0) }))
+        .sort((a, b) => b.score - a.score || a.e.nom.localeCompare(b.e.nom, 'fr'))[0]?.e;
+      if (cand) {
+        cand.ajoute += g.h2 - g.h1; cand.occupe.push({ date: g.date, h1: g.h1, h2: g.h2 }); cand.jours.add(g.date);
+        const reste = Math.max(0, cand.du - cand.fait - cand.ajoute);
+        propositions.push({ date: g.date, local: g.local, h1: g.h1, h2: g.h2, nom: `${String(cand.nom).toUpperCase()} ${cand.prenom || ''}`.trim(), prof_id: cand.id, renfort: false,
+          raison: `${niveauAgenda(cand, g.date, g.h1, g.h2) === 2 ? 'orange dans son agenda ; ' : ''}il lui reste ${heure(reste)} à faire` });
+        continue;
+      }
+      const r = renforts.filter(x => libre(x, g) && x.ajoute + (g.h2 - g.h1) <= maxRenfort).sort((a, b) => a.ajoute - b.ajoute)[0];
+      if (r) {
+        r.ajoute += g.h2 - g.h1; r.occupe.push({ date: g.date, h1: g.h1, h2: g.h2 });
+        propositions.push({ date: g.date, local: g.local, h1: g.h1, h2: g.h2, nom: r.nom, prof_id: null, renfort: true, raison: 'renfort du secrétariat' });
+        continue;
+      }
+      restent++;
+    }
+  }
+  return {
+    propositions, restent,
+    enseignants: ens.map(e => ({ id: e.id, nom: e.nom, prenom: e.prenom, etp: e.etp, du: e.du, fait: e.fait, ajoute: e.ajoute,
+      agenda: (e.agenda || []).length > 0, cours: (e.cours || []).length })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')),
+    renforts: renforts.map(r => ({ nom: r.nom, ajoute: r.ajoute })),
+  };
+}
+
+export { dateC, heure };
