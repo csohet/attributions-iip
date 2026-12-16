@@ -141,7 +141,7 @@ export const FAMILLES_RAPPORTS = {
     ['Qui a besoin de quoi ?', ['dossiers-incomplets']],
     ['Qui contacter ?', []],
     ['Les visites des copies', ['visites-copies-reservations']],   // en dernier : les codes des autres listes ne bougent pas
-    ['Les frais', ['releve-impayes', 'synthese-finances']],        // 3.5.908 ; la synthèse (en fin de famille)
+    ['Les frais', ['releve-impayes', 'synthese-finances', 'frais-reprise-ecarts']],        // 3.5.908 ; la synthèse (en fin de famille)
     ['Les étudiants SLE', ['etudiants-sle', 'etudiants-sle-controle']],                       // 3.6.487, en fin : les autres codes ne bougent pas
   ],
   personnel: [
@@ -169,7 +169,9 @@ export const FAMILLES_RAPPORTS = {
 };
 /** Les codes d'un domaine : les familles d'abord, puis ce que le catalogue porte en plus (`extras` : ids), le schéma, la liste sur mesure. */
 /* UN CODE FIXE pour une liste glissée au milieu d'une famille : les codes des autres ne bougent pas. */
-export const CODES_FIXES = { 'etudiants-par-cours': 'L-13', 'etudiants-sle-controle': 'L-17', 'calendrier-graphique': 'O-18', 'conception-ue': 'O-19', 'due-ue': 'O-20', 'dossier-ue': 'G-07' };   // fixe : les codes des autres ne bougent pas
+export const CODES_FIXES = { 'etudiants-par-cours': 'L-13', 'etudiants-sle-controle': 'L-17', 'frais-reprise-ecarts': 'L-18',
+  // Le relevé des impayés avait reçu L-13, déjà porté par « Les étudiants par cours » : il prend L-19 ; les suivants gardent les leurs.
+  'releve-impayes': 'L-19', 'synthese-finances': 'L-14', 'etudiants-sle': 'L-15', 'calendrier-graphique': 'O-18', 'conception-ue': 'O-19', 'due-ue': 'O-20', 'dossier-ue': 'G-07' };   // fixe : les codes des autres ne bougent pas
 /* LES CODES D'ORGANISATION SONT FIGÉS (3.6.483) : les familles ont été rangées autrement, un code déjà imprimé ne change pas.
    Une liste nouvelle d'Organisation prend O-21, puis la suite. */
 export const CODES_ORGANISATION = {
@@ -191,7 +193,7 @@ export function codesListes(domaine, extras = []) {
   for (const [, ids] of FAMILLES_RAPPORTS[domaine] || []) for (const id of ids) m[id] = CODES_FIXES[id] || `${px}-${String(++n).padStart(2, '0')}`;
   for (const id of extras) if (!m[id]) m[id] = `${px}-${String(++n).padStart(2, '0')}`;
   if (domaine === 'organisation') m.schemas = `${px}-${String(++n).padStart(2, '0')}`;
-  m.composer = `${px}-${String(Math.max(10, n + 1)).padStart(2, '0')}`;
+  m.composer = domaine === 'etudiants' ? 'L-16' : `${px}-${String(Math.max(10, n + 1)).padStart(2, '0')}`;   // L-16 figé : des codes fixes le suivent
   return m;
 }
 const CODES_LISTES = Object.assign({}, ...Object.keys(PREFIXE_LISTE).map(d => { const m = codesListes(d); delete m.composer; delete m.schemas; return m; }));
