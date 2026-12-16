@@ -788,18 +788,39 @@ const LIENS_LISTES = {
     ],
     'Qui contacter ?': [['Qui s’est connecté à son espace', 'Mise en service', { route: '/configuration?onglet=mise-en-service' }]],
   },
+  organisation: {
+    'Examens': [['Les listes d’examens à émarger, épreuve par épreuve', 'Éditions → Étudiants → Examens', { famille: 'examens' }]],
+  },
   /* L'ANNEXE DE LA CIRCULAIRE EST UNE DES LISTES DU PERSONNEL. Elle s'ouvre dans sa fenêtre (modifiable, Word et PDF). */
   personnel: {
     'Le personnel': [['Annexe de la circulaire : disponibilités par défaut d’emploi et pertes partielles de charge', 'sa fenêtre, calculée par Lucie et modifiable', { annexePPC: true }]],
   },
+};
+/* LES PIÈCES QUI NE SONT PAS DES RAPPORTS, rangées dans leur famille (3.6.483) : les salles du campus (les salles ; les examens et
+   les surveillants), le schéma de capitalisation, la liste sur mesure. Une famille qui en porte paraît même sans rapport. */
+const SPECIAUX_FAMILLE = {
+  organisation: {
+    'Locaux du campus': ['salles'],
+    'Examens': ['salles-examens'],
+    'Le programme et le schéma de capitalisation': ['schemas'],
+    'Sur mesure': ['composer'],
+  },
+};
+const LIGNES_SPECIALES = {
+  salles: ['Les salles du campus', 'session de janvier (visuel, listes, par local, jours) et utilisation des locaux'],
+  'salles-examens': ['Les examens et les surveillants', 'liste des examens, locaux et surveillants, affiches, par cursus, par local, heures, convocations'],
+  schemas: ['Schéma de capitalisation d’une section', null],
+  composer: ['Une liste sur mesure', 'vous choisissez les colonnes : nom, matricule, courriel, section…'],
 };
 const phraseCourte = t => { const x = String(t || '').split(/(?<=[.:;])\s/)[0].replace(/[.:;]$/, ''); return x.length > 90 ? `${x.slice(0, 88)}…` : x; };
 
 function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, salles = null }) {
   const naviguer = useNavigate();
   const gereSalles = useDroits().passe('admin', 'editeur');
+  // Les pièces spéciales d'une famille ; les salles, seulement pour ceux qui les gèrent.
+  const speciauxDe = t => (SPECIAUX_FAMILLE[domaine]?.[t] || []).filter(k => gereSalles || !k.startsWith('salles'));
   const [catalogue, setCatalogue] = useState(null);
-  const [choisi, setChoisi] = useState(salles ? 'salles' : null);      // id d'un rapport, 'schemas' ou 'composer'
+  const [choisi, setChoisi] = useState(salles ? (salles.famille === 'examens' ? 'salles-examens' : 'salles') : null);      // id d'un rapport, 'schemas' ou 'composer'
   const [annexePPC, setAnnexePPC] = useState(false);
   useEffect(() => {
     fetch('/api/rapports/catalogue', { headers: authHeaders() })
@@ -811,8 +832,9 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, sal
     const rangees = (FAMILLES_RAPPORTS[domaine] || []).map(([t, ids]) => [t, ids.map(id => l.find(r => r.id === id)).filter(Boolean)]);
     const vus = new Set(rangees.flatMap(([, rs]) => rs.map(r => r.id)));
     const autres = l.filter(r => !vus.has(r.id));
-    return [...rangees, ...(autres.length ? [['Autres pièces', autres]] : [])].filter(([t, rs]) => rs.length || LIENS_LISTES[domaine]?.[t]?.length);
-  }, [catalogue, domaine]);
+    return [...rangees, ...(autres.length ? [['Autres pièces', autres]] : [])]
+      .filter(([t, rs]) => rs.length || LIENS_LISTES[domaine]?.[t]?.length || speciauxDe(t).length);
+  }, [catalogue, domaine, gereSalles]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les codes, dans l'ordre où les listes paraissent (famille par famille), la liste sur mesure en dernier.
   const codes = useMemo(() => {
     /* LE MÊME CODE POUR TOUS : numérotés d'après le catalogue complet des familles, pas d'après ce que la personne voit
@@ -831,18 +853,15 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, sal
   /* UN VOLET QUI S'OUVRE À L'HORIZONTALE : à gauche les
      questions, à droite les listes de la question ouverte, une seule à la fois. */
   const questions = useMemo(() => [
-    ...familles.map(([t, rs]) => ({ t, rs })),
-    ...(domaine === 'organisation' ? [{ t: 'Les schémas', schemas: true }] : []),
-    /* LES SALLES DU CAMPUS : la session de janvier et l'utilisation des locaux, au choix ; ceux qui gèrent les salles. */
-    ...(domaine === 'organisation' && gereSalles ? [{ t: 'Les salles du campus', salles: true }] : []),
+    ...familles.map(([t, rs]) => ({ t, rs, speciaux: speciauxDe(t) })),
     /* LA PYRAMIDE D'UNE SECTION. */
     ...(domaine === 'gestion' ? [{ t: 'La pyramide d’une section', pyramide: true }] : []),
-    { t: 'Une liste sur mesure', composer: true },
-  ], [familles, domaine, gereSalles]);
+    ...(SPECIAUX_FAMILLE[domaine] ? [] : [{ t: 'Une liste sur mesure', composer: true }]),
+  ], [familles, domaine, gereSalles]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [question, setQuestion] = useState(null);
-  const famDuChoix = questions.find(q => (choisi === 'composer' && q.composer) || (choisi === 'schemas' && q.schemas) || (choisi === 'salles' && q.salles) || (choisi === 'pyramide' && q.pyramide) || q.rs?.some(r => r.id === choisi));
+  const famDuChoix = questions.find(q => (choisi === 'composer' && q.composer) || (choisi === 'pyramide' && q.pyramide) || q.speciaux?.includes(choisi) || q.rs?.some(r => r.id === choisi));
   const ouverte = questions.find(q => q.t === question) || famDuChoix || questions[0];
-  const nb = q => (q.rs?.length || 0) + (LIENS_LISTES[domaine]?.[q.t]?.length || 0) || (q.schemas || q.composer || q.salles || q.pyramide ? 1 : 0);
+  const nb = q => (q.rs?.length || 0) + (LIENS_LISTES[domaine]?.[q.t]?.length || 0) + (q.speciaux?.length || 0) || (q.composer || q.pyramide ? 1 : 0);
   return (
     /* LA MISE EN PAGE :
        les questions à gauche ; à droite, les listes de la question, puis les réglages et l'aperçu sur toute la largeur restante. */
@@ -881,9 +900,8 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, sal
                   <span className="mt-0.5 flex-none text-slate-400" aria-hidden>→</span>
                   <span className="min-w-0">{libelle}<span className="block text-mention text-slate-500">dans {ou}</span></span>
                 </button>))}
-              {ouverte.schemas && ligne('schemas', 'Schéma de capitalisation d’une section')}
+              {ouverte.speciaux?.map(k => ligne(k, LIGNES_SPECIALES[k][0], LIGNES_SPECIALES[k][1]))}
               {ouverte.pyramide && ligne('pyramide', 'La pyramide de la section', 'blocs, UE et cohortes : qui réussit, qui reste en route ; passé, en cours, projeté')}
-              {ouverte.salles && ligne('salles', 'Les salles du campus', 'session de janvier (visuel, listes, par local, jours) et utilisation des locaux')}
               {ouverte.composer && ligne('composer', 'Une liste sur mesure', 'vous choisissez les colonnes : nom, matricule, courriel, section…')}
             </div>
           </div>)}
@@ -894,7 +912,7 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, sal
           </div>
         ) : choisi === 'schemas' ? <OngletSchemas />
           : choisi === 'pyramide' ? <Suspense fallback={<p className="text-second text-slate-400">Chargement…</p>}><ImpressionPyramide /></Suspense>
-          : choisi === 'salles' ? <Suspense fallback={<p className="text-second text-slate-400">Chargement…</p>}><ImpressionSalles simulationInitiale={salles?.simulation ?? null} familleInitiale={salles?.famille || 'salles'} initial={salles} /></Suspense>
+          : choisi === 'salles' || choisi === 'salles-examens' ? <Suspense fallback={<p className="text-second text-slate-400">Chargement…</p>}><ImpressionSalles key={choisi} simulationInitiale={salles?.simulation ?? null} familleInitiale={choisi === 'salles-examens' ? 'examens' : 'salles'} initial={salles} /></Suspense>
           : choisi === 'composer' ? (
             <div className="rounded-carte p-3 space-y-2" style={ZONE}>
               <Etape n={debut + 2} titre="Pour qui, et quelles colonnes ?" />
@@ -3260,7 +3278,8 @@ export default function CentreImpressionCentral({ ongletInitial = 'etudiants',
            qu'il est, l'OUTIL où l'on choisit ses colonnes. */
         <>
           {onglet === 'personnel' ? <OngletPersonnel onClose={onClose} membreInitial={membreInitial} outilsMembre={outilsMembre} />
-            : <RapportsEnZones key={onglet} domaine={onglet} salles={onglet === 'organisation' ? perimetre?.salles || null : null} />}
+            : <RapportsEnZones key={onglet} domaine={onglet} salles={onglet === 'organisation' ? perimetre?.salles || null : null}
+                allerA={f => { setOnglet('etudiants'); setFamille(f); }} fermer={onClose} />}
         </>
       )}
     </Fenetre>

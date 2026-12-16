@@ -148,14 +148,17 @@ export const FAMILLES_RAPPORTS = {
     ['La charge', ['personnel-attributions', 'personnel-charge', 'personnel-encadrement']],
     ['Les absences', ['registre-absences']],
   ],
+  /* LES FAMILLES D'ORGANISATION (Charles, 16/12/2026 : « la liste des titres n'est pas claire ») : dans l'ordre du travail. Les salles,
+     les examens et les surveillants, le schéma et la liste sur mesure s'y ajoutent à l'écran (SPECIAUX_FAMILLE d'Éditions). Les
+     codes ne bougent pas : CODES_ORGANISATION. */
   organisation: [
-    ['Le programme', ['referentiel-ue', 'referentiel-cours', 'referentiel-poids-ue', 'grille-section', 'conception-ue', 'due-ue', 'referentiel-acquis', 'repartition-acquis']],
     ['Qui enseigne', ['referentiel-profs-ue', 'referentiel-ue-sans-attribution']],
-    ['L’année : examens et délibérations', ['canevas-examens', 'evaluations-manquantes', 'organisation-seances']],
-    ['Les lieux', ['organisation-locaux']],
-    ['Les dates des UE', ['dates-ue']],   // famille propre, en dernier : les codes des autres listes ne bougent pas
-    ['Le calendrier des sessions', ['calendrier-sessions', 'calendrier-graphique']],   // famille propre, en dernier : les codes des autres listes ne bougent pas
-    ['L’agenda sur mesure', ['agenda-dates']],                  // en dernier
+    ['Dates des UE', ['dates-ue']],
+    ['Dates des évaluations et délibérations', ['calendrier-sessions', 'organisation-seances', 'evaluations-manquantes', 'agenda-dates']],
+    ['Locaux du campus', ['organisation-locaux']],
+    ['Examens', ['canevas-examens', 'calendrier-graphique']],
+    ['Le programme et le schéma de capitalisation', ['referentiel-ue', 'referentiel-cours', 'referentiel-poids-ue', 'grille-section', 'conception-ue', 'due-ue', 'referentiel-acquis', 'repartition-acquis']],
+    ['Sur mesure', []],
   ],
   gestion: [
     ['La charge et la dotation', ['dotation-felsi', 'etp', 'iip-helb-annees']],
@@ -166,8 +169,24 @@ export const FAMILLES_RAPPORTS = {
 /** Les codes d'un domaine : les familles d'abord, puis ce que le catalogue porte en plus (`extras` : ids), le schéma, la liste sur mesure. */
 /* UN CODE FIXE pour une liste glissée au milieu d'une famille : les codes des autres ne bougent pas. */
 export const CODES_FIXES = { 'etudiants-par-cours': 'L-13', 'calendrier-graphique': 'O-18', 'conception-ue': 'O-19', 'due-ue': 'O-20', 'dossier-ue': 'G-07' };   // fixe : les codes des autres ne bougent pas
+/* LES CODES D'ORGANISATION SONT FIGÉS (3.6.483) : les familles ont été rangées autrement, un code déjà imprimé ne change pas.
+   Une liste nouvelle d'Organisation prend O-21, puis la suite. */
+export const CODES_ORGANISATION = {
+  'referentiel-ue': 'O-01', 'referentiel-cours': 'O-02', 'referentiel-poids-ue': 'O-03', 'grille-section': 'O-04',
+  'referentiel-acquis': 'O-05', 'repartition-acquis': 'O-06', 'referentiel-profs-ue': 'O-07', 'referentiel-ue-sans-attribution': 'O-08',
+  'canevas-examens': 'O-09', 'evaluations-manquantes': 'O-10', 'organisation-seances': 'O-11', 'organisation-locaux': 'O-12',
+  'dates-ue': 'O-13', 'calendrier-sessions': 'O-14', 'agenda-dates': 'O-15', schemas: 'O-16', composer: 'O-17',
+  'calendrier-graphique': 'O-18', 'conception-ue': 'O-19', 'due-ue': 'O-20',
+};
 export function codesListes(domaine, extras = []) {
   const m = {}; let n = 0; const px = PREFIXE_LISTE[domaine] || 'X';
+  if (domaine === 'organisation') {
+    let k = 20;
+    for (const [, ids] of FAMILLES_RAPPORTS.organisation) for (const id of ids) m[id] = CODES_ORGANISATION[id] || `O-${String(++k).padStart(2, '0')}`;
+    for (const id of extras) if (!m[id]) m[id] = CODES_ORGANISATION[id] || `O-${String(++k).padStart(2, '0')}`;
+    m.schemas = CODES_ORGANISATION.schemas; m.composer = CODES_ORGANISATION.composer;
+    return m;
+  }
   for (const [, ids] of FAMILLES_RAPPORTS[domaine] || []) for (const id of ids) m[id] = CODES_FIXES[id] || `${px}-${String(++n).padStart(2, '0')}`;
   for (const id of extras) if (!m[id]) m[id] = `${px}-${String(++n).padStart(2, '0')}`;
   if (domaine === 'organisation') m.schemas = `${px}-${String(++n).padStart(2, '0')}`;
