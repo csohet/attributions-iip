@@ -11058,49 +11058,6 @@ r.get('/:id/fiche-inscription', authRequired, (req, res) => {
 
   const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
-  // Le parcours antérieur se lit par ANNÉE ACADÉMIQUE : c'est ainsi qu'on
-  // raisonne un cursus. Auparavant les acquis formaient un bloc et les ajournés
-  // un second, si bien que la même année revenait à deux endroits du tableau.
-  const parcoursAnterieur = (() => {
-    const tout = [
-      ...acquisRows.map(a => ({
-        annee: a.annee_scolaire || '—', ue_num: a.ue_num, ue_nom: a.ue_nom,
-        mode: a.kind === 'va' ? '<b>Valorisation des acquis</b>' : 'Réussite',
-        points: a.points, va: a.kind === 'va', acquis: true,
-      })),
-      ...autres.map(h => ({
-        annee: h.annee_scolaire || '—', ue_num: h.ue_num, ue_nom: h.ue_nom,
-        // Le libellé d'origine : ajourné = refusé, tout autre cas = absent.
-        mode: h.resultat === 'ajourne' ? 'Refusé' : 'Absent',
-        points: null, acquis: false,
-      })),
-    ];
-
-    // Millésime décroissant : le plus récent d'abord, c'est ce qu'on consulte.
-    const annees = [...new Set(tout.map(x => x.annee))]
-      .sort((a, b) => String(b).localeCompare(String(a)));
-
-    /* LA NOTE D'UNITÉ S'ARRONDIT À L'UNITÉ. */
-    return annees.map(an => {
-      const lignes = tout.filter(x => x.annee === an)
-        .sort((a, b) => a.ue_num - b.ue_num);
-      const nbAcquis = lignes.filter(x => x.acquis).length;
-      return `
-    <tr class="annee-groupe">
-      <td colspan="4"><b>${esc(an)}</b>
-        <span style="color:#64748b;font-weight:400"> — ${lignes.length} unité(s),
-        ${nbAcquis} acquise(s)</span></td>
-    </tr>` + lignes.map(x => `
-    <tr>
-      <td>${x.ue_num}</td>
-      <td>${esc(x.ue_nom || '')}</td>
-      <td>${x.mode}</td>
-      <td style="text-align:right;white-space:nowrap">${
-        x.va ? `${vaPourcent(x.points)} %` : x.points != null ? Math.round(Number(x.points)) + ' / 20' : '—'}</td>
-    </tr>`).join('');
-    }).join('');
-  })();
-
   // Dates d'organisation : l'étudiant doit savoir quand son UE commence et se
   // termine — ces dates commandent aussi son délai de paiement.
   const datesOrg = Object.fromEntries(db.prepare(`
@@ -11129,157 +11086,121 @@ r.get('/:id/fiche-inscription', authRequired, (req, res) => {
   const dixMemo = new Map();
   const dixDe = i => { if (!dixMemo.has(i.ue_num)) { let x = null; try { x = dixiemeUE(i.ue_num, annee, { numOrganisation: i.num_organisation || null })?.date || null; } catch { /* */ } dixMemo.set(i.ue_num, x); } return dixMemo.get(i.ue_num); };
   const nonCouverte = i => !!(di?.exonere && di.justif_date && dixDe(i) && dixDe(i) < di.justif_date);
+  /* LA FICHE TIENT SUR UNE PAGE POUR UNE ANNÉE TYPE (Charles, 16/12/2026, projet B : deux colonnes). À gauche les unités de
+     l'année, une ligne chacune (code FWB, 1/10, mentions dessous en petit) ; à droite le droit d'inscription, le parcours antérieur
+     (une ligne par année) et les repères communs (date d'inscription, admission, dispenses). L'engagement et les signatures dessous. */
+  const frC = v => String(v || '').slice(0, 10).split('-').reverse().slice(0, 2).join('/');
   const lignesInsc = inscriptions.map(i => {
     const sit = situationDe(i.ue_num);
     const sr = sit.etat === 'sous_reserve' ? sit.chaine : null;
     const d = parUe[i.ue_num];
-    // Réinscription à une UE déjà acquise : la circulaire l'admet sur décision
-    // du Conseil des études, mais c'est le plus souvent le vestige d'un
-    // programme calculé avant l'encodage des résultats. On le signale.
     const dejaAcquise = acquisRows.find(a => a.ue_num === i.ue_num);
-
-    const alerte = sit.etat === 'impossible'
-      ? (sit.epreuve
-          ? ' <b style="color:#B91C1C">— épreuve intégrée : ' + sit.chaine.length
-            + ' unité(s) des années antérieures non acquise(s)</b>'
-          : ' <b style="color:#B91C1C">— exige la réussite de l\u2019UE ' + sit.chaine.join(', ') + '</b>')
-      : '';
-
-    const dates = (() => {
-      const o = datesOrg[i.ue_num];
-      if (!o?.date_debut && !o?.date_fin) return ['—', ''];
-      const j = v => v ? String(v).slice(0, 10).split('-').reverse().join('/') : '…';
-      return [j(o.date_debut), j(o.date_fin)];
-    })();
-
-    return `
-    <tr class="ue-titre">
-      <td colspan="7">
-        <span class="ue-num">${i.ue_num}</span>
-        <b>${esc(i.ue_nom || '')}</b>${codeFwbDe(i.ue_num) ? ` <span class="code-ue">${esc(codeFwbDe(i.ue_num))}</span>` : ''}${
-        hybrideDe(i.ue_num, i.num_organisation) ? ' <b>(H)</b>' : ''}${i.codiplomation_ch ? ' <b>(CH)</b>' : ''}${
-        sr ? ' <i>(sous réserve de la réussite de l\u2019UE ' + sr.join(', ') + ')</i>' : ''}${
-        dejaAcquise ? ' <b style="color:#B45309">— déjà acquise en '
-          + esc(dejaAcquise.annee_scolaire || '') + '</b>' : ''}${alerte}
-      </td>
-    </tr>
-    <tr class="ue-valeurs">
-      <td>${esc(i.date_inscription || '')}</td>
-      <td>${i.admission_type === 'titre' ? 'Titre' : i.admission_type === 'test' ? 'Test' : '—'}</td>
-      <td>${d?.dispensee ? 'Dispense complète' : (i.dispense_complete ? 'Dispense complète' : '—')}</td>
-      <td style="text-align:center;white-space:nowrap">${dates[0]}${dates[1] ? ' <span style="color:#94a3b8">→ ' + dates[1] + '</span>' : ''}${
-        dixDe(i) ? `<br><span class="dix">1/10 : ${frD(dixDe(i))}</span>` : ''}</td>
-      <td style="text-align:right;white-space:nowrap">${d ? d.periodes_brutes : '—'}${
-        d?.porte_forfait ? ' <span style="color:#C9A84C" title="Cette UE porte le forfait annuel">◆</span>' : ''}</td>
-      <td style="text-align:right">${d?.dispensee ? '—' : di?.exonere
-        ? `<span class="exo">exempté${nonCouverte(i) ? ' <b style="color:#9D4A38">— pièce postérieure au 1/10</b>' : ''}</span>`
-        : d ? `${eur(d.montant)}<br><span class="dix">${d.niveau === 'superieur' ? 'supérieur' : 'secondaire'}</span>` : '—'}</td>
-      <td style="text-align:right">${i.ects != null ? i.ects : '—'}</td>
-    </tr>`;
+    const o = datesOrg[i.ue_num];
+    const dates = o?.date_debut || o?.date_fin ? `${o?.date_debut ? frC(o.date_debut) : '…'}–${o?.date_fin ? frC(o.date_fin) : '…'}` : '—';
+    const sous = [
+      codeFwbDe(i.ue_num) ? esc(codeFwbDe(i.ue_num)) : '',
+      dixDe(i) ? `1/10 : ${frD(dixDe(i))}` : '',
+      d?.dispensee || i.dispense_complete ? '<b>dispense complète</b>' : '',
+      sr ? `<i>sous réserve de l’UE ${sr.join(', ')}</i>` : '',
+      dejaAcquise ? `<b class="ocre">déjà acquise en ${esc(dejaAcquise.annee_scolaire || '')}</b>` : '',
+      sit.etat === 'impossible' ? `<b class="rouge">${sit.epreuve ? `épreuve intégrée : ${sit.chaine.length} UE antérieure(s) non acquise(s)` : `exige l’UE ${sit.chaine.join(', ')}`}</b>` : '',
+      di?.exonere && nonCouverte(i) ? '<b class="rouge">pièce d’exemption postérieure au 1/10</b>' : '',
+    ].filter(Boolean).join(' · ');
+    return `<tr><td><span class="ue-num">${i.ue_num}</span><b>${esc(i.ue_nom || '')}</b>${
+      hybrideDe(i.ue_num, i.num_organisation) ? ' <b>(H)</b>' : ''}${i.codiplomation_ch ? ' <b>(CH)</b>' : ''}${
+      sous ? `<div class="sous">${sous}</div>` : ''}</td>
+      <td class="c">${dates}</td>
+      <td class="n">${d ? d.periodes_brutes : '—'}${d?.porte_forfait ? '<span class="or" title="Cette UE porte le forfait annuel"> ◆</span>' : ''}</td>
+      <td class="n">${i.ects != null ? i.ects : '—'}</td></tr>`;
   }).join('');
+  const totEcts = inscriptions.reduce((t, x) => t + (Number(x.ects) || 0), 0);
+  const totPer = (di?.detail || []).reduce((t, x) => t + (Number(x.periodes_brutes) || 0), 0);
 
-  // Pied du tableau : forfait, puis total
-  const piedDI = di && di.detail.length ? `
-    <tr class="tot">
-      <td colspan="4" style="text-align:right">Forfait annuel${di.ue_forfait ? ` — porté par l'UE ${di.ue_forfait} ◆` : ''}</td>
-      <td style="text-align:right">—</td>
-      <td style="text-align:right">${eur(di.forfait)}</td><td></td>
-    </tr>
-    <tr class="tot">
-      <td colspan="4" style="text-align:right"><b>Droit d'inscription — total</b></td>
-      <td style="text-align:right"><b>${di.periodes.total}</b></td>
-      <td style="text-align:right"><b>${di.exonere ? '0,00 € (exonéré)' : eur(di.montant_arrondi)}</b></td>
-      <td style="text-align:right"><b>${(() => {
-        // Le total des crédits : c'est le chiffre que l'étudiant retient.
-        const t = inscriptions.reduce((s, x) => s + (Number(x.ects) || 0), 0);
-        return t || '—';
-      })()}</b></td></tr>
-    ${di.plafond_atteint ? `<tr><td colspan="7" style="font-size:10px;color:#64748b">
-      Plafond de ${di.bareme.plafond_periodes} périodes atteint : ${di.retenues.secondaire + di.retenues.superieur}
-      période(s) facturée(s) sur ${di.periodes.total}, le secondaire étant compté en premier.</td></tr>` : ''}
-    ${di.exonere ? `<tr><td colspan="7" style="font-size:10px;color:#065f46">
-      Exemption du droit d'inscription — <b>${esc(di.motif_libelle || 'motif à préciser')}</b>${
-        di.organisme ? ` · pièce délivrée par ${esc(di.organisme)}` : ''}${di.justif_date ? ` le ${frD(di.justif_date)}` : ' · <b>date de la pièce à encoder</b>'}.${
-        inscriptions.some(nonCouverte) ? ` <b style="color:#9D4A38">La pièce est postérieure au 1/10 de l'UE ${inscriptions.filter(nonCouverte).map(x => x.ue_num).join(', ')} : elle ne la couvre pas.</b>` : ''}</td></tr>` : ''}
-    ${dis && dis.soumis ? `<tr class="tot"><td colspan="5" style="text-align:right">
-      Droit d'inscription spécifique (${dis.periodes_hebdo} pér./sem.)</td>
-      <td style="text-align:right"><b>${eur(dis.montant_du)}</b></td><td></td></tr>` : ''}
-  ` : '';
+  const blocDI = !(di && di.detail.length) ? '<p class="g">Aucune unité : pas de droit d’inscription.</p>' : `
+    <table class="droit"><tbody>
+      <tr><td>Forfait annuel${di.ue_forfait ? ` <span class="g">(UE ${di.ue_forfait} ◆)</span>` : ''}</td><td class="n">${eur(di.forfait)}</td></tr>
+      ${di.retenues.secondaire ? `<tr><td>${di.retenues.secondaire} pér. du secondaire × ${eur(di.bareme.tarif_secondaire)}</td><td class="n">${eur(di.montant_secondaire)}</td></tr>` : ''}
+      ${di.retenues.superieur ? `<tr><td>${di.retenues.superieur} pér. du supérieur × ${eur(di.bareme.tarif_superieur)}</td><td class="n">${eur(di.montant_superieur)}</td></tr>` : ''}
+      <tr class="tot"><td>Droit d’inscription</td><td class="n">${di.exonere ? '0,00 € <span class="g">(exempté)</span>' : eur(di.montant_arrondi)}</td></tr>
+      ${dis && dis.soumis ? `<tr class="tot"><td>Droit spécifique <span class="g">(${dis.periodes_hebdo} pér./sem.)</span></td><td class="n">${eur(dis.montant_du)}</td></tr>` : ''}
+    </tbody></table>
+    ${di.plafond_atteint ? `<p class="petit">Plafond de ${di.bareme.plafond_periodes} périodes : ${di.retenues.secondaire + di.retenues.superieur} facturée(s) sur ${di.periodes.total}, le secondaire compté en premier.</p>` : ''}
+    ${(di?.detail || []).some(x => x.dispensee) ? `<p class="petit">Unité(s) en dispense complète : aucun droit (UE ${di.detail.filter(x => x.dispensee).map(x => x.ue_num).join(', ')}).</p>` : ''}
+    ${di.exonere ? `<p class="petit vert">Exemption — <b>${esc(di.motif_libelle || 'motif à préciser')}</b>${
+      di.organisme ? ` · pièce de ${esc(di.organisme)}` : ''}${di.justif_date ? ` du ${frD(di.justif_date)}` : ' · <b>date de la pièce à encoder</b>'}.${
+      inscriptions.some(nonCouverte) ? ` <b class="rouge">Postérieure au 1/10 de l’UE ${inscriptions.filter(nonCouverte).map(x => x.ue_num).join(', ')} : elle ne la couvre pas.</b>` : ''}</p>` : ''}`;
 
-  /* L'ENVELOPPE COMMUNE. La fiche montait son propre HTML :
-     pas de cadre de titre, des tailles en pixels, et un pied qui flottait au
-     milieu de la feuille. Elle passe désormais par envelopperDocument, comme
-     toutes les pièces : en-tête de l'établissement, titre, pied en bas de
-     chaque page. Seul le corps lui est propre. */
+  // Le parcours antérieur, une ligne par année (la plus récente d'abord).
+  const blocParcours = (() => {
+    const tout = [
+      ...acquisRows.map(a => ({ an: a.annee_scolaire || '—', ue: a.ue_num,
+        t: a.kind === 'va' ? `<span class="vert">VA ${vaPourcent(a.points)} %</span>` : `<span class="vert">✓${a.points != null ? ' ' + Math.round(Number(a.points)) : ''}</span>` })),
+      ...autres.map(h => ({ an: h.annee_scolaire || '—', ue: h.ue_num, t: `<span class="rouge">${h.resultat === 'ajourne' ? 'refusé' : 'absent'}</span>` })),
+    ];
+    if (!tout.length) return '';
+    const ans = [...new Set(tout.map(x => x.an))].sort((x, y) => String(y).localeCompare(String(x)));
+    return `<h3>Parcours antérieur dans l’établissement</h3><table class="parcours"><tbody>${ans.map(an => `<tr><td class="an">${esc(an)}</td><td>${
+      tout.filter(x => x.an === an).sort((x, y) => x.ue - y.ue).map(x => `<span class="nw">${x.ue} ${x.t}</span>`).join(' · ')}</td></tr>`).join('')}</tbody></table>
+      <p class="petit">✓ réussie (note d’unité sur 20) · VA : valorisation des acquis.</p>`;
+  })();
+
+  // Ce qui est commun à toutes les unités ne se répète pas : une ligne, ou le détail quand cela varie.
+  const regroupe = (f, nom) => {
+    const m = new Map();
+    for (const i of inscriptions) { const v = f(i); if (!v) continue; if (!m.has(v)) m.set(v, []); m.get(v).push(i.ue_num); }
+    if (!m.size) return '';
+    const v = [...m.entries()];
+    return `<tr><td class="g">${nom}</td><td>${v.length === 1 ? esc(v[0][0]) : v.map(([k, u]) => `${esc(k)} <span class="g">(UE ${u.join(', ')})</span>`).join(' · ')}</td></tr>`;
+  };
+  const blocReperes = [
+    regroupe(i => i.date_inscription ? frD(i.date_inscription) : '', 'Inscrit le'),
+    regroupe(i => i.admission_type === 'titre' ? 'sur titre' : i.admission_type === 'test' ? 'sur test' : '', 'Admission'),
+  ].join('');
+
   const stylesFiche = `
-  .meta { color: #475569; margin: 0 0 3mm; font-size: 9.5pt; line-height: 1.45; }
-  th, td { border-bottom: 0.25mm solid #D8DCE4; padding: 1.2mm 1.6mm; text-align: left; font-size: 9pt; }
-  th { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .3pt; color: #475569; }
-  tr.tot td { font-size: 8.5pt; }
-  .alerte { border: 0.25mm solid #D8DCE4; border-left: 1mm solid #B45309; border-radius: 0 2.6mm 2.6mm 0;
-            padding: 2mm 3mm; font-size: 8.5pt; margin: 3mm 0; }
+  .meta { color: #475569; margin: 0 0 2.5mm; font-size: 8.8pt; line-height: 1.4; }
+  .section-insc { margin: 0 0 2mm; font-size: 8.8pt; color: #334155; }
+  .deux { display: flex; gap: 5mm; align-items: flex-start; }
+  .deux > .g1 { flex: 1 1 57%; min-width: 0; } .deux > .g2 { flex: 1 1 43%; min-width: 0; }
+  h3 { font-size: 8.4pt; color: #16406A; margin: 0 0 1.2mm; padding-left: 1.8mm; border-left: 0.8mm solid #16406A; }
+  .g2 h3 { margin-top: 3.5mm; } .g2 h3:first-child { margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border-bottom: 0.2mm solid #E2E6EC; padding: 0.9mm 1.2mm; text-align: left; font-size: 8.3pt; vertical-align: top; }
+  th { font-size: 6.6pt; text-transform: uppercase; letter-spacing: .3pt; color: #475569; border-bottom: 0.3mm solid #16406A; }
+  .n { text-align: right; white-space: nowrap; } .c { text-align: center; white-space: nowrap; }
+  tr.tot td { font-weight: 700; border-top: 0.3mm solid #16406A; }
+  .ue-num { display: inline-block; min-width: 7mm; margin-right: 1.2mm; padding: 0 1mm; border-radius: 0.8mm;
+            background: #16406A; color: #fff; font-size: 7pt; text-align: center; }
+  .sous { font-size: 6.8pt; color: #64748b; margin: 0.3mm 0 0 8.5mm; line-height: 1.3; }
+  .petit { font-size: 6.9pt; color: #64748b; margin: 1mm 0 0; line-height: 1.35; }
+  .g { color: #64748b; font-weight: 400; } .or { color: #C9A84C; }
+  .vert { color: #3E7D5E; } .rouge { color: #9D4A38; } .ocre { color: #B45309; }
+  .nw { white-space: nowrap; }
+  table.parcours td.an { white-space: nowrap; font-weight: 700; color: #16406A; width: 17mm; }
+  .alerte { border: 0.25mm solid #D8DCE4; border-left: 1mm solid #B45309; padding: 1.5mm 2.5mm; font-size: 8pt; margin: 0 0 2.5mm; }
   .alerte.grave { border-left-color: #9D4A38; }
-  .sig { margin-top: 12mm; display: flex; gap: 20mm; }
-  .sig div { flex: 1; border-top: 0.25mm solid #94a3b8; padding-top: 1.5mm; font-size: 9pt; }
-  .engagement { margin-top: 6mm; padding: 3mm 4mm; border: 0.25mm solid #D8DCE4;
-                border-radius: 2.6mm; font-size: 9pt; line-height: 1.5; }
-  .engagement p { margin: 0 0 1.5mm; }
-  .engagement p:last-child { margin-bottom: 0; }
-  .engagement .rgpd { font-size: 8pt; color: #475569; border-top: 0.25mm solid #D8DCE4;
-                      padding-top: 1.5mm; }
-  .sig .mention { display: block; font-size: 7.5pt; color: #94a3b8; font-style: italic; }
-  /* Sans largeurs explicites, le navigateur donnait autant de place aux
-     colonnes vides qu'aux intitulés, qui s'écrasaient sur six lignes. */
-  table.ues { table-layout: fixed; }
-  /* Sept colonnes désormais : l'intitulé occupe sa propre ligne au-dessus. */
-  table.ues th:nth-child(1), table.ues td:nth-child(1) { width: 15%; }
-  table.ues th:nth-child(2), table.ues td:nth-child(2) { width: 12%; }
-  table.ues th:nth-child(3), table.ues td:nth-child(3) { width: 17%; }
-  table.ues th:nth-child(4), table.ues td:nth-child(4) { width: 22%; }
-  table.ues th:nth-child(5), table.ues td:nth-child(5) { width: 11%; }
-  table.ues th:nth-child(6), table.ues td:nth-child(6) { width: 15%; }
-  table.ues th:nth-child(7), table.ues td:nth-child(7) { width: 8%; }
-  table.ues td { word-wrap: break-word; }
-
-  /* Deux niveaux de ligne : l'intitulé porte le filet supérieur, les valeurs
-     s'y rattachent sans se séparer d'elles à la pagination. */
-  table.ues tr.ue-titre td {
-    border-top: 0.6pt solid #94a3b8; border-bottom: 0;
-    padding-top: 1.8mm; padding-bottom: 0.4mm; font-size: 9pt;
-  }
-  table.ues tr.ue-titre .ue-num {
-    display: inline-block; min-width: 9mm; margin-right: 1.5mm;
-    padding: 0.2mm 1.2mm; border-radius: 1mm;
-    background: #1B2B4B; color: #fff; font-size: 7.5pt; text-align: center;
-  }
-  table.ues tr.ue-valeurs td {
-    border-top: 0; padding-top: 0.4mm; padding-bottom: 1.8mm;
-    font-size: 8.5pt; color: #334155;
-  }
-  /* Le couple intitulé + valeurs ne doit pas se scinder d'une page à l'autre. */
-  table.ues tr.ue-titre { break-after: avoid; page-break-after: avoid; }
-  table.ues tr.ue-valeurs { break-before: avoid; page-break-before: avoid; }
-
-  .section-insc { margin: 0 0 2mm; font-size: 9pt; color: #334155; }
-
-  /* Le rang d'année ouvre chaque groupe du parcours antérieur. */
-  tr.annee-groupe td {
-    background: #f1f5f9; border-top: 0.6pt solid #94a3b8;
-    padding-top: 1.4mm; padding-bottom: 1.4mm; font-size: 9pt;
-  }
-  tr.annee-groupe { break-after: avoid; page-break-after: avoid; }
-
-  /* « 10 / 20 » se cassait en deux lignes. */
-  .nowrap, td.num { white-space: nowrap; }
-
-  /* Un bloc de signature coupé en deux pages n'a aucune valeur. */
+  .engagement { margin-top: 4mm; padding: 2mm 3mm; border: 0.25mm solid #D8DCE4; border-radius: 2mm; font-size: 8pt; line-height: 1.4; }
+  .engagement p { margin: 0 0 1mm; } .engagement p:last-child { margin-bottom: 0; }
+  .engagement .rgpd { font-size: 6.8pt; color: #475569; border-top: 0.25mm solid #D8DCE4; padding-top: 1mm; line-height: 1.3; }
+  .sig { margin-top: 9mm; display: flex; gap: 8mm; }
+  .sig div { flex: 1; border-top: 0.25mm solid #94a3b8; padding-top: 1mm; font-size: 8pt; }
+  .sig .mention { display: block; font-size: 6.8pt; color: #94a3b8; font-style: italic; }
   .signer, .engagement, .sig { break-inside: avoid; page-break-inside: avoid; }
-  .engagement { break-before: auto; }
-
-  .footer { margin-top: 6mm; font-size: 7.5pt; color: #64748b; line-height: 1.4; }
-  .code-ue { font-size: 7.5pt; color: #475569; font-weight: 400; margin-left: 1mm; }
-  .dix, .exo { font-size: 7.5pt; color: #475569; }
+  .footer { margin-top: 3mm; font-size: 6.8pt; color: #64748b; line-height: 1.35; }
 `;
+  const alertes = (() => {
+    const dejaVues = inscriptions.filter(i => acquisRows.some(a => a.ue_num === i.ue_num));
+    const impossibles = inscriptions.map(i => ({ i, s: situationDe(i.ue_num) })).filter(x => x.s.etat === 'impossible');
+    let h = '';
+    if (impossibles.length) h += `<div class="alerte grave"><b>${impossibles.length} inscription(s) impossible(s)</b> : ${
+      impossibles.map(x => x.s.epreuve ? `UE ${x.i.ue_num} — épreuve intégrée, ${x.s.chaine.length} unité(s) non acquise(s)` : `UE ${x.i.ue_num} exige ${x.s.chaine.join(', ')}`).join(' · ')}.
+      Une inscription conditionnelle ne vaut qu’entre unités d’une même année inscrites ensemble ; l’épreuve intégrée suppose toutes les
+      unités des années antérieures acquises (sinon, une décision du Conseil des études). Retirez-les du PAE avant de remettre ce document.</div>`;
+    if (dejaVues.length) h += `<div class="alerte"><b>${dejaVues.length} unité(s) déjà acquise(s)</b> (UE ${dejaVues.map(i => i.ue_num).join(', ')}) :
+      une réinscription suppose une décision favorable du Conseil des études.</div>`;
+    return h;
+  })();
+  const secs = [...new Set(inscriptions.map(i => i.section).filter(Boolean))];
   const corpsFiche = `<div class="taille-libre">
 <div class="meta">
   ${esc(e.titre || '')} <b>${esc(e.nom)} ${esc(e.prenom)}</b>${e.matricule ? ' · matricule ' + esc(e.matricule) : ''}
@@ -11290,103 +11211,43 @@ r.get('/:id/fiche-inscription', authRequired, (req, res) => {
   ${esc([e.adresse, e.cp, e.localite].filter(Boolean).join(', '))}
   ${e.email_ecole ? ' · ' + esc(e.email_ecole) : ''}
 </div>
-
-${acquisRows.length || autres.length ? `
-<h2>Parcours antérieur au sein de l'établissement</h2>
-<table>
-  <thead><tr><th>UE</th><th>Intitulé</th><th>Mode d'acquisition</th>
-    <th style="text-align:right">Note</th></tr></thead>
-  <tbody>${parcoursAnterieur}</tbody>
-</table>` : ''}
-
-${(() => {
-  const dejaVues = inscriptions.filter(i => acquisRows.some(a => a.ue_num === i.ue_num));
-  const impossibles = inscriptions
-    .map(i => ({ i, s: situationDe(i.ue_num) }))
-    .filter(x => x.s.etat === 'impossible');
-  let html = '';
-  if (impossibles.length) {
-    html += `<div class="alerte grave">
-      <b>${impossibles.length} inscription(s) impossible(s)</b> : les prérequis ne sont pas acquis.
-      ${impossibles.map(x => x.s.epreuve
-          ? 'UE ' + x.i.ue_num + ' — épreuve intégrée, ' + x.s.chaine.length + ' unité(s) non acquise(s)'
-          : 'UE ' + x.i.ue_num + ' exige ' + x.s.chaine.join(', ')).join(' · ')}.
-      Une inscription conditionnelle ne vaut qu'entre unités d'une même année d'études, inscrites
-      ensemble ; l'épreuve intégrée, elle, ne s'ouvre que si toutes les unités des années
-      antérieures sont acquises — à défaut, seule une décision du Conseil des études la justifie. Retirez-les depuis l'onglet PAE avant de remettre ce document — elles gonflent
-      également le droit d'inscription.
-    </div>`;
-  }
-  if (dejaVues.length) {
-    html += `<div class="alerte">
-      <b>${dejaVues.length} unité(s) d'enseignement déjà acquise(s)</b> figurent à cette inscription
-      (UE ${dejaVues.map(i => i.ue_num).join(', ')}). Une réinscription suppose une décision favorable
-      du Conseil des études.
-    </div>`;
-  }
-  return html;
-})()}
-
-<h2>Unités d'enseignement — inscription ${esc(annee)}</h2>
-${(() => {
-  // La section appartient à l'en-tête : on inscrit DANS une section, elle ne
-  // varie pas d'une ligne à l'autre. Sauf pour l'étudiant inscrit dans
-  // plusieurs, cas qui existe et qu'il faut alors énoncer.
-  const secs = [...new Set(inscriptions.map(i => i.section).filter(Boolean))];
-  if (!secs.length) return '';
-  return `<p class="section-insc">${secs.length > 1 ? 'Sections' : 'Section'} :
-    <b>${secs.map(esc).join(' · ')}</b></p>`;
-})()}
-<table class="ues">
-  <thead><tr>
-    <th>Date d'inscription</th><th>Admission</th><th>Valorisation</th>
-    <th style="text-align:center">Dates</th><th style="text-align:right">Périodes</th>
-    <th style="text-align:right">Droit d'inscription</th><th style="text-align:right">ECTS</th>
-  </tr></thead>
-  <tbody>${lignesInsc ? lignesInsc + piedDI : '<tr><td colspan="7" style="text-align:center;color:#94a3b8">Aucune UE inscrite pour cette année — encodez les inscriptions dans la grille de parcours</td></tr>'}</tbody>
-</table>
-
-<!-- Engagement de l'étudiant. L'article 39 du règlement des études n'admet
-     comme signature qu'un tracé manuscrit ou un procédé électronique
-     authentifié : le document doit être signé, non approuvé par courriel. -->
-<div class="signer">
-<div class="engagement">
-  <p>
-    Je soussigné(e) <b>${esc([e.titre, e.prenom, e.nom].filter(Boolean).join(' '))}</b>
-    confirme mon inscription aux <b>${inscriptions.length}</b> unité(s) d'enseignement
-    reprises ci-dessus, et signe pour chacune d'elles.
-  </p>
-  <p>
-    Je reconnais avoir pris connaissance du règlement des études et du règlement d'ordre
-    intérieur, et m'engage à les respecter, ainsi qu'à m'acquitter du droit d'inscription
-    dans les délais prévus.
-  </p>
-  <p class="rgpd">
-    <b>Protection des données.</b> Vos données sont traitées par le pouvoir organisateur pour
-    votre inscription, votre dossier, vos études et le financement de l'enseignement, en
-    application de ses obligations légales et de sa mission d'enseignement. Elles sont
-    communiquées, dans la mesure nécessaire, à la Fédération Wallonie-Bruxelles, aux lieux de
-    stage et à l'hébergeur de l'établissement, établi en France. Vous pouvez y accéder, les faire
-    corriger et exercer vos autres droits auprès du secrétariat ; la notice « Vos données à
-    l'Institut – étudiants », disponible au secrétariat et dans votre espace en ligne, en donne
-    le détail. <i>Règlement des études, article 108.</i>
-  </p>
+${alertes}
+${secs.length ? `<p class="section-insc">${secs.length > 1 ? 'Sections' : 'Section'} : <b>${secs.map(esc).join(' · ')}</b></p>` : ''}
+<div class="deux">
+  <div class="g1">
+    <h3>Unités d’enseignement — inscription ${esc(annee)}</h3>
+    <table><thead><tr><th>Unité</th><th class="c">Dates</th><th class="n">Pér.</th><th class="n">ECTS</th></tr></thead>
+    <tbody>${lignesInsc ? `<tr class="tot"><td>${inscriptions.length} unité(s)</td><td></td><td class="n">${totPer || '—'}</td><td class="n">${totEcts || '—'}</td></tr>${lignesInsc}`
+      : '<tr><td colspan="4" class="g">Aucune UE inscrite pour cette année — encodez les inscriptions dans la grille de parcours.</td></tr>'}</tbody></table>
+  </div>
+  <div class="g2">
+    <h3>Droit d’inscription</h3>${blocDI}
+    ${blocReperes ? `<h3>Repères</h3><table><tbody>${blocReperes}</tbody></table>` : ''}
+    ${blocParcours}
+  </div>
 </div>
 
+<div class="signer">
+<div class="engagement">
+  <p>Je soussigné(e) <b>${esc([e.titre, e.prenom, e.nom].filter(Boolean).join(' '))}</b> confirme mon inscription aux
+    <b>${inscriptions.length}</b> unité(s) d’enseignement reprises ci-dessus, et signe pour chacune d’elles. Je reconnais avoir pris
+    connaissance du règlement des études et du règlement d’ordre intérieur, et m’engage à les respecter, ainsi qu’à m’acquitter du droit
+    d’inscription dans les délais prévus.</p>
+  <p class="rgpd"><b>Protection des données.</b> Vos données sont traitées par le pouvoir organisateur pour votre inscription, votre dossier,
+    vos études et le financement de l’enseignement, en application de ses obligations légales et de sa mission d’enseignement. Elles sont
+    communiquées, dans la mesure nécessaire, à la Fédération Wallonie-Bruxelles, aux lieux de stage et à l’hébergeur de l’établissement,
+    établi en France. Vous pouvez y accéder, les faire corriger et exercer vos autres droits auprès du secrétariat ; la notice « Vos données
+    à l’Institut – étudiants », au secrétariat et dans votre espace en ligne, en donne le détail. <i>Règlement des études, article 108.</i></p>
+</div>
 <div class="sig">
-  <div>
-    Signature de l'apprenant
-    <span class="mention">précédée de la mention « lu et approuvé »</span>
-  </div>
-  <div>Le chef d'établissement ou son représentant${identiteEtablissement()?.directeur ? `<span class="mention">${esc(identiteEtablissement().directeur)}</span>` : ''}</div>
+  <div>Signature de l’apprenant<span class="mention">précédée de la mention « lu et approuvé »</span></div>
+  <div>Le chef d’établissement ou son représentant${identiteEtablissement()?.directeur ? `<span class="mention">${esc(identiteEtablissement().directeur)}</span>` : ''}</div>
   <div>Paraphe du vérificateur</div>
 </div>
 </div>
-<p class="footer">Fiche imprimée le ${new Date().toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' })} — à réimprimer et reclasser au dossier à chaque modification.</p>
-<div class="footer">
-  Mention « H » : UE organisée en enseignement hybride. Mention « CH » : UE suivie dans le cadre d'un programme d'études en codiplômation.
-  « Sous réserve » : l'accès effectif dépend de la réussite de l'UE prérequise organisée la même année.
-</div>
+<p class="footer">Fiche imprimée le ${new Date().toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' })} — à réimprimer et reclasser au dossier à
+  chaque modification. « H » : UE en enseignement hybride · « CH » : UE suivie en codiplômation · ◆ : UE qui porte le forfait annuel ·
+  « sous réserve » : l’accès dépend de la réussite de l’UE prérequise organisée la même année.</p>
 </div>
 `;
   const html = envelopperDocument({
