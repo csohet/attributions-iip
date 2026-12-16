@@ -108,7 +108,9 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
     <div className="campus space-y-3">
       <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
         {/* Dans Lucie, les pièces sortent d'Éditions (Charles, 16/12/2026) ; le lien de l'ASBL, qui n'a pas Éditions, garde son menu. */}
-        {simulationId && <span className="inline-flex items-center gap-1.5 text-second shrink-0"><OuvrirEditions titre="Imprimer — Éditions → Organisation → Les salles du campus → Les examens et les surveillants" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId, famille: 'examens' } }} /> Imprimer</span>}
+        {simulationId && <span className="inline-flex items-center gap-1 text-second shrink-0">
+          <OuvrirEditions titre="Imprimer la liste des examens de ce jour (Éditions)" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId, famille: 'examens', piece: 'examens', jours: [j] } }} /> Ce jour
+          <span className="ml-2" /><OuvrirEditions titre="Imprimer la liste des examens de toute la session (Éditions)" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId, famille: 'examens', piece: 'examens' } }} /> La session</span>}
         <div className="segments" role="group" aria-label="Lecture">
           {[['jour', 'Par jour'], ['cursus', 'Par cursus'], ['local', 'Par local'], ['personne', 'Par personne']].map(([v, t]) => <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)}>{t}</button>)}
         </div>
@@ -208,7 +210,7 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
           })()}
         </div>
 
-        {fiche && <FicheLocal x={fiche} D={D} P={P} places={places} peut={peut} noms={noms} onFermer={() => setChoisi(null)}
+        {fiche && <FicheLocal x={fiche} D={D} P={P} places={places} peut={peut} noms={noms} simulationId={simulationId} onFermer={() => setChoisi(null)}
           onPoser={poser} onDefaire={defaire} onBancs={bancs} onDamier={damier} onRetoucher={retoucher} />}
       </div>
     </div>);
@@ -226,7 +228,7 @@ function Vignette({ d }) {
   return <svg viewBox="-0.5 -0.5 35 25" className="w-12 h-9 shrink-0" aria-hidden="true">{cases}</svg>;
 }
 
-function FicheLocal({ x, D, P, places, peut, noms, onFermer, onPoser, onDefaire, onBancs, onDamier, onRetoucher }) {
+function FicheLocal({ x, D, P, places, peut, noms, simulationId, onFermer, onPoser, onDefaire, onBancs, onDamier, onRetoucher }) {
   const [nouveau, setNouveau] = useState('');
   const [role, setRole] = useState('surveillant');
   const [plan, setPlan] = useState(null);   // la saisie du plan des bancs en cours
@@ -250,6 +252,7 @@ function FicheLocal({ x, D, P, places, peut, noms, onFermer, onPoser, onDefaire,
   return (
     <div className="carte min-w-0 self-start">
       <EnteteCarte titre={`${x.local} — ${dateC(x.date)} · ${heure(x.h1)}–${heure(x.h2)}`} sous={`${fmt(x.etudiants)} étudiants · ${x.epreuves.length > 1 ? `${x.epreuves.length} épreuves en A/B` : 'une épreuve, une place entre'}${cap != null ? ` · ${fmt(cap)} places` : ''}`}>
+        {simulationId && <span className="inline-flex items-center gap-1 text-second mr-2"><OuvrirEditions titre="Imprimer le plan ou l’affiche de cet examen (Éditions)" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId, famille: 'examens', piece: 'affiches', jours: [x.date], locaux: [x.local] } }} /> Plan / affiche</span>}
         <button type="button" className="bouton controle" onClick={onFermer} aria-label="Fermer la fiche">Fermer</button>
       </EnteteCarte>
       <div className="px-4 py-3 space-y-3">

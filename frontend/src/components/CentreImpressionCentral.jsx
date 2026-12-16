@@ -894,7 +894,7 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, sal
           </div>
         ) : choisi === 'schemas' ? <OngletSchemas />
           : choisi === 'pyramide' ? <Suspense fallback={<p className="text-second text-slate-400">Chargement…</p>}><ImpressionPyramide /></Suspense>
-          : choisi === 'salles' ? <Suspense fallback={<p className="text-second text-slate-400">Chargement…</p>}><ImpressionSalles simulationInitiale={salles?.simulation ?? null} familleInitiale={salles?.famille || 'salles'} /></Suspense>
+          : choisi === 'salles' ? <Suspense fallback={<p className="text-second text-slate-400">Chargement…</p>}><ImpressionSalles simulationInitiale={salles?.simulation ?? null} familleInitiale={salles?.famille || 'salles'} initial={salles} /></Suspense>
           : choisi === 'composer' ? (
             <div className="rounded-carte p-3 space-y-2" style={ZONE}>
               <Etape n={debut + 2} titre="Pour qui, et quelles colonnes ?" />

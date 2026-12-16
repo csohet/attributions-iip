@@ -98,3 +98,43 @@ export function defaireSurveillant(id, sid, qui) {
   journal(id, qui, `${x.date} ${heure(x.h1)} · ${x.local} : ${x.sens === 'ajout' ? `${x.nom} n’y est plus` : `${x.nom} y revient`}`);
   return surveillancesPosees(id);
 }
+
+/* LES MODÈLES DU PLAN ET DE L'AFFICHE D'UN EXAMEN (Charles, 16/12/2026 : « pour chaque examen, imprimer un plan sur base d'un modèle
+ * au choix dans la configuration » ; tranché : le plan des bancs sans noms ET l'affiche de porte). Réglés dans Configuration →
+ * Documents et envois → Plans et affiches d'examen (`lucie_config` « examens_modeles »), choisis à l'impression dans Éditions.
+ * Un modèle dit ce que la page porte : `blocs` (titre, epreuves, surveillants, plan, consignes), l'orientation, la taille du titre
+ * et le texte des consignes. Le damier reste celui du local (ou de la session). */
+export const BLOCS_MODELE = ['epreuves', 'surveillants', 'plan', 'consignes'];
+const CONSIGNES = 'GSM éteints et rangés dans le sac. Sacs et manteaux à l’avant du local. Une pièce d’identité ou la carte d’étudiant sur le banc. Un banc libre entre deux étudiants : suivez le plan affiché.';
+const MODELES_DEFAUT = [
+  { id: 'affiche', nom: 'Affiche de porte', orientation: 'portrait', titre: 'grand', blocs: ['epreuves', 'surveillants', 'plan', 'consignes'], consignes: CONSIGNES },
+  { id: 'plan', nom: 'Plan des bancs seul', orientation: 'paysage', titre: 'normal', blocs: ['epreuves', 'plan'], consignes: '' },
+  { id: 'porte', nom: 'Affiche sans plan', orientation: 'portrait', titre: 'grand', blocs: ['epreuves', 'surveillants', 'consignes'], consignes: CONSIGNES },
+];
+export function modelesExamens() {
+  try {
+    const v = db.prepare("SELECT valeur FROM lucie_config WHERE cle = 'examens_modeles'").get()?.valeur;
+    const m = v ? JSON.parse(v) : null;
+    if (m && Array.isArray(m.modeles) && m.modeles.length) return { modeles: m.modeles, defaut: m.defaut || m.modeles[0].id };
+  } catch { /* illisible : les modèles de départ */ }
+  return { modeles: MODELES_DEFAUT, defaut: 'affiche' };
+}
+export function poserModelesExamens({ modeles, defaut } = {}) {
+  if (!Array.isArray(modeles) || !modeles.length) throw erreur(400, 'Il faut au moins un modèle.');
+  if (modeles.length > 12) throw erreur(400, 'Douze modèles au plus.');
+  const propres = modeles.map((m, i) => {
+    const nom = String(m?.nom || '').trim().slice(0, 80);
+    if (!nom) throw erreur(400, `Le modèle ${i + 1} n’a pas de nom.`);
+    const blocs = (Array.isArray(m.blocs) ? m.blocs : []).filter(b => BLOCS_MODELE.includes(b));
+    return { id: String(m.id || `m${Date.now().toString(36)}${i}`).replace(/[^\w-]/g, '').slice(0, 30) || `m${i}`, nom,
+      orientation: m.orientation === 'paysage' ? 'paysage' : 'portrait', titre: m.titre === 'normal' ? 'normal' : 'grand',
+      blocs, consignes: String(m.consignes || '').slice(0, 1500) };
+  });
+  const ids = new Set(propres.map(m => m.id));
+  if (ids.size !== propres.length) throw erreur(400, 'Deux modèles portent le même identifiant.');
+  const d = ids.has(defaut) ? defaut : propres[0].id;
+  db.prepare("INSERT INTO lucie_config (cle, valeur) VALUES ('examens_modeles', ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur")
+    .run(JSON.stringify({ modeles: propres, defaut: d }));
+  return modelesExamens();
+}
+export const modelesDeDepart = () => ({ modeles: MODELES_DEFAUT, defaut: 'affiche' });

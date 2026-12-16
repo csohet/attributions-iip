@@ -15,7 +15,7 @@ import { IconSend } from '@tabler/icons-react';
 import { PlaceOutils, IconeBarre } from './CentreImpressionCentral.jsx';
 import { authHeaders } from '../lib/api.js';
 import { proposerSessionJanvier, surveillanceSession, locauxExamen } from '../lib/sessionJanvier.js';
-import { documentSalles, documentSurveillance, documentExamensCursus, documentExamensLocaux, documentExamensPersonnes, documentConvocations } from '../lib/sessionJanvierPdf.js';
+import { documentSalles, documentListeExamens, documentAffichesExamens, documentSurveillance, documentExamensCursus, documentExamensLocaux, documentExamensPersonnes, documentConvocations } from '../lib/sessionJanvierPdf.js';
 import { PERIODES } from '../lib/statsSalles.js';
 import { ENTITES, sectionsPresentes, garde } from '../lib/entitesSalles.js';
 
@@ -29,7 +29,9 @@ const PARTIES = [
 /* LES EXAMENS ET LES SURVEILLANTS (Charles, 16/12/2026 : « ce doit être dans Éditions ») : les pièces du gestionnaire des examens,
  * une à la fois — chacune a sa mise en page (paysage, ou portrait pour les personnes). Elles suivent l'entité et les jours choisis. */
 const PIECES_EXAMENS = [
-  ['jours', 'Les examens et les surveillants, jour par jour', 'une page par jour : les locaux, les épreuves, les surveillants', 'paysage'],
+  ['examens', 'La liste des examens (une ligne par examen)', 'une page par jour, par heure : l’examen, son titulaire (qui surveille d’office), ses locaux et leurs surveillants — un jour ou toute la session', 'paysage'],
+  ['jours', 'Les locaux et les surveillants (une ligne par local)', 'une page par jour : chaque local, ses épreuves, ses surveillants', 'paysage'],
+  ['affiches', 'Le plan ou l’affiche de chaque examen', 'une page par local et par créneau, selon un modèle de la Configuration (Documents et envois → Plans et affiches d’examen)', null],
   ['cursus', 'Par cursus', 'une page par cursus : ses écrits et leurs locaux', 'paysage'],
   ['locaux', 'Par local, avec le plan des bancs', 'une page par local : ses créneaux et le damier — à afficher sur la porte', 'paysage'],
   ['personnes', 'Par personne : la liste des surveillances', 'toutes les surveillances, personne par personne', 'portrait'],
@@ -41,7 +43,7 @@ const jourCourt = iso => { const d = new Date(iso + 'T12:00:00Z'); return `${J[d
 const Num = ({ n }) => <span className="w-[22px] h-[22px] mr-1 rounded-full inline-grid place-items-center text-xs font-bold text-white align-middle" style={{ background: 'var(--c-principal, #16406A)' }}>{n}</span>;
 const ZONE = { background: 'rgba(var(--c-principal-rgb, 22 64 106) / 0.04)' };
 
-export default function ImpressionSalles({ simulationInitiale = null, familleInitiale = 'salles' }) {
+export default function ImpressionSalles({ simulationInitiale = null, familleInitiale = 'salles', initial = null }) {
   const { place: placeOutils } = useContext(PlaceOutils) || {};   // la sortie dans la barre bleue d’Éditions
   const [liste, setListe] = useState(null);
   const [id, setId] = useState(simulationInitiale);
@@ -54,8 +56,9 @@ export default function ImpressionSalles({ simulationInitiale = null, familleIni
   const [codes, setCodes] = useState(null);           // les sections retenues de l'entité (null = toutes)
   const [enCours, setEnCours] = useState(false);
   const [famille, setFamille] = useState(familleInitiale);   // 'salles' | 'examens'
-  const [pieceEx, setPieceEx] = useState('jours');
-  const [locauxEx, setLocauxEx] = useState(null);           // null = tous les locaux
+  const [pieceEx, setPieceEx] = useState(initial?.piece || 'examens');
+  const [locauxEx, setLocauxEx] = useState(initial?.locaux || null);   // null = tous les locaux
+  const [modeleId, setModeleId] = useState(null);           // null = le modèle par défaut de la Configuration
 
   useEffect(() => {
     fetch('/api/simulateur-salles', { headers: authHeaders() }).then(r => r.json()).then(l => {
@@ -63,7 +66,7 @@ export default function ImpressionSalles({ simulationInitiale = null, familleIni
     }).catch(() => setListe([]));
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (id == null) return; setD(null); setErreur(null); setJours(null); setEntite('tout'); setCodes(null);
+    if (id == null) return; setD(null); setErreur(null); setJours(id === simulationInitiale ? (initial?.jours || null) : null); setEntite('tout'); setCodes(null);
     fetch(`/api/simulateur-salles/${id}`, { headers: authHeaders() }).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); setD(j.donnees); })
       .catch(x => setErreur(x.message));
   }, [id]);
@@ -96,15 +99,19 @@ export default function ImpressionSalles({ simulationInitiale = null, familleIni
   const Sr = useMemo(() => S.filter(x => (!jours || jours.includes(x.date)) && x.epreuves.some(e => g.ligne(e.l))), [S, jours, g]);
   const locsEx = useMemo(() => [...new Set(Sr.map(x => x.local))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })), [Sr]);
   const examens = janvier && famille === 'examens';
+  const modeles = D?.examens?.modeles?.modeles || [];
   const docEx = useMemo(() => {
     if (!examens || !Sr.length) return null;
+    const M = modeles.find(m => m.id === modeleId) || modeles.find(m => m.id === D.examens?.modeles?.defaut) || modeles[0];
+    if (pieceEx === 'affiches') return { html: documentAffichesExamens(D, P, Sr, places, { modele: M, locaux: locauxEx }), orientation: M?.orientation || 'portrait', nom: `Examens_${(M?.nom || 'affiches').replace(/\s+/g, '_')}` };
     const or = PIECES_EXAMENS.find(([k]) => k === pieceEx)?.[3] || 'paysage';
-    const html = pieceEx === 'jours' ? documentSurveillance(D, P, Sr, places, { jours: [...new Set(Sr.map(x => x.date))] })
+    const html = pieceEx === 'examens' ? documentListeExamens(D, P, Sr, places, { jours: [...new Set(Sr.map(x => x.date))] })
+      : pieceEx === 'jours' ? documentSurveillance(D, P, Sr, places, { jours: [...new Set(Sr.map(x => x.date))] })
       : pieceEx === 'cursus' ? documentExamensCursus(D, P, Sr, places)
         : pieceEx === 'locaux' ? documentExamensLocaux(D, P, Sr, places, { locaux: locauxEx })
           : pieceEx === 'personnes' ? documentExamensPersonnes(D, P, Sr) : documentConvocations(D, P, Sr);
-    return { html, orientation: or, nom: { jours: 'Examens_et_surveillances', cursus: 'Examens_par_cursus', locaux: 'Examens_par_local', personnes: 'Surveillances_par_personne', convocations: 'Convocations_surveillance' }[pieceEx] };
-  }, [examens, Sr, pieceEx, locauxEx, D, P, places]);
+    return { html, orientation: or, nom: { examens: 'Liste_des_examens', jours: 'Examens_et_surveillances', cursus: 'Examens_par_cursus', locaux: 'Examens_par_local', personnes: 'Surveillances_par_personne', convocations: 'Convocations_surveillance' }[pieceEx] };
+  }, [examens, Sr, pieceEx, locauxEx, D, P, places, modeleId]);   // eslint-disable-line react-hooks/exhaustive-deps
   const sortie = examens ? docEx : doc;
   const LOCAUX = (
                 <div className="mt-1 flex flex-wrap gap-1 items-center">
@@ -199,7 +206,11 @@ export default function ImpressionSalles({ simulationInitiale = null, familleIni
                 <label key={k} className="flex items-start gap-2 py-1 text-sm cursor-pointer">
                   <input type="radio" name="piece-examens" className="mt-1 flex-none" checked={pieceEx === k} onChange={() => setPieceEx(k)} />
                   <span className="min-w-0">{t}<span className="block text-mention text-slate-500">{sous}</span>
-                    {k === 'locaux' && pieceEx === 'locaux' && LOCAUX}</span>
+                    {k === 'affiches' && pieceEx === 'affiches' && modeles.length > 0 && (
+                      <select className="controle mt-1 block" aria-label="Modèle" value={modeleId || D.examens?.modeles?.defaut || modeles[0].id} onChange={e => setModeleId(e.target.value)}>
+                        {modeles.map(m => <option key={m.id} value={m.id}>{m.nom}{m.id === D.examens?.modeles?.defaut ? ' (par défaut)' : ''}</option>)}
+                      </select>)}
+                    {(k === 'locaux' || k === 'affiches') && pieceEx === k && LOCAUX}</span>
                 </label>))}
               <p className="text-mention text-slate-500 m-0">Une pièce à la fois ; elle suit la section et les jours choisis plus haut.</p>
             </div>

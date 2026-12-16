@@ -10,7 +10,7 @@ import { BoutonAnnulerReglage, useRelireReglages } from '../lib/annulerReglage.j
 import { COULEURS_SOMBRE, THEMES_PERSONNELS, chargerCouleurs, echelleGris, poser as poserCouleurs, poserGris, variables as variablesCouleurs } from '../lib/couleurs.js';
 import { useTheme } from '../lib/theme.js';
 import Audit from './Audit.jsx';
-import { IconAdjustments, IconCircleCheck, IconAlertCircle, IconAward, IconBooks, IconBuilding, IconCalendar, IconCalendarEvent, IconChartBar, IconCheck, IconChevronRight, IconDownload, IconFileText, IconHistory, IconLink, IconScale, IconSettings, IconSparkles, IconUserShield, IconUsers, IconX, IconGavel, IconPlus, IconTrash, IconGripVertical, IconEdit, IconMail, IconPalette, IconArchive, IconAlertTriangle, IconShieldLock, IconDatabase, IconHierarchy, IconArrowsSplit, IconTool, IconSchool, IconStairsUp, IconCalculator, IconLinkOff, IconSend, IconMessageDots, IconId, IconFileDescription, IconKey, IconMailForward, IconUserSearch, IconCoin, IconShape, IconComponents, IconArrowsExchange, IconPower, IconPlugConnected, IconLibrary } from '@tabler/icons-react';
+import { IconAdjustments, IconCircleCheck, IconAlertCircle, IconAward, IconBooks, IconBuilding, IconCalendar, IconCalendarEvent, IconChartBar, IconCheck, IconChevronRight, IconDownload, IconFileText, IconHistory, IconLink, IconScale, IconSettings, IconSparkles, IconUserShield, IconUsers, IconX, IconGavel, IconPlus, IconTrash, IconGripVertical, IconEdit, IconMail, IconPalette, IconArchive, IconAlertTriangle, IconShieldLock, IconDatabase, IconHierarchy, IconArrowsSplit, IconTool, IconSchool, IconStairsUp, IconCalculator, IconLinkOff, IconSend, IconMessageDots, IconId, IconFileDescription, IconKey, IconMailForward, IconUserSearch, IconCoin, IconShape, IconComponents, IconArrowsExchange, IconPower, IconPlugConnected, IconLibrary, IconLayoutGrid } from '@tabler/icons-react';
 import CatalogueVisuels from '../components/CatalogueVisuels.jsx';
 import ReglageDesign from '../components/ReglageDesign.jsx';
 import { PageHeader, RailLateral, TuileEtat, PastilleEtat, Encadre, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TrTotal, BulleAide, MenuPoints, useImportsEcran } from '../components/ui.jsx';
@@ -20,6 +20,7 @@ const RepriseFrais = lazy(() => import('../components/RepriseFrais.jsx'));
 const ImportEtalements = lazy(() => import('../components/ImportEtalements.jsx'));
 const CorrectionUE = lazy(() => import('../components/CorrectionUE.jsx'));
 const Editeur = lazy(() => import('./Editeur.jsx'));
+const ModelesExamens = lazy(() => import('../components/ModelesExamens.jsx'));
 const ReponsesTypesConfig = lazy(() => import('./ReponsesTypesConfig.jsx'));
 const CursusCompatibles = lazy(() => import('../components/CursusCompatibles.jsx'));
 const DoublesProgrammes = lazy(() => import('../components/DoublesProgrammes.jsx'));
@@ -1177,6 +1178,7 @@ export default function Configuration() {
       { key: 'due', label: "Descriptifs d'UE", icon: IconFileDescription },
       { key: 'courriels', label: 'Courriels', icon: IconMail },
       { key: 'reponses-types', label: 'Réponses types', icon: IconMessageDots },
+      { key: 'modeles-examens', label: 'Plans et affiches d’examen', icon: IconLayoutGrid },
     ]},
     { label: 'Accès', icon: IconUserShield, items: [
       /* UN SEUL ÉCRAN POUR LES DROITS. Le maximum de chaque rôle en haut, le résultat
@@ -1394,6 +1396,11 @@ export default function Configuration() {
       {tab === 'contrat' && <ConfigContrat />}
 
       {/* ── Réponses types ── */}
+      {tab === 'modeles-examens' && (
+        <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}>
+          <ModelesExamens />
+        </Suspense>
+      )}
       {tab === 'reponses-types' && (
         <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}>
           <ReponsesTypesConfig />
