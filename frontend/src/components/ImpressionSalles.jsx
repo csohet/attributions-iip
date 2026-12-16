@@ -14,8 +14,8 @@ import { createPortal } from 'react-dom';
 import { IconSend } from '@tabler/icons-react';
 import { PlaceOutils, IconeBarre } from './CentreImpressionCentral.jsx';
 import { authHeaders } from '../lib/api.js';
-import { proposerSessionJanvier } from '../lib/sessionJanvier.js';
-import { documentSalles } from '../lib/sessionJanvierPdf.js';
+import { proposerSessionJanvier, surveillanceSession, locauxExamen } from '../lib/sessionJanvier.js';
+import { documentSalles, documentSurveillance, documentExamensCursus, documentExamensLocaux, documentExamensPersonnes, documentConvocations } from '../lib/sessionJanvierPdf.js';
 import { PERIODES } from '../lib/statsSalles.js';
 import { ENTITES, sectionsPresentes, garde } from '../lib/entitesSalles.js';
 
@@ -26,13 +26,22 @@ const PARTIES = [
   ['parLocal', 'La liste par local', 'pour chaque local, ce qui s’y passe jour par jour — à afficher sur la porte'],
   ['stats', 'Les statistiques', 'par qui, pour quoi, par section et bloc, et chaque local (occupation, remplissage)'],
 ];
+/* LES EXAMENS ET LES SURVEILLANTS (Charles, 16/12/2026 : « ce doit être dans Éditions ») : les pièces du gestionnaire des examens,
+ * une à la fois — chacune a sa mise en page (paysage, ou portrait pour les personnes). Elles suivent l'entité et les jours choisis. */
+const PIECES_EXAMENS = [
+  ['jours', 'Les examens et les surveillants, jour par jour', 'une page par jour : les locaux, les épreuves, les surveillants', 'paysage'],
+  ['cursus', 'Par cursus', 'une page par cursus : ses écrits et leurs locaux', 'paysage'],
+  ['locaux', 'Par local, avec le plan des bancs', 'une page par local : ses créneaux et le damier — à afficher sur la porte', 'paysage'],
+  ['personnes', 'Par personne : la liste des surveillances', 'toutes les surveillances, personne par personne', 'portrait'],
+  ['convocations', 'Par personne : les convocations', 'une convocation par surveillant', 'portrait'],
+];
 const JANVIER_SEUL = new Set(['couverture', 'journee', 'liste', 'parLocal']);
 const J = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const jourCourt = iso => { const d = new Date(iso + 'T12:00:00Z'); return `${J[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
 const Num = ({ n }) => <span className="w-[22px] h-[22px] mr-1 rounded-full inline-grid place-items-center text-xs font-bold text-white align-middle" style={{ background: 'var(--c-principal, #16406A)' }}>{n}</span>;
 const ZONE = { background: 'rgba(var(--c-principal-rgb, 22 64 106) / 0.04)' };
 
-export default function ImpressionSalles({ simulationInitiale = null }) {
+export default function ImpressionSalles({ simulationInitiale = null, familleInitiale = 'salles' }) {
   const { place: placeOutils } = useContext(PlaceOutils) || {};   // la sortie dans la barre bleue d’Éditions
   const [liste, setListe] = useState(null);
   const [id, setId] = useState(simulationInitiale);
@@ -44,6 +53,9 @@ export default function ImpressionSalles({ simulationInitiale = null }) {
   const [entite, setEntite] = useState('tout');       // « tout » = tout le campus
   const [codes, setCodes] = useState(null);           // les sections retenues de l'entité (null = toutes)
   const [enCours, setEnCours] = useState(false);
+  const [famille, setFamille] = useState(familleInitiale);   // 'salles' | 'examens'
+  const [pieceEx, setPieceEx] = useState('jours');
+  const [locauxEx, setLocauxEx] = useState(null);           // null = tous les locaux
 
   useEffect(() => {
     fetch('/api/simulateur-salles', { headers: authHeaders() }).then(r => r.json()).then(l => {
@@ -78,14 +90,39 @@ export default function ImpressionSalles({ simulationInitiale = null }) {
     parties: { ...(janvier ? { couverture: parties.couverture, journee: parties.journee, liste: parties.liste, parLocal: parties.parLocal } : {}), stats: parties.stats ? [periode] : [] },
   })), [D, P, parties, jours, rien, nomSim, g, portee, periode, janvier]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  const S = useMemo(() => (P ? surveillanceSession(D, P) : []), [D, P]);
+  const places = useMemo(() => new Map((D?.examens ? locauxExamen(D) : []).map(l => [l.nom, l])), [D]);
+  // Les créneaux retenus : les jours cochés, et les épreuves de l'entité (un local partagé garde ses deux cursus).
+  const Sr = useMemo(() => S.filter(x => (!jours || jours.includes(x.date)) && x.epreuves.some(e => g.ligne(e.l))), [S, jours, g]);
+  const locsEx = useMemo(() => [...new Set(Sr.map(x => x.local))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })), [Sr]);
+  const examens = janvier && famille === 'examens';
+  const docEx = useMemo(() => {
+    if (!examens || !Sr.length) return null;
+    const or = PIECES_EXAMENS.find(([k]) => k === pieceEx)?.[3] || 'paysage';
+    const html = pieceEx === 'jours' ? documentSurveillance(D, P, Sr, places, { jours: [...new Set(Sr.map(x => x.date))] })
+      : pieceEx === 'cursus' ? documentExamensCursus(D, P, Sr, places)
+        : pieceEx === 'locaux' ? documentExamensLocaux(D, P, Sr, places, { locaux: locauxEx })
+          : pieceEx === 'personnes' ? documentExamensPersonnes(D, P, Sr) : documentConvocations(D, P, Sr);
+    return { html, orientation: or, nom: { jours: 'Examens_et_surveillances', cursus: 'Examens_par_cursus', locaux: 'Examens_par_local', personnes: 'Surveillances_par_personne', convocations: 'Convocations_surveillance' }[pieceEx] };
+  }, [examens, Sr, pieceEx, locauxEx, D, P, places]);
+  const sortie = examens ? docEx : doc;
+  const LOCAUX = (
+                <div className="mt-1 flex flex-wrap gap-1 items-center">
+                  <button type="button" className="text-mention text-iip-blue underline mr-1" onClick={() => setLocauxEx(null)}>tous</button>
+                  {locsEx.map(l => { const on = !locauxEx || locauxEx.includes(l); return (
+                    <button key={l} type="button" onClick={() => { const cur = locauxEx || locsEx; const n = on ? cur.filter(x => x !== l) : [...cur, l]; setLocauxEx(n.length === locsEx.length ? null : n); }}
+                      className={`px-2 py-1 text-mention rounded-champ border ${on ? 'bg-iip-blue text-white border-iip-blue' : 'bg-white text-slate-500 border-slate-200'}`}>{l}</button>); })}
+                </div>);
+
   const pdf = async () => {
     setErreur(null); setEnCours(true);
     try {
       const r = await fetch('/api/impression/pdf', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ html: doc.html, couverture_html: doc.couverture, nom: 'Salles_du_campus', pied: false, page_css: true, orientation: 'paysage' }) });
+        body: JSON.stringify(examens ? { html: docEx.html, nom: docEx.nom, pied: false, page_css: true, orientation: docEx.orientation }
+          : { html: doc.html, couverture_html: doc.couverture, nom: 'Salles_du_campus', pied: false, page_css: true, orientation: 'paysage' }) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
       const url = URL.createObjectURL(await r.blob());
-      const a = document.createElement('a'); a.href = url; a.download = 'Salles_du_campus.pdf'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      const a = document.createElement('a'); a.href = url; a.download = `${examens ? docEx.nom : 'Salles_du_campus'}.pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch (x) { setErreur(x.message); } finally { setEnCours(false); }
   };
 
@@ -151,24 +188,40 @@ export default function ImpressionSalles({ simulationInitiale = null }) {
 
         <div className="rounded-carte p-3" style={ZONE}>
           <div className="intertitre mt-0"><Num n={3} /> Quoi ?</div>
+          {janvier && (
+            <div className="segments mb-2">
+              <button type="button" className={famille === 'salles' ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'} onClick={() => setFamille('salles')}>Les salles</button>
+              <button type="button" className={famille === 'examens' ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'} onClick={() => setFamille('examens')}>Les examens et les surveillants</button>
+            </div>)}
+          {examens ? (
+            <div className="space-y-1">
+              {PIECES_EXAMENS.map(([k, t, sous]) => (
+                <label key={k} className="flex items-start gap-2 py-1 text-sm cursor-pointer">
+                  <input type="radio" name="piece-examens" className="mt-1 flex-none" checked={pieceEx === k} onChange={() => setPieceEx(k)} />
+                  <span className="min-w-0">{t}<span className="block text-mention text-slate-500">{sous}</span>
+                    {k === 'locaux' && pieceEx === 'locaux' && LOCAUX}</span>
+                </label>))}
+              <p className="text-mention text-slate-500 m-0">Une pièce à la fois ; elle suit la section et les jours choisis plus haut.</p>
+            </div>
+          ) : (
           <div className="grid gap-x-6 sm:grid-cols-2">
             {PARTIES.map(([k, t, sous]) => { const off = JANVIER_SEUL.has(k) && !janvier; return (
               <Case key={k} titre={t} sous={off ? 'pour la session de janvier' : sous} desactive={off} coche={coche(k)} onChange={() => setParties({ ...parties, [k]: !parties[k] })} />); })}
-          </div>
+          </div>)}
         </div>
       </>)}
       {D && (
         <div className="rounded-carte p-3 space-y-2" style={ZONE}>
           <div className="flex items-center gap-2 flex-nowrap">
             <div className="intertitre m-0 flex-1">Aperçu</div>
-            {placeOutils ? createPortal(<IconeBarre Icone={IconSend} titre={enCours ? 'Composition du PDF…' : 'Produire le PDF'} onClick={pdf} disabled={!doc || enCours} />, placeOutils)
-              : <button type="button" className="bouton bouton-sortir" disabled={!doc || enCours} onClick={pdf}>{enCours ? 'Composition du PDF…' : 'Produire le PDF'}</button>}
+            {placeOutils ? createPortal(<IconeBarre Icone={IconSend} titre={enCours ? 'Composition du PDF…' : 'Produire le PDF'} onClick={pdf} disabled={!sortie || enCours} />, placeOutils)
+              : <button type="button" className="bouton bouton-sortir" disabled={!sortie || enCours} onClick={pdf}>{enCours ? 'Composition du PDF…' : 'Produire le PDF'}</button>}
             {placeOutils && enCours && <span className="text-second text-slate-500">Composition du PDF…</span>}
           </div>
-          {!doc ? <p className="text-second text-slate-500 m-0">{retenues && !retenues.length ? 'Choisissez au moins une section.' : 'Cochez au moins une pièce.'}</p> : (
+          {!sortie ? <p className="text-second text-slate-500 m-0">{retenues && !retenues.length ? 'Choisissez au moins une section.' : examens ? 'Aucun examen pour ces sections et ces jours.' : 'Cochez au moins une pièce.'}</p> : (
             <div className="bg-white rounded-carte overflow-hidden" style={{ height: '70vh' }}>
-              {doc.couverture && <p className="text-mention text-slate-500 px-3 pt-2 m-0">La couverture s’ajoute en tête du PDF.</p>}
-              <iframe title="Aperçu des salles du campus" srcDoc={doc.html} style={{ width: '100%', height: '100%', border: 0 }} />
+              {!examens && doc.couverture && <p className="text-mention text-slate-500 px-3 pt-2 m-0">La couverture s’ajoute en tête du PDF.</p>}
+              <iframe title="Aperçu des salles du campus" srcDoc={sortie.html} style={{ width: '100%', height: '100%', border: 0 }} />
             </div>)}
         </div>)}
     </div>);
