@@ -178,14 +178,16 @@ export function calculerFrais(etudId, annee) {
   const totalAvecVA = arrondi(total + va.du + ajustDesins);
   /* UNE ANNÉE REPRISE : ce que l'ancien logiciel a facturé fait foi pour ce qui reste à payer (lib/repriseFrais.js). */
   const reprise = repriseEtudiant(etudId, annee, paiements);
-  /* LE DÉCOMPTE D'UNE ANNÉE REPRISE. Le total est celui de Lucie ; ce qui
-     reste dû vient de l'ancien logiciel ; le reste a été payé. Un paiement couvre le DI (et le DIS) d'abord, puis les FI. */
+  /* LE DÉCOMPTE D'UNE ANNÉE REPRISE (Charles, 16/12/2026 : « ce qui est payé est ce qui est réellement payé ; cette année, l'ancien
+     logiciel prime »). Payé = les versements encodés ; reste = l'ancien logiciel ; dû = l'un plus l'autre. Le total de Lucie reste
+     à côté, pour mémoire (`total_lucie`). Un paiement couvre le DI (et le DIS) d'abord, puis les FI. */
   if (reprise) {
-    const di = arrondi(droit + droitSpecifique), tot = arrondi(totalAvecVA);
-    const paye = Math.max(0, arrondi(tot - reprise.restant + reprise.rembourser_reste));
+    const di = arrondi(droit + droitSpecifique);
+    const paye = Math.max(0, verse);
+    const tot = Math.max(0, arrondi(paye + reprise.restant - reprise.rembourser_reste));
     const diPaye = Math.min(di, paye), fiDu = Math.max(0, arrondi(tot - di)), fiPaye = Math.min(fiDu, Math.max(0, arrondi(paye - di)));
     reprise.decompte = { di: droit, dis: droitSpecifique, di_du: di, di_paye: arrondi(diPaye), di_reste: arrondi(di - diPaye),
-      fi_du: fiDu, fi_paye: arrondi(fiPaye), fi_reste: arrondi(fiDu - fiPaye), total: tot, paye, reste: reprise.restant, a_rembourser: reprise.rembourser_reste };
+      fi_du: fiDu, fi_paye: arrondi(fiPaye), fi_reste: arrondi(fiDu - fiPaye), total: tot, total_lucie: arrondi(totalAvecVA), paye, reste: reprise.restant, a_rembourser: reprise.rembourser_reste };
   }
   const restantCalcule = arrondi(totalAvecVA - verse);
   const restantFinal = reprise ? reprise.restant : restantCalcule;

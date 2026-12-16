@@ -332,7 +332,7 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
             {f.reprise.verse_apres ? <> Encodé depuis la reprise : {eur(f.reprise.verse_apres)}.</> : null}
             {' '}{f.reprise.rembourser_reste > 0 ? <b>Remboursement à faire : {eur(f.reprise.rembourser_reste)} (un versement négatif, nature « Remboursement »).</b>
               : f.reprise.restant > 0 ? <b>Reste à payer : {eur(f.reprise.restant)}.</b> : <b>Plus rien à payer.</b>}
-            <span className="text-slate-500"> Le décompte ci-dessous prend le total de Lucie ; ce que l’ancien logiciel dit encore dû est le reste, le reste a été payé.</span>
+            <span className="text-slate-500"> Payé : les versements encodés. Dû : ce qui a été payé plus ce que l’ancien logiciel réclame encore. Le calcul de Lucie ({eur(f.reprise.decompte?.total_lucie)}) reste affiché pour mémoire.</span>
           </div>)}
         {aRembourser.map(x => (
           <div key={x.id} className="bloc-etat px-3 py-2 text-second" data-etat="surveiller">
@@ -536,8 +536,8 @@ export function SyntheseFinances({ etudId, annee, recharge = 0 }) {
   const rembourser = d ? d.a_rembourser : 0;
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <TuileEtat valeur={eur(total)} libelle={`dû pour ${annee}`} precision={`DI ${eur(f.droit_inscription)}${f.droit_specifique ? ` · DIS ${eur(f.droit_specifique)}` : ''} · frais ${eur(f.frais_administratifs)}`} />
-      <TuileEtat etat={paye > 0 ? 'reussi' : 'neutre'} valeur={eur(paye)} libelle="payé" precision={d ? 'selon l’ancien logiciel' : `${f.paiements?.length || 0} versement(s) encodé(s)`} />
+      <TuileEtat valeur={eur(total)} libelle={`dû pour ${annee}`} precision={d ? `ancien logiciel · Lucie calcule ${eur(d.total_lucie)}` : `DI ${eur(f.droit_inscription)}${f.droit_specifique ? ` · DIS ${eur(f.droit_specifique)}` : ''} · frais ${eur(f.frais_administratifs)}`} />
+      <TuileEtat etat={paye > 0 ? 'reussi' : 'neutre'} valeur={eur(paye)} libelle="payé" precision={`${f.paiements?.length || 0} versement(s) encodé(s)`} />
       {rembourser > 0
         ? <TuileEtat etat="corriger" valeur={eur(rembourser)} libelle="à rembourser" precision="un versement négatif, nature « Remboursement »" />
         : reste > 0.004
