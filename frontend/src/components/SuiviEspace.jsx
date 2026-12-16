@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { IconWorld, IconKey, IconEye, IconMail } from '@tabler/icons-react';
 import { demander } from '../lib/dialogue.jsx';
 import { authHeaders } from '../lib/api.js';
-import { useDroits } from '../lib/droits.js';
+import { useDroits, passeRole } from '../lib/droits.js';
 
 /**
  * SON ESPACE ÉTUDIANT, VU DE LUCIE : la dernière connexion, les pièces
@@ -22,7 +22,7 @@ export default function SuiviEspace({ id }) {
   /* VOIR COMME L'ÉTUDIANT : la direction ouvre son espace en lecture seule, dans un nouvel onglet. L'onglet
      s'ouvre au clic (sinon l'iPad le bloque), le lien d'une minute y arrive ensuite. */
   const { passe } = useDroits();
-  const direction = passe('admin');   // la direction et l'administrateur, pas le secrétariat (même règle que le serveur)
+  const direction = passeRole(['admin', 'editeur', 'coordination']);   // voir son espace : direction, secrétariat, coordination (même règle que le serveur)
   const [erreurApercu, setErreurApercu] = useState(null);
   const voirComme = async () => {
     setErreurApercu(null);

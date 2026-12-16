@@ -3332,8 +3332,15 @@ app.use('/api/pae-en-ligne', (await import('./routes/paeEnLigne.js')).default);
     res.status(r.erreur ? 400 : 200).json(r.erreur ? { error: r.erreur } : r);
   });
   // Voir l'espace d'un étudiant comme lui, en lecture seule — la direction seule.
-  app.post('/api/portail-suivi/:id/apercu', exigerCompte, (req, res, next) => (['admin', 'directeur', 'directeur_adjoint'].includes(req.user?.role)
-    ? next() : res.status(403).json({ error: 'Réservé à la direction.' })), async (req, res) => {
+  /* VOIR L'ESPACE D'UN ÉTUDIANT (Charles, 16/12/2026 : aussi le secrétariat et la coordination) : direction et secrétariat pour tous,
+     la coordination pour les étudiants de ses sections (etudiantPermis). Lecture seule, tracé au nom de qui l'ouvre. */
+  app.post('/api/portail-suivi/:id/apercu', exigerCompte, async (req, res, next) => {
+    const role = req.user?.role;
+    if (['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'].includes(role)) return next();
+    if (role !== 'coordination') return res.status(403).json({ error: 'Réservé à la direction, au secrétariat et à la coordination.' });
+    const { etudiantPermis } = await import('./routes/etudiants.js');
+    if (etudiantPermis(req, res, Number(req.params.id))) next();
+  }, async (req, res) => {
     const r = await ouvrirApercu(Number(req.params.id), qui(req));
     res.status(r.erreur ? 409 : 200).json(r.erreur ? { error: r.erreur } : r);
   });

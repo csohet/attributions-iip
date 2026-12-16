@@ -2493,7 +2493,7 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
         {data.gsm && <OutilFenetre Icone={IconPhone} titre={`Appeler ${data.gsm}`} href={`tel:${String(data.gsm).replace(/[^\d+]/g, '')}`} />}
         {data.email_ecole && <OutilFenetre Icone={IconMail} titre={`Écrire à ${data.email_ecole}`} href={`mailto:${data.email_ecole}`} />}
         {/* L'ŒIL : la direction voit l'espace de l'étudiant, en lecture seule. */}
-        {passeRole('admin') && <OutilFenetre Icone={IconEye} titre="Voir son espace étudiant (lecture seule)" onClick={() => voirEspaceEtudiant(id)} />}
+        {passeRole(['admin', 'editeur', 'coordination']) && <OutilFenetre Icone={IconEye} titre="Voir son espace étudiant (lecture seule)" onClick={() => voirEspaceEtudiant(id)} />}
         {/* LES PIÈCES DE L'ONGLET FINANCES, AU BANDEAU : note de frais, fiche d'inscription / reçu. */}
         {onglet === 'finances' && <OutilFenetre Icone={IconFileText} titre="Note de frais" onClick={ouvrirFraisScolarite} />}
         {onglet === 'finances' && <OutilFenetre Icone={IconReceipt} titre="Fiche d’inscription / reçu — programme, droits et engagement signé" onClick={ouvrirFicheInscription} />}
@@ -3990,8 +3990,8 @@ export default function Etudiants() {
                         : e.pae_confirme ? 'Programme confirmé, PAE pas encore validé — ouvrir la revue' : 'PAE pas encore validé — ouvrir la revue'}>
                       <IconWritingSign size={15} style={{ color: e.pae_valide ? 'var(--c-reussi)' : 'rgb(var(--gris-300))' }} />
                     </button>
-                    {/* L'ŒIL DANS LA LISTE : voir son espace étudiant — la direction. */}
-                    {passeRole('admin') && (
+                    {/* L'ŒIL DANS LA LISTE : voir son espace étudiant — direction, secrétariat, coordination (ses sections : la liste n'en montre pas d'autres). */}
+                    {passeRole(['admin', 'editeur', 'coordination']) && (
                       <button type="button" className="p-0.5 ml-1 rounded hover:bg-slate-100 text-iip-blue align-middle" onClick={() => voirEspaceEtudiant(e.id)}
                         title="Voir son espace étudiant (lecture seule)" aria-label="Voir son espace étudiant"><IconEye size={15} /></button>)}
                     {peutDesinscrire && <button type="button" aria-label={`Désinscrire ${e.nom} ${e.prenom || ''}`} title="Désinscrire (RDE art. 19)"
