@@ -12,7 +12,8 @@ import { authRequired, roleRequired } from '../middleware/auth.js';
 import { migrerAttributionSalles, attributionDe, enregistrerProposition, decider, valider, rouvrir, repondre, pourLaHelb, commenterDepuisLeLien, lignesHyperplanning, classeurHyperplanning } from '../lib/attributionSalles.js';
 import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
-import { migrerSurveillancesJanvier, bancsExamens, poserBancs, poserDamier, modelesExamens, poserModelesExamens, modelesDeDepart, poserSurveillant, defaireSurveillant, surveillancesPosees } from '../lib/surveillancesJanvier.js';
+import { completerJanvier } from '../lib/completerJanvier.js';
+import { migrerSurveillancesJanvier, bancsExamens, poserBancs, poserDamier, modelesExamens, poserModelesExamens, modelesDeDepart, chargesEnseignants, poserSurveillant, defaireSurveillant, surveillancesPosees } from '../lib/surveillancesJanvier.js';
 import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier, viderJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
 import { migrerLocauxCampus, listeLocaux, poserLocal, poserRapprochement, poserLocalPlan, locauxDesPlansCorriges, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
@@ -216,11 +217,20 @@ r.put('/:id/examens', ...gerer, async (req, res) => {
     res.json({ ok: true, lignes: x.lignes.length, connus: x.lignes.filter(l => l.eff != null).length, helb: x.helb });
   } catch (e) { res.status(400).json({ error: `L’horaire des examens ne se lit pas : ${e.message}` }); }
 });
+/** Compléter la session avec un fichier de section ou un horaire des surveillances : simulation d'abord (`ecrire` absent). */
+r.post('/:id/examens/completer', ...gerer, async (req, res) => {
+  let buf;
+  try { buf = classeur(req.body?.fichier, 'Le fichier de section'); } catch (e) { return res.status(400).json({ error: e.message }); }
+  if (!buf) return res.status(400).json({ error: 'Choisissez le fichier (.xlsx).' });
+  try { res.json(await completerJanvier(Number(req.params.id), buf, { ecrire: req.body?.ecrire === true }, qui(req))); }
+  catch (e) { res.status(e.status || 400).json({ error: e.message }); }
+});
 r.delete('/:id/examens', ...gerer, essaye((id, req) => viderJanvier(id, qui(req))));
 /** Retoucher, valider, rouvrir la session de janvier. Rouvrir : la direction. */
 r.get('/:id/examens/retouches', ...gerer, essaye(id => retouchesJanvier(id)));
 r.put('/:id/examens/retouche', ...gerer, essaye((id, req) => retoucher(id, req.body || {}, qui(req))));
 /* LE GESTIONNAIRE DES EXAMENS : le plan des bancs des locaux, et les surveillants posés à la main (`lib/surveillancesJanvier.js`). */
+r.get('/:id/examens/charges', ...gerer, repondre2(req => chargesEnseignants(Number(req.params.id))));
 r.get('/campus/examens-modeles', ...gerer, repondre2(() => ({ ...modelesExamens(), depart: modelesDeDepart() })));
 r.put('/campus/examens-modeles', authRequired, roleRequired('admin'), repondre2(req => poserModelesExamens(req.body || {})));
 r.get('/campus/examens-bancs', ...gerer, repondre2(() => bancsExamens()));

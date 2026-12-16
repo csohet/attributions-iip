@@ -8,7 +8,7 @@ import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFE
 import { saisir, demander, informer } from '../lib/dialogue.jsx';
 import { COUL } from './AttributionSalles.jsx';
 import { authHeaders } from '../lib/api.js';
-import { OuvrirEditions, useEditionsEcran, ChiffreEtat, RangeeChiffres, TuileEtat, EnteteCarte, Encadre, PastilleEtat, Tableau, TableauEntete, Th, Td, Tr } from './ui.jsx';
+import { OuvrirEditions, useEditionsEcran, ChiffreEtat, RangeeChiffres, TuileEtat, EnteteCarte, Encadre, PastilleEtat, Tableau, TableauEntete, Th, Td, Tr, Fenetre } from './ui.jsx';
 
 const fmt = n => Number(n || 0).toLocaleString('fr-BE');
 const heure = m => `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
@@ -77,9 +77,78 @@ export function DepotExamens({ simulationId, present = false }) {
       <input ref={ref} type="file" accept=".xlsx" className="hidden" onChange={e => { deposer(e.target.files?.[0]); e.target.value = ''; }} />
       <button type="button" className={`${present ? 'bouton' : 'bouton-fort'} controle`} disabled={envoi} onClick={() => ref.current?.click()}>
         {envoi ? 'Lecture du fichier…' : present ? 'Déposer un nouvel horaire' : 'Déposer l’horaire des examens (.xlsx)'}</button>
+      {present && <Completer simulationId={simulationId} />}
       {present && <button type="button" className="bouton bouton-detruire controle" disabled={envoi} onClick={vider}>Vider l’horaire</button>}
       {err && <span className="text-second" style={{ color: 'var(--c-refuse)' }}>{err}</span>}
     </span>);
+}
+
+/** COMPLÉTER AVEC UN FICHIER DE SECTION (Charles, 16/12/2026 : « sais-tu compléter avec ces nouvelles données ? … avoir une vue
+ *  générale avec ma collègue de la Haute École »). Le canevas d'une section ou l'horaire des surveillances : Lucie retrouve chaque
+ *  examen dans l'horaire du campus, montre ce qu'elle va poser (locaux, surveillants), puis l'écrit. Un fichier à la fois. */
+function Completer({ simulationId }) {
+  const ref = useRef(null);
+  const [etat, setEtat] = useState(null);   // { nom, b64, r }
+  const [envoi, setEnvoi] = useState(false);
+  const [err, setErr] = useState(null);
+  const [voir, setVoir] = useState('absents');
+  const appel = async (b64, ecrire) => {
+    const r = await fetch(`/api/simulateur-salles/${simulationId}/examens/completer`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ fichier: b64, ecrire }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j;
+  };
+  const lire = async f => {
+    if (!f) return; setErr(null); setEnvoi(true);
+    try {
+      const b64 = await new Promise((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = ko; fr.readAsDataURL(f); });
+      setEtat({ nom: f.name, b64, r: await appel(b64, false) }); setVoir('absents');
+    } catch (x) { setErr(x.message); } finally { setEnvoi(false); }
+  };
+  const ecrire = async () => {
+    setErr(null); setEnvoi(true);
+    try { const r = await appel(etat.b64, true); await informer(`✓ Session complétée : ${r.retouches} examen${r.retouches > 1 ? 's' : ''} aux locaux du fichier, ${r.surveillants} surveillant${r.surveillants > 1 ? 's' : ''} ajouté${r.surveillants > 1 ? 's' : ''}.`); window.location.reload(); }
+    catch (x) { setErr(x.message); } finally { setEnvoi(false); }
+  };
+  const R = etat?.r;
+  const L = !R ? [] : voir === 'absents' ? R.rapport.filter(x => !x.trouves.length) : R.rapport.filter(x => x.trouves.length);
+  const hh = m => `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+  const jj = iso => { const d = new Date(iso + 'T12:00:00Z'); return `${['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
+  return (<>
+    <input ref={ref} type="file" accept=".xlsx" className="hidden" onChange={e => { lire(e.target.files?.[0]); e.target.value = ''; }} />
+    <button type="button" className="bouton controle" disabled={envoi} onClick={() => ref.current?.click()} title="Le canevas d’une section ou l’horaire des surveillances : ses locaux et ses surveillants s’ajoutent à l’horaire du campus">{envoi && !etat ? 'Lecture…' : 'Compléter avec un fichier de section'}</button>
+    {err && !etat && <span className="text-second" style={{ color: 'var(--c-refuse)' }}>{err}</span>}
+    {R && (
+      <Fenetre titre="Compléter la session de janvier" sous={etat.nom} large="grande" onFermer={() => setEtat(null)}
+        pied={<><span className="text-second min-w-0 flex-1" style={{ color: err ? 'var(--c-refuse)' : undefined }}>{err || 'Rien n’est encore écrit : vérifiez, puis complétez.'}</span>
+          <button type="button" className="bouton controle" onClick={() => setEtat(null)}>Annuler</button>
+          <button type="button" className="bouton-fort controle" disabled={envoi || (!R.retouches && !R.surveillants)} onClick={ecrire}>{envoi ? 'Écriture…' : 'Compléter'}</button></>}>
+        <div className="space-y-3">
+          <p className="text-second m-0">Feuille lue : {R.feuilles.join(', ')}. Chaque examen écrit du fichier est cherché dans l’horaire du campus (même jour, même heure à trois quarts d’heure près, mêmes mots dans l’intitulé). Retrouvé, ses locaux font foi et ses surveillants s’ajoutent dans leur local ; ceux qui y sont déjà ne sont pas doublés.</p>
+          <div className="grid gap-2 sm:grid-cols-4">
+            <TuileEtat taille="compacte" etat="neutre" valeur={R.retrouves} libelle={`examens retrouvés sur ${R.entrees}`} />
+            <TuileEtat taille="compacte" etat="disponible" valeur={R.retouches} libelle="examens aux locaux du fichier" />
+            <TuileEtat taille="compacte" etat="reussi" valeur={R.surveillants} libelle="surveillants ajoutés" />
+            <TuileEtat taille="compacte" etat={R.absents ? 'surveiller' : 'neutre'} valeur={R.absents} libelle="absents de l’horaire du campus" />
+          </div>
+          {R.locaux_inconnus.length > 0 && <Encadre etat="neutre">Hors de la feuille des places (leurs locaux ne se fixent pas, leurs surveillants y vont quand même) : {R.locaux_inconnus.join(', ')}.</Encadre>}
+          <div className="segments">
+            <button type="button" aria-pressed={voir === 'absents'} onClick={() => setVoir('absents')}>Absents ({R.absents})</button>
+            <button type="button" aria-pressed={voir === 'trouves'} onClick={() => setVoir('trouves')}>Retrouvés ({R.retrouves})</button>
+          </div>
+          <Tableau dense>
+            <TableauEntete><Th>Jour</Th><Th>Heure</Th><Th>Dans le fichier</Th><Th>Dans l’horaire du campus</Th><Th>Locaux</Th><Th align="droite">Surv. ajoutés</Th></TableauEntete>
+            <tbody>{L.map(x => (
+              <Tr key={`${x.feuille}-${x.ligne}`}>
+                <Td className="whitespace-nowrap">{jj(x.date)}</Td><Td className="whitespace-nowrap">{hh(x.h1)}</Td>
+                <Td>{x.section ? <b>{x.section} </b> : null}{x.intitule}</Td>
+                <Td>{x.trouves.length ? x.trouves.map((t, k) => <div key={k}>{t.section} {t.annee} — {t.intitule}{t.h1 !== x.h1 ? <span className="text-slate-500"> ({hh(t.h1)})</span> : null}</div>) : <span style={{ color: 'var(--c-attente)' }}>{x.date ? 'pas retrouvé' : ''}</span>}</Td>
+                <Td className="whitespace-nowrap">{x.locaux.map(([a, n]) => (n ? `${a} (${n})` : a)).join(', ') || '—'}</Td>
+                <Td align="droite">{x.ajoutes || '—'}{x.presents ? <span className="text-slate-500"> · {x.presents} déjà là</span> : null}</Td>
+              </Tr>))}</tbody>
+          </Tableau>
+          {voir === 'absents' && R.absents > 0 && <p className="text-mention text-slate-500 m-0">Un examen absent de l’horaire du campus ne s’ajoute pas : il faut qu’il figure dans l’horaire déposé (redéposez-le à jour), ou que son intitulé, son jour et son heure y correspondent.</p>}
+        </div>
+      </Fenetre>)}
+  </>);
 }
 
 export default function SessionJanvier({ donnees: D0, simulationId = null }) {
