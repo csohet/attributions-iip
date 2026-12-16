@@ -2095,3 +2095,6 @@ tr.repere-employeur > td:first-child::after { content: ""; position: absolute; l
 #root table.tableau-quadrille > tbody > tr > td { border: 1px solid var(--c-filet, rgb(var(--gris-200))) !important; }
 #root table.tableau-quadrille > thead > tr > th.sep,
 #root table.tableau-quadrille > tbody > tr > td.sep { border-left: 2px solid rgb(var(--gris-400)) !important; }
+#root table.grille-cases > tbody > tr > td { padding-top: 0 !important; padding-bottom: 0 !important; }
+#root table.tableau-quadrille > thead > tr > th.jalon,
+#root table.tableau-quadrille > tbody > tr > td.jalon { border-left: 3px solid var(--c-epreuve) !important; }
