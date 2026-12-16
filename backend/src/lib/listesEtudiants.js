@@ -3,7 +3,7 @@
    incomplets. Chacune rend des lignes ; le catalogue des rapports (routes/rapports.js) les met en tableau et en Excel. `sections` :
    la section choisie ou le périmètre (null = toutes). La section d'un étudiant est toujours celle de la fiche (sectionPropre). */
 import db from '../db/index.js';
-import { sectionPropre } from '../routes/etudiants.js';
+import { sectionPropre, niveauEtudiant } from '../routes/etudiants.js';
 import { aRepresenterParCours } from '../routes/acquis.js';
 import { anciensAvant } from './primo.js';
 import { fonctionPour } from './fonctions.js';
@@ -120,4 +120,34 @@ export function dossiersIncomplets(annee, sections) {
     if (manque.length) lignes.push({ section: e.section || '—', etudiant: nom(e), matricule: e.id_ecampus || '', manque: manque.join(' · '), nb: manque.length });
   }
   return lignes.sort((a, b) => a.section.localeCompare(b.section, 'fr') || b.nb - a.nb || a.etudiant.localeCompare(b.etudiant, 'fr'));
+}
+
+/* 5. LES ÉTUDIANTS EN SÉJOUR LIMITÉ AUX ÉTUDES (Charles, 16/12/2026 : « la liste de tous les étudiants SLE, classés par section »).
+   SLE = la case de la fiche (`etudiant.sejour_limite_etudes`), la règle de Gestion → Population et du périmètre d'Éditions. Inscrits
+   de l'année ; ce que l'onglet SLE de la fiche porte pour l'année (situation, mobilité) ; « à compléter » quand il est vide. */
+const SITUATION_SLE = { definitive: 'inscription définitive', echange: 'étudiant d’échange', preparatoire_inscrit: 'année préparatoire (inscrit)',
+  admis: 'admis (non définitive)', preparatoire_admis: 'année préparatoire (admis)', examen: 'examen d’admission' };   // les situations de l'annexe 1 (routes/annexe1.js)
+const SORTIE = { archive: 'archivé', sorti: 'sorti', diplome: 'diplômé' };
+export function etudiantsSLE(annee, sections) {
+  const sle = new Set(essai(() => db.prepare('SELECT id FROM etudiant WHERE COALESCE(sejour_limite_etudes, 0) = 1').all().map(x => x.id), []));
+  const fiche = essai(() => db.prepare('SELECT * FROM etudiant_sle WHERE etudiant_id = ? AND annee_scolaire = ?'), null);
+  const nat = essai(() => db.prepare('SELECT nationalite FROM etudiant WHERE id = ?'), null);
+  const prog = db.prepare(`SELECT COUNT(*) n, ROUND(SUM(COALESCE((SELECT u.ects FROM ue u WHERE u.ue_num = i.ue_num
+      ORDER BY (u.annee_scolaire = i.annee_scolaire) DESC, u.annee_scolaire DESC LIMIT 1), 0)), 1) ects
+    FROM etudiant_inscription i WHERE i.etudiant_id = ? AND i.annee_scolaire = ?`);
+  const lignes = [];
+  for (const e of inscritsDeLAnnee(annee, sections)) {
+    if (!sle.has(e.id)) continue;
+    const f = fiche ? essai(() => fiche.get(e.id, annee), null) : null;
+    const p = prog.get(e.id, annee) || {};
+    const situation = f ? [SITUATION_SLE[f.situation] || f.situation || '', f.mobilite ? `mobilité${f.mobilite_mois ? ` (${f.mobilite_mois})` : ''}` : '']
+      .filter(Boolean).join(' · ') : '';
+    lignes.push({ section: e.section || '—', etudiant: nom(e), matricule: e.id_ecampus || '',
+      nationalite: nat ? essai(() => nat.get(e.id)?.nationalite, '') || '' : '',
+      bloc: essai(() => niveauEtudiant(e.id, annee).niveau, '') || '',
+      ue: p.n || 0, ects: p.ects || 0,
+      onglet: f ? (situation || 'renseigné') : 'à compléter',
+      remarque: SORTIE[e.sortie_statut] || '' });
+  }
+  return lignes.sort((a, b) => a.section.localeCompare(b.section, 'fr') || a.etudiant.localeCompare(b.etudiant, 'fr'));
 }

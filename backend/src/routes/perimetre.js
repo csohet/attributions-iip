@@ -24,7 +24,7 @@
  */
 import { Router } from 'express';
 import db from '../db/index.js';
-import { niveauEtudiant } from './etudiants.js';
+import { niveauEtudiant, sectionPropre } from './etudiants.js';
 import { authRequired, getUserSections, clauseSections } from '../middleware/auth.js';
 import { anneeDeTravail } from '../helpers/annee.js';
 import { decisionDeSession } from './acquis.js';
@@ -209,6 +209,8 @@ r.post('/etudiants', authRequired, (req, res) => {
   const etudiants = [...parEtud.values()].map(e => ({
     ...e,
     nouveau: !anciens.has(e.id),
+    // SA SECTION (la fiche, sinon la déduction) : Éditions range par section ce qui sort de plusieurs.
+    section: (() => { try { return sectionPropre(e.id) || null; } catch { return null; } })(),
     bloc: (() => { try { return niveauEtudiant(e.id, annee).niveau || null; } catch { return null; } })(),
     // Ce qui se dit d'un coup d'œil : a-t-il quelque chose à recevoir pour
     // cette session ?

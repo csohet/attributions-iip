@@ -14,6 +14,13 @@ export const ajouts = {
   ],
   etudiants: [
     {
+      titre: "Les étudiants SLE : la liste et toutes les fiches d'inscription, par section",
+      pour: 'sec dir',
+      ou: "Éditions → Étudiants → Listes et rapports → « Les étudiants SLE, par section » ; Éditions → Étudiants → Documents → Des étudiants.",
+      texte: "La liste : les inscrits de l'année marqués « séjour limité aux études » sur leur fiche, une bande par section avec son nombre, numérotés — matricule, nationalité, bloc, unités et ECTS du programme, et ce que porte l'onglet SLE de la fiche (« à compléter » s'il est vide). En PDF ou en Excel. Les fiches d'inscription : dans Documents → Des étudiants, choisir « Toutes les sections » (ou une section), puis « SLE seulement » au-dessus de la liste, « tout cocher », cocher « Fiche d'inscription / reçu » : elles sortent rangées par section, puis par nom.",
+      savoir: ["Être SLE, c'est la case de la fiche de l'étudiant (Identité) : la même règle que Gestion → Population.", "La liste est réservée à la direction et au secrétariat."],
+    },
+    {
       titre: "La situation professionnelle, et les statistiques par section",
       pour: 'sec coo dir',
       ou: "La fiche de l'étudiant → Identité → « Situation professionnelle (année) » ; Gestion → L'école → tableaux détaillés → Qui sont nos étudiants.",

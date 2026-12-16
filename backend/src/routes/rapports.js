@@ -3362,6 +3362,17 @@ export const RAPPORTS = [
     lignes: (p) => LE.dossiersIncomplets(p.annee, sectionsControle(p)),
   },
   {
+    /* LES ÉTUDIANTS SLE (16/12/2026) : rangés par section (la première colonne fait la bande et son total). Réservé à qui produit
+       les annexes SLE : nationalité, situation de séjour. */
+    id: 'etudiants-sle', domaine: 'etudiants', params: ['annee', 'section'],
+    libelle: 'Les étudiants en séjour limité aux études (SLE)',
+    aide: "Les inscrits de l'année marqués SLE sur leur fiche, section par section : matricule, nationalité, bloc, unités et ECTS du programme, ce que porte l'onglet SLE de la fiche (« à compléter » s'il est vide).",
+    roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'],
+    colonnes: COLS([['section', 'Section', 16], ['etudiant', 'Étudiant', 28], ['matricule', 'Matricule', 12], ['nationalite', 'Nationalité', 16],
+      ['bloc', 'Bloc', 8], ['ue', 'UE'], ['ects', 'ECTS'], ['onglet', 'Onglet SLE', 30], ['remarque', 'Sortie', 10]]),
+    lignes: (p) => LE.etudiantsSLE(p.annee, sectionsControle(p)),
+  },
+  {
     /* LES EFFECTIFS PAR UNITÉ — « étudiants par UE » de l'ancien écran. C'est
        le chiffre qu'on croise avec la charge pour décider d'un dédoublement,
        et celui que l'AEQES redemande section par section. */

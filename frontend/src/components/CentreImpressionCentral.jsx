@@ -187,6 +187,7 @@ const PIECES_DOSSIER = [
   { cle: 'amenagement_notification', label: 'AR — notification de la décision', ar: true, route: (id, a) => `/api/amenagements/etudiant/${id}/piece/notification?annee=${a}` },
   { cle: 'amenagement_mesures', label: 'AR — fiche « mesures » (chargés de cours)', ar: true, route: (id, a) => `/api/amenagements/etudiant/${id}/piece/mesures?annee=${a}` },
 ];
+const TOUTES = '__toutes';   // « Toutes les sections » dans le choix de la section des étudiants
 const ROLES_AR = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'];
 
 /* ══ LA VALORISATION DES ACQUIS, DEPUIS ÉDITIONS ══════════════════════════
@@ -773,6 +774,7 @@ const NOMS_LISTES = {
   'pae-a-regulariser': ['Les PAE à régulariser', 'non confirmés, non validés par l’étudiant, signalés comme faux'],
   'seconde-session': ['La seconde session et les décisions', 'ajournés et ce qu’ils représentent, refusés, faveurs'],
   'dossiers-incomplets': ['Les dossiers incomplets', 'sans adresse de l’institut, section, photo ou visite médicale'],
+  'etudiants-sle': ['Les étudiants SLE, par section', 'séjour limité aux études : matricule, nationalité, programme, onglet SLE'],
 };
 /* LES LISTES QUI VIVENT AILLEURS, montrées à leur question : un clic y mène (un onglet d'Éditions, ou l'écran où elles se tiennent). */
 const LIENS_LISTES = {
@@ -2198,6 +2200,7 @@ function OngletEtudiants({ perimetre = null, seul = null, onRevenir = null }) {
      ceux qui n'y répondent pas — comme une pièce SLE ou CEP. */
   const [fNouveau, setFNouveau] = useState('');
   const [fBloc, setFBloc] = useState('');
+  const [fSle, setFSle] = useState('');   // 'sle' : seuls les étudiants en séjour limité aux études
   const [liste, setListe] = useState(null);
   const [coches, setCoches] = useState(() => new Set());
   /* RIEN N'EST COCHÉ AU DÉPART — NULLE PART.
@@ -2242,7 +2245,8 @@ function OngletEtudiants({ perimetre = null, seul = null, onRevenir = null }) {
 
   const choisirSection = sec => {
     setSecChoisie(sec); setUes(new Set()); setCours(new Set()); setUesSeul(null);
-    setSections(sec ? new Set([sec]) : new Set());
+    // « TOUTES LES SECTIONS » (16/12/2026) : toute l'école, rangée par section — pour sortir les SLE d'un coup.
+    setSections(sec === TOUTES ? new Set(arbre?.sections || []) : sec ? new Set([sec]) : new Set());
   };
   const basculerUE = n => setUes(u0 => {
     const n2 = new Set(u0); n2.has(n) ? n2.delete(n) : n2.add(n);
@@ -2302,6 +2306,16 @@ function OngletEtudiants({ perimetre = null, seul = null, onRevenir = null }) {
     if (seul) l = l.filter(e => e.id === seul.id);
     return q ? l.filter(e => `${e.nom} ${e.prenom}`.toLowerCase().includes(q)) : l;
   }, [liste, recherche, seul]);
+  const plusieursSections = new Set(etudiants.map(e => e.section || '')).size > 1;
+  /* LES COCHÉS DANS L'ORDRE DE SORTIE : par section (quand il y en a plusieurs), puis NOM Prénom. */
+  const ordreCoches = () => {
+    const par = new Map(etudiants.map(e => [e.id, e]));
+    return [...coches].sort((x, y) => {
+      const a = par.get(x) || {}, b = par.get(y) || {};
+      return String(a.section || '~').localeCompare(String(b.section || '~'), 'fr')
+        || `${a.nom || ''} ${a.prenom || ''}`.localeCompare(`${b.nom || ''} ${b.prenom || ''}`, 'fr');
+    });
+  };
   // Les pièces des AR ne paraissent qu'à qui y a accès : le serveur ne marque e.ar que pour lui.
   const voitAR = ROLES_AR.includes(getUser()?.role) || (liste?.etudiants || []).some(e => e.ar);
   const famillePieces = famillePiecesTout.filter(p => !p.ar || voitAR);
@@ -2359,7 +2373,8 @@ function OngletEtudiants({ perimetre = null, seul = null, onRevenir = null }) {
     const nomDe = id => { const e = etudiants.find(x => x.id === id); return e ? `${e.nom} ${e.prenom || ''}`.trim() : `#${id}`; };
     /* QUATRE À LA FOIS, PAS UNE PAR UNE : une fiche par
        étudiant, en série, c'était soixante allers-retours bout à bout. */
-    const taches = avecRoute.flatMap(p => [...coches].map(id => [p, id]));
+    const ordre = ordreCoches();
+    const taches = avecRoute.flatMap(p => ordre.map(id => [p, id]));
     let suivante = 0;
     const ouvrier = async () => {
       while (suivante < taches.length) {
@@ -2375,6 +2390,9 @@ function OngletEtudiants({ perimetre = null, seul = null, onRevenir = null }) {
       }
     };
     await Promise.all(Array.from({ length: Math.min(4, taches.length) }, ouvrier));
+    // Quatre à la fois finissent dans le désordre : on remet l'ordre — section, puis nom.
+    const rang = new Map(ordre.map((id, i) => [id, i]));
+    docsRoute.sort((a, b) => (rang.get(a.etudiant_id) ?? 0) - (rang.get(b.etudiant_id) ?? 0));
     docsRoute.push(...docsPAE);
     const demandees = toutes.filter(p => !p.route && !p.pae && !p.pdfLot);
     if (!demandees.length) return { documents: docsRoute, avis: [...avisStib, ...avisRoute] };
@@ -2650,9 +2668,11 @@ function OngletEtudiants({ perimetre = null, seul = null, onRevenir = null }) {
     .filter(e => !modePublic || e[modePublic])
     .filter(e => !fNouveau || (fNouveau === 'nouveaux' ? e.nouveau : !e.nouveau))
     .filter(e => !fBloc || e.bloc === fBloc)
+    .filter(e => !fSle || e.sle)
     // LES ÉTUDIANTS SÉLECTIONNÉS DANS LA LISTE EN TÊTE : trois
     // cochés parmi quatre-vingt-quatre ne se cherchent pas dans l'alphabet.
-    .sort((a, b) => (selOrigine.has(b.id) ? 1 : 0) - (selOrigine.has(a.id) ? 1 : 0));
+    .sort((a, b) => (selOrigine.has(b.id) ? 1 : 0) - (selOrigine.has(a.id) ? 1 : 0)
+      || (plusieursSections ? String(a.section || '~').localeCompare(String(b.section || '~'), 'fr') : 0));
   const blocsDispo = [...new Set(etudiants.map(e => e.bloc).filter(Boolean))].sort();
   const basculerPiece = p => setChoix(c => {
     const n = { ...c, [p.cle]: !c[p.cle] };
@@ -2769,11 +2789,11 @@ function OngletEtudiants({ perimetre = null, seul = null, onRevenir = null }) {
     setCoches(c => { const n = new Set([...c].filter(id => id === seul.id)); return n.size === c.size ? c : n; });
   }, [seul, liste]);
   useEffect(() => {
-    if (!fNouveau && !fBloc) return;
+    if (!fNouveau && !fBloc && !fSle) return;
     const ok = new Set(visibles.map(e => e.id));
     setCoches(c => { const n = new Set([...c].filter(id => ok.has(id))); return n.size === c.size ? c : n; });
     // eslint-disable-next-line
-  }, [fNouveau, fBloc, etudiants]);
+  }, [fNouveau, fBloc, fSle, etudiants]);
   // Avec une pièce SLE ou CEP, la sélection se réduit à ce public.
   useEffect(() => {
     if (!modePublic) return;
@@ -2834,9 +2854,10 @@ function OngletEtudiants({ perimetre = null, seul = null, onRevenir = null }) {
         <div className={pourQui === 'personne' ? 'hidden' : 'flex-1 overflow-auto px-3 pb-2 space-y-1.5'}>
           <select value={secChoisie} onChange={e => choisirSection(e.target.value)} className="controle w-full text-sm">
             <option value="">{arbre ? '— choisir une section —' : 'Chargement…'}</option>
+            {!seul && arbre && <option value={TOUTES}>Toutes les sections</option>}
             {(arbre?.sections || []).map(sec => <option key={sec} value={sec}>{sec}</option>)}
           </select>
-          {secChoisie && (() => {
+          {secChoisie && secChoisie !== TOUTES && (() => {
             const us = (arbre?.unites || []).filter(u => u.section === secChoisie && (!seul || !uesSeul || uesSeul.has(u.ue_num)));
             if (!us.length) return <p className="text-second text-slate-400 px-1">{seul ? 'Aucune UE de cet étudiant dans cette section.' : 'Aucune UE.'}</p>;
             return (
@@ -3055,6 +3076,11 @@ function OngletEtudiants({ perimetre = null, seul = null, onRevenir = null }) {
               <option value="">Tous les blocs</option>
               {blocsDispo.map(b => <option key={b} value={b}>{b === 'MIXTE' ? 'Parcours mixte' : b}</option>)}
             </select>}
+            <select value={fSle} onChange={e => setFSle(e.target.value)}
+              className="controle flex-1 min-w-0" aria-label="Séjour limité aux études">
+              <option value="">SLE et autres</option>
+              <option value="sle">SLE seulement</option>
+            </select>
           </div>}
           <div className="flex items-center gap-3 pl-1">
             <button onClick={() => setCoches(new Set(visibles.map(e => e.id)))} className="text-iip-blue underline">tout cocher</button>
@@ -3094,6 +3120,7 @@ function OngletEtudiants({ perimetre = null, seul = null, onRevenir = null }) {
                 className="w-4 h-4 accent-iip-blue" />}
               <span className="flex-1 min-w-0">
                 <span className="text-sm font-medium">{nomPropre(e.nom, e.prenom)}</span>
+                {plusieursSections && e.section && <span className="ml-1.5 text-mention text-slate-500">{e.section}</span>}
                 {e.bloc && <span className="ml-1.5 text-mention text-slate-500">{e.bloc === 'MIXTE' ? 'mixte' : e.bloc}</span>}
                 {e.nouveau && <span className="ml-1.5 text-mention font-semibold text-slate-600 border border-slate-300 rounded px-1">nouveau</span>}
                 {e.sle && <span className="ml-1.5 text-mention font-semibold text-white bg-iip-blue rounded px-1 py-px">SLE</span>}
