@@ -142,7 +142,7 @@ export const FAMILLES_RAPPORTS = {
     ['Qui contacter ?', []],
     ['Les visites des copies', ['visites-copies-reservations']],   // en dernier : les codes des autres listes ne bougent pas
     ['Les frais', ['releve-impayes', 'synthese-finances']],        // 3.5.908 ; la synthèse (en fin de famille)
-    ['Les étudiants SLE', ['etudiants-sle']],                       // 3.6.487, en fin : les autres codes ne bougent pas
+    ['Les étudiants SLE', ['etudiants-sle', 'etudiants-sle-controle']],                       // 3.6.487, en fin : les autres codes ne bougent pas
   ],
   personnel: [
     ['Le personnel', ['personnel-liste', 'personnel-par-section', 'personnel-temporaires', 'statistiques-personnel']],
@@ -169,7 +169,7 @@ export const FAMILLES_RAPPORTS = {
 };
 /** Les codes d'un domaine : les familles d'abord, puis ce que le catalogue porte en plus (`extras` : ids), le schéma, la liste sur mesure. */
 /* UN CODE FIXE pour une liste glissée au milieu d'une famille : les codes des autres ne bougent pas. */
-export const CODES_FIXES = { 'etudiants-par-cours': 'L-13', 'calendrier-graphique': 'O-18', 'conception-ue': 'O-19', 'due-ue': 'O-20', 'dossier-ue': 'G-07' };   // fixe : les codes des autres ne bougent pas
+export const CODES_FIXES = { 'etudiants-par-cours': 'L-13', 'etudiants-sle-controle': 'L-17', 'calendrier-graphique': 'O-18', 'conception-ue': 'O-19', 'due-ue': 'O-20', 'dossier-ue': 'G-07' };   // fixe : les codes des autres ne bougent pas
 /* LES CODES D'ORGANISATION SONT FIGÉS (3.6.483) : les familles ont été rangées autrement, un code déjà imprimé ne change pas.
    Une liste nouvelle d'Organisation prend O-21, puis la suite. */
 export const CODES_ORGANISATION = {
