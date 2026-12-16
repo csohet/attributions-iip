@@ -313,7 +313,7 @@ export function pieceGrille(g, { titre, sous, ligne = null, ue = false, cours = 
   const avert = g.non_encodees ? `<div class="avert">${g.non_encodees} présence(s) de séances passées ne sont pas encodées (NE) : le registre ne peut pas comporter de blanc ; complétez-les avant de le présenter.</div>` : '';
   return {
     corps: infos + avert + (g.dixieme ? `<div class="dixieme"><b>${esc(phraseDixieme(g.dixieme))}</b>${g.cinquieme ? `<br><b>${esc(phraseDixieme(g.cinquieme, 'Cinquième dixième'))}</b>` : ''}</div>` : '') + blocs.join('') + recap + legende + notes, titre, orientation: 'paysage', margeCote: 12, margeHaut: 12,
-    entete: { titre, sous, ligne },
+    entete: { titre, sous: [sous, ligne].filter(Boolean).join(' · ') },
     styles: `
 .grille{border-collapse:collapse;width:100%;font-size:7.5pt;table-layout:auto}
 .grille th,.grille td{border:.2mm solid #D8DCE4;padding:.8mm 1mm;text-align:center}
