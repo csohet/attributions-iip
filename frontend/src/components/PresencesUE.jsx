@@ -1,14 +1,14 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES PRÉSENCES PAR UE — le module de l'administration. On choisit une UE ; ses inscrits en lignes, UNE COLONNE PAR DATE
- * (docs/contexte/presences-ue.md) : la case dit les heures suivies sur les heures dues ce jour-là, toutes activités, son
- * groupe seulement ; un clic ouvre le détail par activité (cours, groupe, enseignant), où l'on encode séance par séance.
+ * : une séance d'activité, tous ses groupes réunis. LA GRILLE : des cases carrées de même taille, le FOND dit l'état (vert présent,
+ * rouge absent, vert pâle justifié, gris non concerné) ; un clic ouvre le détail (cours, groupe, enseignant), où l'on encode.
  * Deux lectures, jamais mélangées : « Présence – vérification » (les nombres) et « Présence – assiduité réelle » (en plus,
  * une colonne par activité et l'alerte « activité en défaut »). Une SPLIT ne compte qu'une fois.
  * Serveur : `routes/presencesUE.js`, calcul `lib/presencesParJour.js`.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { IconSearch } from '@tabler/icons-react';
+import { IconSearch, IconDoorExit } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { Encadre, BulleAide, MenuPoints } from './ui.jsx';
 import { demander, informer, saisir } from '../lib/dialogue.jsx';
@@ -36,6 +36,16 @@ const codeMoment = c => {
   const s0 = x.seances.find(y => y.case?.statut === x.statut);
   return s0 ? CODE(s0.case) : '';
 };
+// LE FOND D'UNE CASE dit l'état de la séance qui fait foi ; la lettre la précise (P*, M, CM…).
+const FOND = {
+  present: { background: 'var(--c-reussi)', color: '#fff' },
+  absent: { background: 'var(--c-refuse)', color: '#fff' },
+  justifie: { background: 'color-mix(in srgb, var(--c-reussi) 28%, white)', color: 'rgb(var(--gris-800))' },
+  non_concerne: { background: 'rgb(var(--gris-200))', color: 'rgb(var(--gris-600))' },
+  dispense: { background: 'rgb(var(--gris-100))', color: 'rgb(var(--gris-600))' },
+  non_encode: { background: 'color-mix(in srgb, var(--c-attente) 22%, white)', color: 'rgb(var(--gris-700))' },
+};
+const CASE = '2.25rem';
 const CHOIX = [['present', 'P', 'Présent'], ['retard', 'P*', 'Présent, en retard'], ['distance', 'M', 'Présent, à distance'], ['absent', 'A', 'Absent'],
   ['justifie', 'J', 'Absence justifiée (CM si certificat de l’étudiant)'], ['non_concerne', 'NC', 'Non concerné'], ['', '×', 'Effacer']];
 
@@ -71,6 +81,19 @@ export default function PresencesUE({ ueInitiale = null }) {
   useEffect(() => { setD(null); setMenu(null); charger(ue); }, [ue]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const pj = d?.par_jour;
+  // LE 1ER ET LE 5E DIXIÈME (méthode de la vérificatrice : 1/10 et 5/10 entre la première et la dernière séance de l'UE,
+  // la séance la plus proche) : la colonne qui porte cette séance est marquée.
+  const jalonsCol = useMemo(() => {
+    const m = {};
+    if (!pj || !d?.jalons) return m;
+    for (const [k, date] of Object.entries(d.jalons)) {
+      if (!date) continue;
+      let i = pj.jours.findIndex(j => j.creneaux.some(c => c.date === date));
+      if (i < 0) { let best = Infinity; pj.jours.forEach((j, ji) => { const e = Math.abs(new Date(j.date) - new Date(date)); if (e < best) { best = e; i = ji; } }); }
+      if (i >= 0) m[i] = [...(m[i] || []), { k: Number(k), date, nom: Number(k) === 10 ? '1/10' : `${Number(k) / 10}/10` }];
+    }
+    return m;
+  }, [pj, d]);
   const lignes = useMemo(() => (pj?.lignes || []).filter(l => !filtre || `${l.etudiant.nom} ${l.etudiant.prenom} ${l.etudiant.id_ecampus || ''}`.toLowerCase().includes(filtre.toLowerCase())), [pj, filtre]);
   const enDefaut = useMemo(() => (pj?.lignes || []).filter(l => l.en_defaut.length).length, [pj]);
   const interne = lecture === 'interne';
@@ -239,19 +262,23 @@ export default function PresencesUE({ ueInitiale = null }) {
         </Encadre>)}
       {pj && pj.jours.length > 0 && (
         <div className="carte overflow-auto max-h-[62vh]">
-          <table className="tableau-quadrille text-second border-collapse" data-numeros="non">
+          <table className="tableau-quadrille grille-cases text-second border-collapse" data-numeros="non">
             <thead className="sticky top-0 z-20">
               <tr className="tab-entete">
                 <th className="px-2 py-1.5 text-left sticky left-0 z-30 bg-inherit min-w-[190px]">Étudiant</th>
-                {pj.jours.map(j => (
-                  <th key={j.cle} className={`px-1.5 py-1 text-center font-normal normal-case tracking-normal whitespace-nowrap ${j.annule ? 'opacity-40' : ''}`}
+                {pj.jours.map((j, ji) => (
+                  <th key={j.cle} className={`p-0 align-bottom font-normal normal-case tracking-normal ${j.annule ? 'opacity-40' : ''} ${jalonsCol[ji] ? 'jalon' : ''}`} style={{ width: CASE, minWidth: CASE, maxWidth: CASE }}
                     title={j.creneaux.map(c => `${frl(c.date)} ${String(c.heure_debut || '').slice(0, 5)} ${c.cours_code}${c.cours ? ` ${c.cours}` : ''}${c.groupe ? ` · gr. ${c.groupe}` : ''}${c.profs.length ? ` · ${c.profs.join(', ')}` : ''}${c.double ? ' · SPLIT, comptée une fois' : ''}${c.annule ? ' · annulée' : ''}`).join('\n')}>
-                    <div className="font-semibold text-slate-800">{fr(j.date)}{j.date_fin !== j.date ? `–${fr(j.date_fin)}` : ''}</div>
-                    <div>{j.groupes.length > 1 ? `${j.groupes.length} groupes` : j.heure_debut}{j.minutes && j.minutes !== 120 ? ` · ${hh(j.minutes)} h` : ''}</div>
-                    <div className="max-w-[6rem] truncate text-slate-600">{j.annule ? 'annulée' : j.combinaison}</div>
+                    {jalonsCol[ji] && jalonsCol[ji].map(x => (
+                      <div key={x.k} className="text-[10px] font-bold text-center text-white leading-5" style={{ background: 'var(--c-epreuve)' }}
+                        title={`${x.k === 10 ? 'Premier' : 'Cinquième'} dixième de l’UE : séance du ${frl(x.date)} (1/10 et 5/10 entre la première et la dernière séance, la séance la plus proche)`}>{x.nom}</div>))}
+                    <div className="mx-auto py-1.5 whitespace-nowrap overflow-hidden text-ellipsis text-left leading-tight"
+                      style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', maxHeight: '8.5rem' }}>
+                      <b className="text-slate-800">{fr(j.date)}</b> <span className="text-slate-600">{j.annule ? 'annulée' : j.cours_code}</span>
+                    </div>
                     {!j.annule && j.tenu && (
-                      <button type="button" className="mt-0.5 text-[10px] font-semibold underline text-iip-blue" disabled={!!occupe}
-                        title="Les cases vides de cette séance en « présent » (son groupe seulement)" onClick={() => remplir({ seances: j.creneaux.filter(c => c.tenu).flatMap(c => c.seances) }, `en ${j.combinaison} (séances tenues)`)}>tous P</button>)}
+                      <button type="button" className="block w-full h-6 border-t border-slate-200 text-[10px] font-bold text-iip-blue hover:bg-slate-100" disabled={!!occupe}
+                        title="Tous P : les cases vides de cette séance en « présent »" onClick={() => remplir({ seances: j.creneaux.filter(c => c.tenu).flatMap(c => c.seances) }, `en ${j.combinaison} (séances tenues)`)}>P</button>)}
                   </th>))}
                 <th className="sep px-2 py-1.5 text-right whitespace-nowrap" title="Heures suivies (présences) sur les heures dues de l’UE, toutes activités : le chiffre de vérification">Total UE</th>
                 <th className="px-2 py-1.5 text-right" title="Absences justifiées (heures), comptées à part">J</th>
@@ -263,29 +290,32 @@ export default function PresencesUE({ ueInitiale = null }) {
             <tbody>
               {lignes.map(l => (
                 <tr key={l.etudiant.id} className="border-t border-slate-100 bg-white">
-                  <td className="px-2 py-1 sticky left-0 bg-white z-10 whitespace-nowrap">
+                  <td className="px-2 py-0 sticky left-0 bg-white z-10 whitespace-nowrap" style={{ height: CASE }}>
                     <b>{String(l.etudiant.nom || '').toUpperCase()}</b> {l.etudiant.prenom}
                     {l.ch && <b className="ml-1" title="Programme menant à une codiplômation : réputé assidu, prise de présences non obligatoire (circulaire 9764)">CH</b>}
                     {interne && l.en_defaut.length > 0 && <span className="ml-1 px-1.5 rounded-champ text-[10px] font-bold text-white" style={{ background: 'var(--c-refuse)' }}
                       title={`Activité en défaut : ${l.en_defaut.join(', ')}`}>en défaut</span>}
-                    {l.etudiant.id_ecampus && <span className="block text-xs text-slate-400">{l.etudiant.id_ecampus}</span>}
+                    {l.etudiant.id_ecampus && <span className="ml-1.5 text-xs text-slate-400">{l.etudiant.id_ecampus}</span>}
                     {/* L'ABANDON (circulaire 9764) : sa date, au registre. */}
-                    <button type="button" className="block text-xs underline text-slate-500" onClick={async () => {
+                    <button type="button" className={`ml-1.5 align-middle text-xs ${l.sortie_le ? 'underline text-slate-600' : 'text-slate-300 hover:text-slate-600'}`}
+                      title={l.sortie_le ? 'Abandon : modifier ou retirer' : 'Encoder un abandon'} onClick={async () => {
                       const v = await saisir({ titre: `Abandon — ${String(l.etudiant.nom || '').toUpperCase()} ${l.etudiant.prenom || ''}`, message: 'Date de l’abandon (aaaa-mm-jj). Vide : l’étudiant n’est plus en abandon.', valeur: l.sortie_le || new Date().toLocaleDateString('sv-SE'), confirmer: 'Enregistrer' });
                       if (v == null) return;
                       const r = await fetch(`/api/presences-ue/ue/${ue}/abandon`, { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ annee, etudiant_id: l.etudiant.id, date: v || null }) });
                       if (r.ok) charger();
-                    }}>{l.sortie_le ? `abandon le ${frl(l.sortie_le)}` : 'abandon…'}</button>
+                    }}>{l.sortie_le ? `abandon le ${frl(l.sortie_le)}` : <IconDoorExit size={14} />}</button>
                   </td>
                   {pj.jours.map((j, ji) => {
                     const c = l.cases[ji];
                     const ouvrir = e => { const r = e.currentTarget.getBoundingClientRect(); setChoixSeance(null); setMotif(''); setMenu({ etudiant: l.etudiant.id, jour: ji, x: r.left, y: r.bottom }); };
-                    if (!c.concerne && !c.detail.length) return <td key={j.cle} className="text-center text-slate-300" title="Cette séance ne concerne pas son groupe : ce n’est pas une absence">—</td>;
+                    const jal = jalonsCol[ji] ? 'jalon' : '';
+                    if (!c.concerne && !c.detail.length) return <td key={j.cle} className={`p-0 ${jal}`} style={{ width: CASE, height: CASE, background: 'rgb(var(--gris-100))' }} title="Cette séance ne concerne pas son groupe : ce n’est pas une absence" />;
+                    const st = foiDe(c)?.statut;
                     return (
-                      <td key={j.cle} className="p-0 text-center">
-                        <button type="button" onClick={ouvrir} className="min-w-[2.75rem] h-8 px-1 hover:bg-slate-100"
+                      <td key={j.cle} className={`p-0 text-center ${jal}`} style={{ width: CASE, height: CASE, ...(FOND[st] || {}) }}>
+                        <button type="button" onClick={ouvrir} className="w-full h-full text-[11px] font-semibold hover:opacity-80"
                           title={`${c.detail.map(x => `${x.cours_code}${x.groupe ? ` gr. ${x.groupe}` : ''}${x.profs.length ? ` · ${x.profs.join(', ')}` : ''}`).join('\n')}\nCliquer pour le détail`}>
-                          <span className="font-semibold" style={{ color: TEINTE[foiDe(c)?.statut] || 'rgb(var(--gris-500))' }}>{codeMoment(c)}</span>
+                          {codeMoment(c)}
                         </button>
                       </td>);
                   })}
