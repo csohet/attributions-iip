@@ -694,7 +694,7 @@ export function sectionPropre(etudId) {
   if (rat) return rat;
   try { return sectionRattachement(Number(etudId)).section || null; } catch { return null; }
 }
-function etudiantPermis(req, res, etudId) {
+export function etudiantPermis(req, res, etudId) {
   const permises = perimetre(req);
   if (!permises) return true;
   const sec = sectionPropre(etudId);
