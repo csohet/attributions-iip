@@ -5,6 +5,7 @@ import { dispensesDeLUE } from '../lib/dispenses.js';
 import { declarerTitre, codeListe } from '../lib/codesPieces.js';
 import { coutMemo, viderMemoCout } from '../lib/rapportIipHelb.js';
 import * as LE from '../lib/listesEtudiants.js';
+import { STYLES_CAMPUS } from '../lib/correctionsTextes.js';
 import { lignesParCours, corpsParCours, STYLES_PAR_COURS, choixParCours } from '../lib/etudiantsParCours.js';
 /**
  * LES RAPPORTS — ce que Lucie sait dire d'elle-même, en tableur.
@@ -2493,7 +2494,52 @@ function documentSyntheseFinances(p) {
     corps };
 }
 
-export const RAPPORTS = [
+export 
+/* LA LISTE DES SLE, AU MODÈLE CAMPUS (Charles, 16/12/2026 : « un total à la fin : le total des étudiants, et les sous ; pas le reste » ;
+   « le modèle Campus ; la police ne dépasse pas 10 »). Une bande par section avec son nombre d'étudiants et ses montants, puis l'ensemble. */
+const STYLES_SLE = `
+.cp-corps table.sle{font-size:8.4pt;margin:0}
+.cp-corps table.sle th{background:#EEF4FA;color:#5B7FA6;font-size:7pt;letter-spacing:.06em;text-transform:uppercase;border-bottom:1.2pt solid #002855;padding:1.6mm 2mm;white-space:nowrap}
+.cp-corps table.sle td{padding:1.3mm 2mm;border-bottom:.5pt solid #E4EFF8}
+.cp-corps table.sle tr:first-child td{background:none;color:inherit;font-size:inherit;letter-spacing:0;text-transform:none;border-bottom:.5pt solid #E4EFF8}
+.cp-corps table.sle .n{text-align:right;white-space:nowrap}
+.cp-corps table.sle .num{color:#8A97A6;width:7mm}
+.cp-corps table.sle tr.sec td{background:#F4F8FC;color:#002855;font-weight:700;border-top:.9pt solid #002855;padding-top:1.8mm;break-after:avoid}
+.cp-corps table.sle tr.sec td .fin{font-weight:400;color:#5E6B7A}
+.cp-corps table.sle tr.tot td{font-weight:700;color:#002855;border-top:1.2pt solid #002855;border-bottom:0;background:#EEF4FA}
+.cp-note{font-size:7.6pt;color:#5E6B7A;margin-top:3mm}
+`;
+function documentSLE(p) {
+  const L = LE.etudiantsSLE(p.annee, sectionsControle(p));
+  const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const eur = n => (Number(n) || 0).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const somme = (lot, c) => lot.reduce((t, l) => t + (typeof l[c] === 'number' ? l[c] : 0), 0);
+  const cell = v => (typeof v === 'number' ? eur(v) : esc(v || '—'));
+  const resume = (lot) => `${lot.length} étudiant${lot.length > 1 ? 's' : ''} · DI ${eur(somme(lot, 'di'))} · DIS ${eur(somme(lot, 'dis'))}`;
+  const NC = 10;
+  const tete = `<tr><th></th><th>Étudiant</th><th>Matricule</th><th>Nationalité</th><th>Bloc</th><th class="n">UE</th><th class="n">ECTS</th>
+    <th class="n">Périodes étudiant</th><th class="n">DI</th><th class="n">DIS</th></tr>`;
+  const paquets = new Map();
+  for (const l of L) { if (!paquets.has(l.section)) paquets.set(l.section, []); paquets.get(l.section).push(l); }
+  let corps = '';
+  for (const [sec, lot] of paquets) {
+    corps += `<tr class="sec"><td colspan="${NC}">${esc(sec)} <span class="fin">— ${resume(lot)}</span></td></tr>`;
+    corps += lot.map((l, i) => `<tr><td class="num">${i + 1}</td><td>${esc(l.etudiant)}${l.remarque ? ` <i>(${esc(l.remarque)})</i>` : ''}</td>
+      <td>${esc(l.matricule)}</td><td>${esc(l.nationalite)}</td><td>${esc(l.bloc)}</td><td class="n">${l.ue}</td><td class="n">${l.ects}</td>
+      <td class="n">${esc(l.periodes)}</td><td class="n">${cell(l.di)}</td><td class="n">${l.dis === '' ? '' : cell(l.dis)}</td></tr>`).join('');
+  }
+  corps += `<tr class="tot"><td colspan="${NC}">Ensemble — ${resume(L)}</td></tr>`;
+  const titre = 'Les étudiants en séjour limité aux études (SLE)';
+  const sous = `Année ${p.annee}${p.section ? ` · ${p.section}` : ' · toutes les sections'}`;
+  const html = `<div class="cp"><div class="cp-entete"><div style="flex:1"><div class="k">Étudiants · liste</div>
+<div class="t">${esc(titre)}</div><div class="s">Institut Ilya Prigogine · ${esc(sous)}</div></div></div>
+<div class="cp-corps">${L.length ? `<table class="sle"><thead>${tete}</thead><tbody>${corps}</tbody></table>
+<p class="cp-note">SLE : la case « séjour limité aux études » de la fiche de l’étudiant. Périodes étudiant, DI et DIS : les montants de la fiche d’inscription ; le DIS ne figure que pour un étudiant soumis (onglet DI de la fiche).</p>`
+    : '<p>Aucun étudiant en séjour limité aux études pour ce choix.</p>'}</div></div>`;
+  return { corps: html, titre, entete: false, styles: STYLES_CAMPUS + STYLES_SLE, nom: `etudiants_SLE_${String(p.annee).replace(/\W/g, '')}` };
+}
+
+const RAPPORTS = [
   // ── PILOTAGE ────────────────────────────────────────────────────────────
   /*
    * ── UN SEUL RAPPORT ETP, ET UNE PORTÉE ────────────────────────────────
@@ -3372,6 +3418,7 @@ export const RAPPORTS = [
       ['bloc', 'Bloc', 8], ['ue', 'UE'], ['ects', 'ECTS'], ['periodes', 'Périodes étudiant'], ['di', 'DI (€)', 12], ['dis', 'DIS (€)', 12],
       ['remarque', 'Sortie', 10]]),
     lignes: (p) => LE.etudiantsSLE(p.annee, sectionsControle(p)),
+    document: (p) => documentSLE(p),
   },
   {
     /* LES EFFECTIFS PAR UNITÉ — « étudiants par UE » de l'ancien écran. C'est
