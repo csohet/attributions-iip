@@ -49,7 +49,7 @@ const FOND = {
   dispense: { background: 'rgb(var(--gris-100))', color: 'rgb(var(--gris-600))' },
   non_encode: { background: 'color-mix(in srgb, var(--c-attente) 22%, white)', color: 'rgb(var(--gris-700))' },
 };
-const CASE = '2.25rem';
+const CASE = '1.625rem';
 const CHOIX = [['present', 'P', 'Présent'], ['retard', 'P*', 'Présent, en retard'], ['distance', 'M', 'Présent, à distance'], ['absent', 'A', 'Absent'],
   ['justifie', 'J', 'Absence justifiée (CM si certificat de l’étudiant)'], ['non_concerne', 'NC', 'Non concerné'], ['', '×', 'Effacer']];
 
@@ -281,29 +281,29 @@ export default function PresencesUE({ ueInitiale = null }) {
         </Encadre>)}
       {pj && pj.jours.length > 0 && (
         <div className="carte overflow-auto max-h-[62vh]">
-          <table className="tableau-quadrille grille-cases text-second border-collapse" data-numeros="non">
+          <table className="tableau-quadrille grille-cases text-[11px] leading-tight border-collapse" data-numeros="non">
             <thead className="sticky top-0 z-20">
               <tr className="tab-entete">
-                <th className="px-2 py-1.5 text-left sticky left-0 z-30 bg-inherit min-w-[190px]">Étudiant</th>
+                <th className="px-1.5 py-1 text-left sticky left-0 z-30 bg-inherit min-w-[150px]">Étudiant</th>
                 {pj.jours.map((j, ji) => (
                   <th key={j.cle} className={`p-0 align-bottom font-normal normal-case tracking-normal ${j.annule ? 'opacity-40' : ''} ${jalonsCol[ji] ? 'jalon' : ''}`} style={{ width: CASE, minWidth: CASE, maxWidth: CASE }}
                     title={j.creneaux.map(c => `${frl(c.date)} ${String(c.heure_debut || '').slice(0, 5)} ${c.cours_code}${c.cours ? ` ${c.cours}` : ''}${c.groupe ? ` · gr. ${c.groupe}` : ''}${c.profs.length ? ` · ${c.profs.join(', ')}` : ''}${c.double ? ' · SPLIT, comptée une fois' : ''}${c.annule ? ' · annulée' : ''}`).join('\n')}>
                     {jalonsCol[ji] && jalonsCol[ji].map(x => (
-                      <div key={x.k} className="text-[10px] font-bold text-center text-white leading-5" style={{ background: 'var(--c-epreuve)' }}
+                      <div key={x.k} className="text-[9px] font-bold text-center text-white leading-4" style={{ background: 'var(--c-epreuve)' }}
                         title={`${x.k === 10 ? 'Premier' : 'Cinquième'} dixième de l’UE : séance du ${frl(x.date)} (1/10 et 5/10 entre la première et la dernière séance, la séance la plus proche)`}>{x.nom}</div>))}
-                    <div className="mx-auto py-1.5 whitespace-nowrap overflow-hidden text-ellipsis text-left leading-tight"
-                      style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', maxHeight: '8.5rem' }}>
+                    <div className="mx-auto py-1 whitespace-nowrap overflow-hidden text-ellipsis text-left leading-none text-[10px]"
+                      style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', maxHeight: '7rem' }}>
                       <b className="text-slate-800">{fr(j.date)}</b> <span className="text-slate-600">{j.annule ? 'annulée' : j.cours_code}</span>
                     </div>
                     {!j.annule && j.tenu && (
-                      <button type="button" className="block w-full h-6 border-t border-slate-200 text-[10px] font-bold text-iip-blue hover:bg-slate-100" disabled={!!occupe}
+                      <button type="button" className="block w-full h-5 border-t border-slate-200 text-[9px] font-bold text-iip-blue hover:bg-slate-100" disabled={!!occupe}
                         title="Tous P : les cases vides de cette séance en « présent »" onClick={() => remplir({ seances: j.creneaux.filter(c => c.tenu).flatMap(c => c.seances) }, `en ${j.combinaison} (séances tenues)`)}>P</button>)}
                   </th>))}
-                <th className="sep px-2 py-1.5 text-right whitespace-nowrap" title={`Heures et périodes suivies (présences) sur les dues à ce jour, toutes activités : le chiffre de vérification. Une période = 50 minutes. ${dp(perDP?.ue)}`}>
+                <th className="sep px-1.5 py-1 text-right whitespace-nowrap" title={`Heures et périodes suivies (présences) sur les dues à ce jour, toutes activités : le chiffre de vérification. Une période = 50 minutes. ${dp(perDP?.ue)}`}>
                   Total UE{perDP?.ue ? <div className="font-normal normal-case tracking-normal text-slate-500">{nb(perDP.ue)} p. au DP</div> : null}</th>
-                <th className="px-2 py-1.5 text-right" title="Absences justifiées (heures · périodes), comptées à part">J</th>
+                <th className="px-1.5 py-1 text-right" title="Absences justifiées (heures · périodes), comptées à part">J</th>
                 {interne && pj.activites.map((a, ai) => (
-                  <th key={a.code} className={`${ai === 0 ? 'sep ' : ''}px-2 py-1.5 text-right whitespace-nowrap normal-case tracking-normal`} title={a.nom}>
+                  <th key={a.code} className={`${ai === 0 ? 'sep ' : ''}px-1.5 py-1 text-right whitespace-nowrap normal-case tracking-normal`} title={a.nom}>
                     <div className="font-semibold text-slate-800">{a.code}</div><div className="font-normal max-w-[7rem] truncate">{a.nom}</div>
                     {perDP?.cours?.[a.code] ? <div className="font-normal text-slate-500">{nb(perDP.cours[a.code])} p. au DP</div> : null}</th>))}
               </tr>
@@ -311,7 +311,7 @@ export default function PresencesUE({ ueInitiale = null }) {
             <tbody>
               {lignes.map(l => (
                 <tr key={l.etudiant.id} className="border-t border-slate-100 bg-white">
-                  <td className="px-2 py-0 sticky left-0 bg-white z-10 whitespace-nowrap" style={{ height: CASE }}>
+                  <td className="px-1.5 py-0 sticky left-0 bg-white z-10 whitespace-nowrap" style={{ height: CASE }}>
                     <b>{String(l.etudiant.nom || '').toUpperCase()}</b> {l.etudiant.prenom}
                     {l.ch && <b className="ml-1" title="Programme menant à une codiplômation : réputé assidu, prise de présences non obligatoire (circulaire 9764)">CH</b>}
                     {interne && l.en_defaut.length > 0 && <span className="ml-1 px-1.5 rounded-champ text-[10px] font-bold text-white" style={{ background: 'var(--c-refuse)' }}
@@ -334,20 +334,20 @@ export default function PresencesUE({ ueInitiale = null }) {
                     const st = foiDe(c)?.statut;
                     return (
                       <td key={j.cle} className={`p-0 text-center ${jal}`} style={{ width: CASE, height: CASE, ...(FOND[st] || {}) }}>
-                        <button type="button" onClick={ouvrir} className="w-full h-full text-[11px] font-semibold hover:opacity-80"
+                        <button type="button" onClick={ouvrir} className="w-full h-full text-[10px] font-semibold hover:opacity-80"
                           title={`${c.detail.map(x => `${x.cours_code}${x.groupe ? ` gr. ${x.groupe}` : ''}${x.profs.length ? ` · ${x.profs.join(', ')}` : ''}`).join('\n')}\nCliquer pour le détail`}>
                           {codeMoment(c)}
                         </button>
                       </td>);
                   })}
-                  <td className="sep px-2 text-right tabular-nums whitespace-nowrap" title={l.total.du ? `${nb(Math.round((l.total.taux || 0) * 1000) / 10)} % de présence sur ce qui est dû à ce jour · ${hp(l.total.present, l.total.du)}${perDP?.ue ? ` · ${nb(perDP.ue)} périodes au DP` : ''}` : ''}>
+                  <td className="sep px-1.5 text-right tabular-nums whitespace-nowrap" title={l.total.du ? `${nb(Math.round((l.total.taux || 0) * 1000) / 10)} % de présence sur ce qui est dû à ce jour · ${hp(l.total.present, l.total.du)}${perDP?.ue ? ` · ${nb(perDP.ue)} périodes au DP` : ''}` : ''}>
                     {l.total.du ? <>{hh(l.total.present)}/{hh(l.total.du)} h <span className="text-slate-500">· {pp(l.total.present)}/{pp(l.total.du)} p. · {pct(l.total.taux)}</span></> : '—'}
                   </td>
-                  <td className="px-2 text-right tabular-nums text-slate-500">{l.total.justifie ? `${hh(l.total.justifie)} h · ${pp(l.total.justifie)} p.` : ''}</td>
+                  <td className="px-1.5 text-right tabular-nums text-slate-500">{l.total.justifie ? `${hh(l.total.justifie)} h · ${pp(l.total.justifie)} p.` : ''}</td>
                   {interne && pj.activites.map((a, ai) => {
                     const x = l.activites[a.code];
                     return (
-                      <td key={a.code} className={`${ai === 0 ? 'sep ' : ''}px-2 text-right tabular-nums whitespace-nowrap`}
+                      <td key={a.code} className={`${ai === 0 ? 'sep ' : ''}px-1.5 text-right tabular-nums whitespace-nowrap`}
                         style={x?.en_defaut ? { color: 'var(--c-refuse)', fontWeight: 600 } : undefined}
                         title={x?.du ? `${a.code} ${a.nom} : ${hh(x.present)} h suivies sur ${hh(x.du)} h (${pp(x.present)} sur ${pp(x.du)} périodes${perDP?.cours?.[a.code] ? ` ; ${nb(perDP.cours[a.code])} au DP` : ''}) · absences injustifiées ${pct(x.taux_injustifie)}${x.en_defaut ? ' — en défaut' : ''}` : 'Rien de dû dans cette activité'}>
                         {x?.du ? <>{hh(x.present)}/{hh(x.du)} h <span className="text-slate-500">· {pp(x.present)}/{pp(x.du)} p.</span>{x.en_defaut ? ' !' : ''}</> : '—'}
