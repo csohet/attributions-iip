@@ -33,6 +33,7 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
   const [ecoleDefaut, setEcoleDefaut] = useState('HELB');
   const [retenus, setRetenus] = useState({});       // complet → Set des variantes décochées
   const [choixAmbigu, setChoixAmbigu] = useState({}); // nom → complet choisi
+  const [ecritAmbigu, setEcritAmbigu] = useState({}); // nom → nom complet tapé à la main
   const [compte, setCompte] = useState(null);
 
   const api = async (url, methode = 'GET', corps) => {
@@ -183,7 +184,7 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
             {!!P.ambigus.length && (
               <div className="space-y-1">
                 <div className="intertitre">Plusieurs personnes possibles</div>
-                <p className="text-second text-slate-500">À côté de chaque nom, les sections des examens où il paraît ; dans la liste, les sections de chaque candidat (classeur, ou liste de contacts d’où il vient). Quand un seul candidat enseigne dans la section, il est proposé : vérifiez avant d’écrire.</p>
+                <p className="text-second text-slate-500">À côté de chaque nom, les sections des examens où il paraît ; dans la liste, les sections de chaque candidat (classeur, ou liste de contacts d’où il vient). Quand un seul candidat enseigne dans la section, il est proposé : vérifiez avant d’écrire. Si la bonne personne n’est pas dans la liste, tapez son nom complet dans la case (NOM Prénom).</p>
                 {P.ambigus.map(a => {
                   const v = a.nom in choixAmbigu ? choixAmbigu[a.nom] : (a.suggere || '');
                   return (
@@ -195,17 +196,21 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
                         <option value="">— ne pas choisir —</option>
                         {a.candidats.map(c => <option key={c.complet} value={c.complet}>{`${c.complet}${c.sections?.size ? ` — ${[...c.sections].join(', ')}` : ''}${c.statut ? ` · ${c.statut}` : ''}${c.ecole ? ` · ${c.ecole}` : ''}`}</option>)}
                       </select>
-                      {a.suggere && v === a.suggere && <span className="text-second text-slate-500 whitespace-nowrap">proposé d’après la section</span>}
+                      <span className="text-second text-slate-500 shrink-0">ou</span>
+                      <input className="controle w-56 shrink-0" value={ecritAmbigu[a.nom] || ''} onChange={e => setEcritAmbigu(s => ({ ...s, [a.nom]: e.target.value }))}
+                        placeholder="NOM Prénom" aria-label={`Nom complet de ${a.nom}`} />
+                      {a.suggere && v === a.suggere && !ecritAmbigu[a.nom] && <span className="text-second text-slate-500 whitespace-nowrap">proposé d’après la section</span>}
                     </div>);
                 })}
               </div>)}
             <div className="flex justify-end">
               <button type="button" className="bouton-fort" disabled={occupe} onClick={() => {
                 const choixDe = a => (a.nom in choixAmbigu ? choixAmbigu[a.nom] : (a.suggere || ''));
-                const choisis = P.ambigus.filter(choixDe).map(a => {
+                const tapes = P.ambigus.filter(a => (ecritAmbigu[a.nom] || '').trim()).map(a => ({ complet: ecritAmbigu[a.nom].replace(/\s+/g, ' ').trim(), ecole: null, variantes: [a.nom] }));
+                const choisis = [...tapes, ...P.ambigus.filter(a => !(ecritAmbigu[a.nom] || '').trim() && choixDe(a)).map(a => {
                   const c = a.candidats.find(x => x.complet === choixDe(a));
                   return { complet: c.complet, ecole: c.ecole, variantes: [a.nom] };
-                });
+                })];
                 ecrireAnnuaire(P.propositions, choisis);
               }}>Écrire les noms complets cochés</button>
             </div>
