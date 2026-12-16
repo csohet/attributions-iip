@@ -2494,7 +2494,6 @@ function documentSyntheseFinances(p) {
     corps };
 }
 
-export 
 /* LA LISTE DES SLE, AU MODÈLE CAMPUS (Charles, 16/12/2026 : « un total à la fin : le total des étudiants, et les sous ; pas le reste » ;
    « le modèle Campus ; la police ne dépasse pas 10 »). Une bande par section avec son nombre d'étudiants et ses montants, puis l'ensemble. */
 const STYLES_SLE = `
@@ -2539,7 +2538,7 @@ function documentSLE(p) {
   return { corps: html, titre, entete: false, styles: STYLES_CAMPUS + STYLES_SLE, nom: `etudiants_SLE_${String(p.annee).replace(/\W/g, '')}` };
 }
 
-const RAPPORTS = [
+export const RAPPORTS = [
   // ── PILOTAGE ────────────────────────────────────────────────────────────
   /*
    * ── UN SEUL RAPPORT ETP, ET UNE PORTÉE ────────────────────────────────
