@@ -9,6 +9,9 @@ import { IconSend, IconX, IconDownload, IconMail, IconPrinter, IconFileTypePdf, 
 import EnvoiMailModal from './EnvoiMailModal.jsx';
 import { Fenetre } from './ui.jsx';
 import { useEnvoiMail } from '../lib/envoiMail.js';
+
+/* Le bureau sous la feuille : le gris de l'éditeur de Communication, pour que la page se détache. */
+const FOND_APERCU = '#C3CCD8';
 import { authHeaders } from '../lib/api.js';
 
 /* LES ACTIONS DE L'APERÇU SONT DES ICÔNES DANS LA BARRE BLEUE — comme Éditions : PDF, imprimante, avion, puis un filet avant la croix. Le libellé vit dans la bulle. */
@@ -61,8 +64,8 @@ export function PagesPdf({ url, titre }) {
     })();
     return () => { vivant = false; };
   }, [url, titre]);
-  if (echec) return <iframe src={url} title={titre} className="flex-1 w-full border-0 bg-gray-100" />;
-  return <div ref={boite} className="flex-1 overflow-auto bg-gray-100 py-6 space-y-6" />;
+  if (echec) return <iframe src={url} title={titre} className="flex-1 w-full border-0" style={{ background: FOND_APERCU }} />;
+  return <div ref={boite} className="flex-1 overflow-auto py-6 space-y-6" style={{ background: FOND_APERCU }} />;
 }
 
 export function IconeApercu({ Icone, titre, onClick, disabled = false, href = null, download = null }) {
@@ -300,7 +303,7 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
           <IconeApercu Icone={IconPrinter} titre="Imprimer" onClick={() => window.open(pdfUrl, '_blank')} />
           <IconeApercu Icone={IconDownload} titre="Enregistrer le PDF" href={pdfUrl} download={nomPdf} />
         </div>}>
-        <iframe src={pdfUrl} title={nomPdf} className="flex-1 w-full border-0 bg-gray-100" />
+        <iframe src={pdfUrl} title={nomPdf} className="flex-1 w-full border-0" style={{ background: FOND_APERCU }} />
       </Fenetre>);
   }
 
@@ -348,7 +351,7 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
         {/* ── iframe ── */}
         {feuille && <PagesPdf url={feuille} titre={nomFichier || titre} />}
         {composition && !feuille && (
-          <div className="flex-1 bg-gray-100 grid place-items-start justify-center pt-6">
+          <div className="flex-1 grid place-items-start justify-center pt-6" style={{ background: FOND_APERCU }}>
             <div className="bg-white shadow-pose w-[min(900px,calc(100vw-96px))] aspect-[210/297] grid place-items-center">
               <MessageAttente /></div>
           </div>)}
@@ -357,7 +360,8 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
           srcDoc={htmlAffiche}
           onLoad={() => setPret(true)}
           title={nomFichier || titre}
-          className={`flex-1 w-full border-0 bg-gray-100 ${feuille || composition ? 'hidden' : ''}`}
+          style={{ background: FOND_APERCU }}
+          className={`flex-1 w-full border-0 ${feuille || composition ? 'hidden' : ''}`}
         />
     </Fenetre>
       {choixEtud && <ChoixEtudiant onFermer={() => setChoixEtud(false)}

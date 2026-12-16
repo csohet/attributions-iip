@@ -774,7 +774,7 @@ const NOMS_LISTES = {
   'pae-a-regulariser': ['Les PAE à régulariser', 'non confirmés, non validés par l’étudiant, signalés comme faux'],
   'seconde-session': ['La seconde session et les décisions', 'ajournés et ce qu’ils représentent, refusés, faveurs'],
   'dossiers-incomplets': ['Les dossiers incomplets', 'sans adresse de l’institut, section, photo ou visite médicale'],
-  'etudiants-sle': ['Les étudiants SLE, par section', 'séjour limité aux études : matricule, nationalité, programme, onglet SLE'],
+  'etudiants-sle': ['Les étudiants SLE, par section', 'séjour limité aux études : matricule, nationalité, programme, périodes, DI et DIS'],
 };
 /* LES LISTES QUI VIVENT AILLEURS, montrées à leur question : un clic y mène (un onglet d'Éditions, ou l'écran où elles se tiennent). */
 const LIENS_LISTES = {

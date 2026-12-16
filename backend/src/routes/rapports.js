@@ -3366,10 +3366,11 @@ export const RAPPORTS = [
        les annexes SLE : nationalité, situation de séjour. */
     id: 'etudiants-sle', domaine: 'etudiants', params: ['annee', 'section'],
     libelle: 'Les étudiants en séjour limité aux études (SLE)',
-    aide: "Les inscrits de l'année marqués SLE sur leur fiche, section par section : matricule, nationalité, bloc, unités et ECTS du programme, ce que porte l'onglet SLE de la fiche (« à compléter » s'il est vide).",
+    aide: "Les inscrits de l'année marqués SLE sur leur fiche, section par section : matricule, nationalité, bloc, unités, ECTS et périodes étudiant du programme, droit d'inscription (DI) et droit d'inscription spécifique (DIS) quand l'étudiant y est soumis — les montants de la fiche d'inscription.",
     roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'],
     colonnes: COLS([['section', 'Section', 16], ['etudiant', 'Étudiant', 28], ['matricule', 'Matricule', 12], ['nationalite', 'Nationalité', 16],
-      ['bloc', 'Bloc', 8], ['ue', 'UE'], ['ects', 'ECTS'], ['onglet', 'Onglet SLE', 30], ['remarque', 'Sortie', 10]]),
+      ['bloc', 'Bloc', 8], ['ue', 'UE'], ['ects', 'ECTS'], ['periodes', 'Périodes étudiant'], ['di', 'DI (€)', 12], ['dis', 'DIS (€)', 12],
+      ['remarque', 'Sortie', 10]]),
     lignes: (p) => LE.etudiantsSLE(p.annee, sectionsControle(p)),
   },
   {
