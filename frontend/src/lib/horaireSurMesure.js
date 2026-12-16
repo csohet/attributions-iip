@@ -249,3 +249,66 @@ export function personnesDeLaSession(D, nomsDe, ecartes = new Set()) {
     .sort((a, b) => a.noms[0].nom.localeCompare(b.noms[0].nom, 'fr'));
   return { personnes: noms.map(n => ({ nom: n, n: compte.get(n) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), aConfirmer };
 }
+
+/* ───────────── L'annuaire : des noms complets pour les noms abrégés des examens ─────────────
+ * Charles, 16/12/2026 : les listes de la HELB ne disent souvent que « A.Dufrasne ». On dépose un annuaire (liste de contacts en texte,
+ * classeur des coordonnées) ; il ne quitte pas le navigateur — seuls les noms complets qu'on confirme s'écrivent, comme une réunion de noms. */
+const DOMAINES = [[/helb-prigogine\.be$/i, 'HELB'], [/institut-prigogine\.be$/i, 'IIP']];
+const estMaj = m => /[A-ZÀ-Ý]/.test(m) && m === m.toUpperCase();
+const capitaliser = m => m.toLowerCase().replace(/(^|[-' ])(\p{L})/gu, (x, a, b) => a + b.toUpperCase());
+/** « NOM Prénom » ou « Prénom NOM » → { nom, prenom, complet } ; null si l'on ne sait pas séparer. */
+export function lireNomComplet(brut) {
+  const mots = String(brut || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  if (mots.length < 2) return null;
+  // « de », « van », « la »… collés devant le nom en capitales appartiennent au nom.
+  const PART = /^(de|du|des|la|le|van|von|der|den|ter|ten|d'|el|al|ben)$/i;
+  const dansNom = mots.map(estMaj);
+  for (let i = mots.length - 2; i >= 0; i--) if (!dansNom[i] && dansNom[i + 1] && PART.test(mots[i])) dansNom[i] = true;
+  const nom = mots.filter((m, i) => dansNom[i]).map(m => m.toUpperCase()), prenom = mots.filter((m, i) => !dansNom[i]);
+  if (!nom.length || !prenom.length) return null;
+  const n = nom.join(' '), p = prenom.map(capitaliser).join(' ');
+  return { nom: n, prenom: p, complet: `${n} ${p}` };
+}
+/** Les lignes d'un annuaire → [{ complet, nom, prenom, courriel, ecole }]. `lignes` : tableaux de cellules (texte découpé aux tabulations,
+ *  ou feuille d'un classeur). La colonne du nom se reconnaît à son intitulé (« Nom… »), sinon c'est la première ; le courriel, à son « @ ». */
+export function lireAnnuaire(lignes) {
+  let col = 0, debut = 0;
+  const tete = lignes.findIndex(l => (l || []).some(c => /^\s*nom\b/i.test(String(c || ''))));
+  if (tete >= 0 && tete < 10) { col = lignes[tete].findIndex(c => /^\s*nom\b/i.test(String(c || ''))); debut = tete + 1; }
+  const vus = new Map();
+  for (const l of lignes.slice(debut)) {
+    const cel = (l || []).map(c => String(c ?? '').trim());
+    if (/^(nom du groupe|membres)/i.test(cel[0] || '')) continue;
+    const n = lireNomComplet(cel[col]);
+    if (!n) continue;
+    const courriel = cel.find(c => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(c)) || '';
+    const ecole = (DOMAINES.find(([re]) => re.test(courriel)) || [])[1] || null;
+    const k = sansAcc(n.complet);
+    if (!vus.has(k)) vus.set(k, { ...n, courriel, ecole });
+    else if (!vus.get(k).ecole && ecole) vus.get(k).ecole = ecole;
+  }
+  return [...vus.values()];
+}
+const memeNom = (a, b) => sansAcc(a).replace(/\s+/g, ' ') === sansAcc(b).replace(/\s+/g, ' ');
+/** Pour chaque nom de la session, l'entrée de l'annuaire qui le complète. Rend { propositions: [{ complet, ecole, variantes: [{ nom, n, approx }], deja }],
+ *  ambigus: [{ nom, candidats }] } — une proposition réunit tous les noms de la session qui mènent à la même entrée. */
+export function proposerDepuisAnnuaire(personnes, annuaire) {
+  const parEntree = new Map(), ambigus = [];
+  for (const p of personnes) {
+    if (annuaire.some(a => memeNom(a.complet, p.nom))) { const a = annuaire.find(x => memeNom(x.complet, p.nom)); (parEntree.get(a) || parEntree.set(a, { variantes: [], deja: true }).get(a)).deja = true; continue; }
+    let cand = annuaire.filter(a => nomsProches(p.nom, a.complet));
+    if (!cand.length) continue;
+    // Le nom de famille écrit tel quel l'emporte sur celui à une lettre près.
+    const A = analyserNom(p.nom);
+    const exacts = cand.filter(a => A.longs.every(m => analyserNom(a.nom).longs.includes(m) || analyserNom(a.prenom).longs.includes(m)));
+    if (exacts.length) cand = exacts;
+    if (cand.length > 1) { ambigus.push({ nom: p.nom, n: p.n, candidats: cand }); continue; }
+    const a = cand[0];
+    const e = parEntree.get(a) || parEntree.set(a, { variantes: [], deja: false }).get(a);
+    e.variantes.push({ nom: p.nom, n: p.n, approx: !exacts.length });
+  }
+  const propositions = [...parEntree.entries()].filter(([, e]) => e.variantes.length)
+    .map(([a, e]) => ({ complet: a.complet, ecole: a.ecole, variantes: e.variantes, deja: e.deja }))
+    .sort((x, y) => x.complet.localeCompare(y.complet, 'fr'));
+  return { propositions, ambigus: ambigus.sort((x, y) => x.nom.localeCompare(y.nom, 'fr')) };
+}

@@ -202,7 +202,7 @@ export function personnesExamens() {
 }
 
 /** Réunir des façons d'écrire sous un nom gardé. Le nom gardé ne pointe vers rien ; une variante déjà réunie ailleurs change de groupe. */
-export function reunirNoms({ variantes, nom }, qui) {
+export function reunirNoms({ variantes, nom, ecole }, qui) {
   const garde = propre(nom);
   if (garde.length < 3) throw erreur(400, 'Le nom gardé est trop court.');
   const V = [...new Set((variantes || []).map(propre).filter(Boolean))].filter(v => cleNom(v) !== cleNom(garde));
@@ -222,6 +222,9 @@ export function reunirNoms({ variantes, nom }, qui) {
         db.prepare('DELETE FROM salles_examens_personne WHERE nom = ?').run(p.nom);
       }
     }
+    // Venu d'un annuaire : l'école se pose si la personne n'en a pas encore.
+    if (['IIP', 'HELB', 'ASBL'].includes(ecole)) db.prepare(`INSERT INTO salles_examens_personne (nom, ecole, etp, par) VALUES (?,?,NULL,?)
+      ON CONFLICT(nom) DO UPDATE SET ecole = COALESCE(salles_examens_personne.ecole, excluded.ecole)`).run(garde, ecole, qui);
   })();
   return personnesExamens();
 }
