@@ -269,30 +269,60 @@ export function lireNomComplet(brut) {
   const n = nom.join(' '), p = prenom.map(capitaliser).join(' ');
   return { nom: n, prenom: p, complet: `${n} ${p}` };
 }
-/** Les lignes d'un annuaire → [{ complet, nom, prenom, courriel, ecole }]. `lignes` : tableaux de cellules (texte découpé aux tabulations,
- *  ou feuille d'un classeur). La colonne du nom se reconnaît à son intitulé (« Nom… »), sinon c'est la première ; le courriel, à son « @ ». */
-export function lireAnnuaire(lignes) {
-  let col = 0, debut = 0;
-  const tete = lignes.findIndex(l => (l || []).some(c => /^\s*nom\b/i.test(String(c || ''))));
-  if (tete >= 0 && tete < 10) { col = lignes[tete].findIndex(c => /^\s*nom\b/i.test(String(c || ''))); debut = tete + 1; }
+/** Les sections d'une étiquette (« Kiné-SI-Ergo », « Enseignants ORTHO de Vinci », « OPTO / ORTHO »), écrites comme dans l'horaire des examens. */
+const ALIAS_SECTION = { SF: 'BSF', SI: 'BIRSG', PED: 'PEDIA', SC: 'SCO', SCOM: 'SCO', GERIATRIE: 'GERIA', PSYCHOMOTRICITE: 'PSYCHOMOT' };
+const SECTIONS_CONNUES = new Set(['BIRSG', 'PODO', 'SIAMU', 'BSF', 'OPTO', 'ORTHO', 'HBD', 'PEDIA', 'CDS', 'KINE', 'PSYCHOMOT', 'ONCO', 'ERGO', 'AS',
+  'TIM', 'ARTHE', 'MSI', 'CREA', 'CAP', 'GERIA', 'COMAV', 'PARA', 'ATNUP', 'OPTI', 'SCO', 'AEJE', 'AESI']);
+export function sectionsDe(t) {
+  const r = new Set();
+  for (const m of sansAcc(t).split(/[^A-Z]+/)) { const k = ALIAS_SECTION[m] || m; if (SECTIONS_CONNUES.has(k)) r.add(k); }
+  return r;
+}
+/** Les lignes d'un annuaire → [{ complet, nom, prenom, courriel, ecole, sections, statut, source }]. `lignes` : tableaux de cellules
+ *  (texte découpé aux tabulations, ou feuille d'un classeur). La colonne du nom se reconnaît à son intitulé (« Nom… »), sinon c'est la
+ *  première ; le courriel, à son « @ » ; « Sections » et « Statut » à leur intitulé ; une liste de contacts donne ses sections par son nom. */
+export function lireAnnuaire(lignes, fichier = '') {
+  let col = 0, debut = 0, colSec = -1, colStat = -1;
+  const tete = lignes.findIndex(l => (l || []).some(c => /^\s*nom\b/i.test(String(c || '')) && !/groupe/i.test(String(c || ''))));
+  if (tete >= 0 && tete < 10) {
+    const T = lignes[tete].map(c => String(c || ''));
+    col = T.findIndex(c => /^\s*nom\b/i.test(c)); colSec = T.findIndex(c => /section/i.test(c)); colStat = T.findIndex(c => /statut/i.test(c));
+    debut = tete + 1;
+  }
+  let source = fichier.replace(/\.[a-z]+$/i, ''), secSource = sectionsDe(source);
   const vus = new Map();
   for (const l of lignes.slice(debut)) {
     const cel = (l || []).map(c => String(c ?? '').trim());
-    if (/^(nom du groupe|membres)/i.test(cel[0] || '')) continue;
+    if (/^nom du groupe/i.test(cel[0] || '')) { source = cel[1] || source; secSource = sectionsDe(source); continue; }
+    if (/^membres/i.test(cel[0] || '')) continue;
     const n = lireNomComplet(cel[col]);
     if (!n) continue;
     const courriel = cel.find(c => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(c)) || '';
     const ecole = (DOMAINES.find(([re]) => re.test(courriel)) || [])[1] || null;
+    const sections = new Set([...secSource, ...(colSec >= 0 ? sectionsDe(cel[colSec]) : [])]);
+    const statut = colStat >= 0 ? cel[colStat] : '';
     const k = sansAcc(n.complet);
-    if (!vus.has(k)) vus.set(k, { ...n, courriel, ecole });
-    else if (!vus.get(k).ecole && ecole) vus.get(k).ecole = ecole;
+    const a = vus.get(k);
+    if (!a) vus.set(k, { ...n, courriel, ecole, sections, statut, source });
+    else { if (!a.ecole && ecole) a.ecole = ecole; for (const x of sections) a.sections.add(x); a.statut = a.statut || statut; }
   }
   return [...vus.values()];
+}
+/** Deux annuaires réunis : une personne une fois, ses sections et sa source mises ensemble. */
+export function reunirAnnuaires(...listes) {
+  const m = new Map();
+  for (const a of listes.flat()) {
+    const k = sansAcc(a.complet), b = m.get(k);
+    if (!b) m.set(k, { ...a, sections: new Set(a.sections || []) });
+    else { if (!b.ecole && a.ecole) b.ecole = a.ecole; for (const x of a.sections || []) b.sections.add(x); b.statut = b.statut || a.statut;
+      if (a.source && !String(b.source).includes(a.source)) b.source = `${b.source} · ${a.source}`; }
+  }
+  return [...m.values()];
 }
 const memeNom = (a, b) => sansAcc(a).replace(/\s+/g, ' ') === sansAcc(b).replace(/\s+/g, ' ');
 /** Pour chaque nom de la session, l'entrée de l'annuaire qui le complète. Rend { propositions: [{ complet, ecole, variantes: [{ nom, n, approx }], deja }],
  *  ambigus: [{ nom, candidats }] } — une proposition réunit tous les noms de la session qui mènent à la même entrée. */
-export function proposerDepuisAnnuaire(personnes, annuaire) {
+export function proposerDepuisAnnuaire(personnes, annuaire, sectionsDuNom = new Map()) {
   const parEntree = new Map(), ambigus = [];
   for (const p of personnes) {
     if (annuaire.some(a => memeNom(a.complet, p.nom))) { const a = annuaire.find(x => memeNom(x.complet, p.nom)); (parEntree.get(a) || parEntree.set(a, { variantes: [], deja: true }).get(a)).deja = true; continue; }
@@ -302,7 +332,13 @@ export function proposerDepuisAnnuaire(personnes, annuaire) {
     const A = analyserNom(p.nom);
     const exacts = cand.filter(a => A.longs.every(m => analyserNom(a.nom).longs.includes(m) || analyserNom(a.prenom).longs.includes(m)));
     if (exacts.length) cand = exacts;
-    if (cand.length > 1) { ambigus.push({ nom: p.nom, n: p.n, candidats: cand }); continue; }
+    if (cand.length > 1) {
+      // La section des examens où le nom paraît départage : un seul candidat qui y enseigne est proposé (toujours à confirmer).
+      const S = sectionsDuNom.get(p.nom) || new Set();
+      const dans = cand.filter(a => [...(a.sections || [])].some(x => S.has(x)));
+      ambigus.push({ nom: p.nom, n: p.n, sections: [...S], candidats: cand, suggere: dans.length === 1 ? dans[0].complet : null });
+      continue;
+    }
     const a = cand[0];
     const e = parEntree.get(a) || parEntree.set(a, { variantes: [], deja: false }).get(a);
     e.variantes.push({ nom: p.nom, n: p.n, approx: !exacts.length });
