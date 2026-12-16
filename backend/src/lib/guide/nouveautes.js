@@ -14,18 +14,18 @@ export const ajouts = {
   ],
   etudiants: [
     {
-      titre: "Les motifs d'exemption du DIS : tous ceux de l'ETNIC",
+      titre: "Le DIS : les motifs d'exemption de la circulaire, et l'exemption d'office des SLE",
       pour: 'sec dir',
       ou: "La fiche de l'étudiant → onglet DI → Droit d'inscription spécifique → motif d'exemption.",
-      texte: "La liste des motifs d'exemption du DIS porte tous les motifs de la nomenclature de l'ETNIC, dans son ordre et précédés de leur code (C01 à C13) : obligation scolaire, ressortissant de l'Union européenne, parents ou tuteur belges, parents ou tuteur non belges résidant en Belgique, conjoint résidant en Belgique, activité ou revenu de remplacement, réfugié ou candidat réfugié, CPAS, admis à séjourner plus de 3 mois, demande de régularisation, juge de la jeunesse, tutelle officieuse, article 42bis du décret du 30/06/1998. « Regroupement familial » et « Protection subsidiaire ou temporaire » sont des motifs à part, envoyés à l'ETNIC sous C09. Les bourses (coopération, accord culturel) et la convention européenne d'établissement restent, sans code ETNIC propre.",
-      savoir: ["Une exemption déjà encodée ne change pas.", "Les bourses et la convention européenne se traduisent à la main dans Configuration → Échanges → ETNIC.", "« Séjour limité aux études » (C50) n'est pas une exemption : la circulaire 8681 soumet ces étudiants au DIS."],
+      texte: "La liste des motifs d'exemption du DIS suit la circulaire 8681, dans son ordre, chacun précédé de son code ETNIC : obligation scolaire (C01), ressortissant de l'Union européenne (C02), parents ou tuteur belges (C03) ou non belges résidant en Belgique (C04), conjoint résidant en Belgique (C05), travail ou revenu de remplacement en Belgique (C06), protection internationale ou réfugié reconnu (C07), CPAS (C08), admis à séjourner plus de trois mois ou autorisé à s'établir (C09), régularisation (C10), juge de la jeunesse (C11), tutelle officieuse (C12), article 42bis du décret du 30/06/1998 (C13), puis SLE (C50). Un étudiant marqué « séjour limité aux études » sur sa fiche est exempté d'office, sous le motif SLE.",
+      savoir: ["« Regroupement familial » est un libellé du motif 9 (art. 10 de la loi du 15/12/1980) ; la protection subsidiaire ou temporaire, du motif 7.", "Les bourses et la convention européenne d'établissement viennent de l'A.E. du 25/09/1991 : elles n'ont pas de code ETNIC et se traduisent à la main dans Configuration → Échanges → ETNIC.", "Une exemption déjà encodée ne change pas."],
     },
     {
       titre: "Les étudiants SLE : la liste et toutes les fiches d'inscription, par section",
       pour: 'sec dir',
       ou: "Éditions → Étudiants → Listes et rapports → « Les étudiants SLE, par section » ; Éditions → Étudiants → Documents → Des étudiants.",
       texte: "La liste : les inscrits de l'année marqués « séjour limité aux études » sur leur fiche, une bande par section avec son nombre, numérotés — matricule, nationalité, bloc, unités, ECTS et périodes étudiant du programme, le droit d'inscription (DI) et, quand l'étudiant y est soumis, le droit d'inscription spécifique (DIS) — les montants de sa fiche d'inscription. En PDF ou en Excel. Les fiches d'inscription : dans Documents → Des étudiants, choisir « Toutes les sections » (ou une section), puis « SLE seulement » au-dessus de la liste, « tout cocher », cocher « Fiche d'inscription / reçu » : elles sortent rangées par section, puis par nom.",
-      savoir: ["Être SLE, c'est la case de la fiche de l'étudiant (Identité) : la même règle que Gestion → Population.", "Un étudiant SLE est soumis d’office au DIS (circulaire 8681), sauf exemption choisie dans l’onglet DI de sa fiche : 30 € par période hebdomadaire — périodes des UE suivies ÷ 40, arrondi vers le bas —, au plus 238 €.", "La liste est réservée à la direction et au secrétariat."],
+      savoir: ["Être SLE, c'est la case de la fiche de l'étudiant (Identité) : la même règle que Gestion → Population.", "Un étudiant SLE est exempté du DIS (circulaire 8681, mention « SLE ») : la colonne DIS le dit.", "La liste est réservée à la direction et au secrétariat."],
     },
     {
       titre: "La situation professionnelle, et les statistiques par section",
