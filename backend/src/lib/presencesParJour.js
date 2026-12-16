@@ -21,6 +21,7 @@
 import { minutesDe } from './cep.js';
 
 const RANG = { present: 0, justifie: 1, absent: 2, non_encode: 3 };
+const RANG_CASE = { ...RANG, dispense: 4, non_concerne: 5 };
 const NON_DU = new Set(['hors_groupe', 'avant_inscription', 'sortie', 'codiplomation', 'non_concerne']);
 
 /** Le statut d'un créneau, lu sur les cases de ses séances. */
@@ -118,6 +119,11 @@ export function presencesParJour(g, { cours = {}, profs = {}, seuil = 0.4, aujou
       });
       // UNE COLONNE, UNE SÉANCE DUE : si plusieurs groupes le concernent (pas de répartition), une seule compte,
       // celle qui fait foi (présent, sinon justifié, sinon absent, sinon non encodé) — comme une SPLIT.
+      // LA LETTRE DE LA CASE : celle de la séance qui fait foi (P, P*, M, CM, J, A, NE ; D ou NC si rien n'est dû).
+      const foi = [...jour.detail].sort((x, y) => (RANG_CASE[x.statut] ?? 9) - (RANG_CASE[y.statut] ?? 9))[0];
+      jour.statut = foi?.statut || null;
+      jour.code = !foi ? '' : foi.statut === 'dispense' ? 'D' : foi.statut === 'non_encode' ? 'NE' : foi.statut === 'non_concerne' ? 'NC'
+        : (foi.seances.find(y => y.case?.statut === foi.statut)?.case?.code || '');
       if (dus.length) {
         const { c, statut } = dus.sort((x, y) => RANG[x.statut] - RANG[y.statut])[0];
         jour.foi = c.cours_code;
