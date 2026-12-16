@@ -123,7 +123,8 @@ export function poserRenfort(id, { nom, retirer }, qui) {
  *  2 orange, sans case = vert ; « toute l'année » et le premier quadrimestre), ses séances de cours pendant la session, les renforts,
  *  et les déplacements. `du`/`au` = les jours de la session. */
 export function disponibilitesExamens(id, { du, au } = {}) {
-  const { annee, enseignants } = chargesEnseignants(id);
+  const { annee, enseignants: ens0 } = chargesEnseignants(id);
+  const enseignants = [...ens0, ...chargesSaisies()];
   const base = db.prepare('SELECT jour, debut, fin FROM planning_base ORDER BY jour, debut').all().map(b => ({ jour: b.jour, h1: minutes(b.debut), h2: minutes(b.fin), debut: b.debut }));
   const ids = new Set(enseignants.map(e => String(e.id)));
   const agenda = new Map();
@@ -168,4 +169,96 @@ export function poserSurveillances(id, liste, qui, poserSurveillant) {
     }
   })();
   return { poses: n, deja };
+}
+
+/* ─── LES PERSONNES DE LA SESSION (Charles, 16/12/2026 : « je dois faire les rapprochements entre noms et prénoms proches… car ils sont
+ * en HE » ; tranché : Lucie propose, on confirme et on choisit le nom gardé ; la charge d'une personne de la HELB se saisit à la main ;
+ * une face « Les personnes »). Deux registres, pour tout le campus (ils valent d'une session et d'un fichier à l'autre) :
+ *  · `salles_examens_alias` : une façon d'écrire un nom (« A. DUPONT », « Dupont A ») → le nom gardé. `donneesServies` récrit avec lui
+ *    les titulaires, les surveillants du fichier et les surveillances posées : tout le simulateur ne voit plus qu'une personne ;
+ *  · `salles_examens_personne` : le nom gardé, son école, et sa charge (ETP) quand Lucie n'a pas sa fiche (la HELB). Une charge saisie
+ *    entre dans le dû (4 h par dixième) comme celle d'un enseignant de l'IIP. */
+export function migrerPersonnesExamens() {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS salles_examens_alias (
+      variante TEXT PRIMARY KEY,
+      nom TEXT NOT NULL,
+      par TEXT, le TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS salles_examens_personne (
+      nom TEXT PRIMARY KEY,
+      ecole TEXT,
+      etp REAL,
+      par TEXT, le TEXT DEFAULT (datetime('now')));
+  `);
+}
+export const cleNom = n => String(n || '').replace(/\s+/g, ' ').trim().toUpperCase();
+const propre = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+
+export function personnesExamens() {
+  return {
+    alias: Object.fromEntries(db.prepare('SELECT variante, nom FROM salles_examens_alias').all().map(a => [a.variante, a.nom])),
+    personnes: db.prepare('SELECT nom, ecole, etp, par, le FROM salles_examens_personne ORDER BY nom').all(),
+  };
+}
+
+/** Réunir des façons d'écrire sous un nom gardé. Le nom gardé ne pointe vers rien ; une variante déjà réunie ailleurs change de groupe. */
+export function reunirNoms({ variantes, nom }, qui) {
+  const garde = propre(nom);
+  if (garde.length < 3) throw erreur(400, 'Le nom gardé est trop court.');
+  const V = [...new Set((variantes || []).map(propre).filter(Boolean))].filter(v => cleNom(v) !== cleNom(garde));
+  if (!V.length) throw erreur(400, 'Rien à réunir.');
+  db.transaction(() => {
+    const ins = db.prepare(`INSERT INTO salles_examens_alias (variante, nom, par) VALUES (?,?,?)
+      ON CONFLICT(variante) DO UPDATE SET nom = excluded.nom, par = excluded.par, le = datetime('now')`);
+    for (const v of V) ins.run(cleNom(v), garde, qui);
+    db.prepare('DELETE FROM salles_examens_alias WHERE variante = ?').run(cleNom(garde));
+    // Ce qui pointait vers une variante pointe désormais vers le nom gardé ; sa charge saisie suit si le nom gardé n'en a pas.
+    for (const v of V) {
+      db.prepare('UPDATE salles_examens_alias SET nom = ? WHERE upper(nom) = ?').run(garde, cleNom(v));
+      const p = db.prepare('SELECT * FROM salles_examens_personne WHERE upper(nom) = ?').get(cleNom(v));
+      if (p) {
+        db.prepare(`INSERT INTO salles_examens_personne (nom, ecole, etp, par) VALUES (?,?,?,?)
+          ON CONFLICT(nom) DO UPDATE SET ecole = COALESCE(salles_examens_personne.ecole, excluded.ecole), etp = COALESCE(salles_examens_personne.etp, excluded.etp)`).run(garde, p.ecole, p.etp, qui);
+        db.prepare('DELETE FROM salles_examens_personne WHERE nom = ?').run(p.nom);
+      }
+    }
+  })();
+  return personnesExamens();
+}
+/** Séparer : la variante redevient une personne à part. */
+export function separerNom({ variante }) {
+  db.prepare('DELETE FROM salles_examens_alias WHERE variante = ?').run(cleNom(variante));
+  return personnesExamens();
+}
+/** L'école et la charge (ETP, 0 à 1,5) d'une personne ; vide = inconnue. */
+export function poserPersonne({ nom, ecole, etp }, qui) {
+  const n = propre(nom); if (n.length < 3) throw erreur(400, 'Nom manquant.');
+  const e = ['IIP', 'HELB', 'ASBL'].includes(ecole) ? ecole : null;
+  const x = etp === '' || etp == null ? null : Number(String(etp).replace(',', '.'));
+  if (x != null && !(x >= 0 && x <= 1.5)) throw erreur(400, 'Une charge va de 0 à 1,5 ETP.');
+  db.prepare(`INSERT INTO salles_examens_personne (nom, ecole, etp, par) VALUES (?,?,?,?)
+    ON CONFLICT(nom) DO UPDATE SET ecole = excluded.ecole, etp = excluded.etp, par = excluded.par, le = datetime('now')`).run(n, e, x, qui);
+  return personnesExamens();
+}
+
+/** Récrire les noms d'un horaire servi avec les noms gardés (titulaires, surveillants du fichier, surveillances posées). */
+const SEP_TIT = /[,;\/\n]|\s+et\s+|\s+-\s+|-(?=[A-Za-zÀ-ÿ]\.)/;
+const couper = x => String(x).split(/\s+-\s+|-(?=[A-Za-zÀ-ÿ]\.)/).map(y => y.trim()).filter(Boolean);
+export function canoniserNoms(ex) {
+  const { alias } = personnesExamens();
+  if (!Object.keys(alias).length) return;
+  const c = n => alias[cleNom(n)] || n;
+  for (const l of ex.lignes || []) {
+    if (l.titulaire) l.titulaire = [...new Set(String(l.titulaire).split(SEP_TIT).map(x => x.trim()).filter(Boolean).map(c))].join(', ');
+    if (Array.isArray(l.surveillants)) l.surveillants = [...new Set(l.surveillants.flatMap(couper).map(c))];
+  }
+  for (const s of ex.surveillances || []) s.nom = c(s.nom);
+}
+
+/** La charge saisie des personnes sans fiche dans Lucie, au format des enseignants (nom de famille, initiales en prénom). */
+export function chargesSaisies() {
+  return db.prepare('SELECT nom, ecole, etp FROM salles_examens_personne WHERE etp IS NOT NULL AND etp > 0').all().map(p => {
+    const mots = String(p.nom).replace(/\./g, ' ').split(/\s+/).filter(Boolean).filter(m => !/^(MME|MMES|M|MR|DR|PR|MLLE)$/i.test(m));
+    return { id: `p:${p.nom}`, nom: mots.filter(m => m.length > 2).join(' ') || p.nom, prenom: mots.filter(m => m.length <= 2).join(' '), etp: p.etp, ecole: p.ecole || 'HELB', saisie: true };
+  });
 }

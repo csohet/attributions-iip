@@ -14,7 +14,7 @@ import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
 import { completerJanvier } from '../lib/completerJanvier.js';
 import { migrerSurveillancesJanvier, bancsExamens, poserBancs, poserDamier, modelesExamens, poserModelesExamens, poserRegleSurveillants, modelesDeDepart, chargesEnseignants, poserSurveillant, defaireSurveillant, surveillancesPosees } from '../lib/surveillancesJanvier.js';
-import { migrerHoraireSurMesure, proposerDeplacements, deciderDeplacement, poserRenfort, disponibilitesExamens, poserSurveillances, deplacementsDe } from '../lib/horaireSurMesure.js';
+import { migrerHoraireSurMesure, migrerPersonnesExamens, personnesExamens, reunirNoms, separerNom, poserPersonne, chargesSaisies, proposerDeplacements, deciderDeplacement, poserRenfort, disponibilitesExamens, poserSurveillances, deplacementsDe } from '../lib/horaireSurMesure.js';
 import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier, viderJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
 import { migrerLocauxCampus, listeLocaux, poserLocal, poserRapprochement, poserLocalPlan, locauxDesPlansCorriges, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
@@ -23,7 +23,7 @@ import { migrerHoraireCampus, changementsActifs, appliquerChangements, horaireSe
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
 try { migrerRetouchesJanvier(); } catch (e) { console.error('[migration] session de janvier :', e.message); }
-try { migrerHoraireSurMesure(); } catch (e) { console.error('[migration] horaire sur mesure :', e.message); }
+try { migrerHoraireSurMesure(); migrerPersonnesExamens(); } catch (e) { console.error('[migration] horaire sur mesure :', e.message); }
 try { migrerSurveillancesJanvier(); } catch (e) { console.error('[migration] surveillances de janvier :', e.message); }
 try { migrerAttributionSalles(); } catch (e) { console.error('[migration] attribution des salles :', e.message); }
 try { migrerHoraireCampus(); } catch (e) { console.error('[migration] horaire du campus :', e.message); }
@@ -242,7 +242,12 @@ r.delete('/:id/examens', ...gerer, essaye((id, req) => viderJanvier(id, qui(req)
 r.get('/:id/examens/retouches', ...gerer, essaye(id => retouchesJanvier(id)));
 r.put('/:id/examens/retouche', ...gerer, essaye((id, req) => retoucher(id, req.body || {}, qui(req))));
 /* LE GESTIONNAIRE DES EXAMENS : le plan des bancs des locaux, et les surveillants posés à la main (`lib/surveillancesJanvier.js`). */
-r.get('/:id/examens/charges', ...gerer, repondre2(req => chargesEnseignants(Number(req.params.id))));
+r.get('/:id/examens/charges', ...gerer, repondre2(req => { const c = chargesEnseignants(Number(req.params.id)); return { ...c, enseignants: [...c.enseignants, ...chargesSaisies()] }; }));
+/* LES PERSONNES DE LA SESSION : noms réunis (pour tout le campus) et charge saisie des personnes sans fiche (la HELB). */
+r.get('/campus/examens-personnes', ...gerer, repondre2(() => personnesExamens()));
+r.put('/campus/examens-personnes/reunir', ...gerer, repondre2(req => reunirNoms(req.body || {}, qui(req))));
+r.put('/campus/examens-personnes/separer', ...gerer, repondre2(req => separerNom(req.body || {})));
+r.put('/campus/examens-personnes/personne', ...gerer, repondre2(req => poserPersonne(req.body || {}, qui(req))));
 r.get('/campus/examens-modeles', ...gerer, repondre2(() => ({ ...modelesExamens(), depart: modelesDeDepart() })));
 r.put('/campus/examens-modeles', authRequired, roleRequired('admin'), repondre2(req => poserModelesExamens(req.body || {})));
 r.get('/campus/examens-bancs', ...gerer, repondre2(() => bancsExamens()));

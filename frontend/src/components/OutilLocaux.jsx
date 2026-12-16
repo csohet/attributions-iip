@@ -14,13 +14,14 @@ import { demander, saisir } from '../lib/dialogue.jsx';
 import { Fenetre, EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide, RailLateral } from './ui.jsx';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { reglageComplet, effectifsAvecPertes, bilanPertes, placesPerdues, uesPourExceptions, BLOCS_ABANDON, TAUX_DEFAUT, MOIS_Q2, reste } from '../lib/pertesLocaux.js';
-import { IconChevronRight, IconChevronDown, IconGripVertical, IconLink, IconSchool, IconCalendarWeek, IconUsers, IconArrowsShuffle } from '@tabler/icons-react';
+import { IconChevronRight, IconChevronDown, IconGripVertical, IconLink, IconSchool, IconCalendarWeek, IconUsers, IconArrowsShuffle, IconUserCheck } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 import StatsSalles from './StatsSalles.jsx';
 import SessionJanvier, { DepotExamens } from './SessionJanvier.jsx';
 import GestionExamens from './GestionExamens.jsx';
 import HoraireSurMesure from './HoraireSurMesure.jsx';
+import PersonnesExamens from './PersonnesExamens.jsx';
 import { ImpactQ1 } from './AttributionSalles.jsx';
 import PlansCampus from './PlansCampus.jsx';
 import { locauxDesPlans, propositionDuPlan, poserCorrections, codeLocal } from '../lib/plansCampus.js';
@@ -86,7 +87,7 @@ const PARTIES = [
   { cle: 'stats', libelle: 'Statistiques', icone: IconChartBar, vues: [
     ['occupation', 'L’occupation', IconChartBar], ['perdues', 'Les places perdues', IconArmchair], ['bilan', 'Les pertes d’effectifs', IconTrendingDown], ['impact', 'Ce que la proposition aurait changé', IconArrowsDiff]] },
   // LES EXAMENS (Charles, 14/12 : « un onglet spécial examens », avec Vanessa) : la session de janvier, que Hyperplanning ne gère pas.
-  { cle: 'examens', libelle: 'Examens', icone: IconSchool, vues: [['janvier', 'La session de janvier', IconSchool], ['gestion', 'Le gestionnaire', IconUsers], ['mesure', 'L’horaire sur mesure', IconArrowsShuffle]] },
+  { cle: 'examens', libelle: 'Examens', icone: IconSchool, vues: [['janvier', 'La session de janvier', IconSchool], ['gestion', 'Le gestionnaire', IconUsers], ['mesure', 'L’horaire sur mesure', IconArrowsShuffle], ['personnes', 'Les personnes', IconUserCheck]] },
 ];
 const PARTIE_DE = Object.fromEntries(PARTIES.flatMap(p => p.vues.map(([v]) => [v, p.cle])));
 /** Les vues qui lisent l'horaire d'Hyperplanning : sans export déposé, elles l'attendent. */
@@ -232,6 +233,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {/* 4 STATISTIQUES */}
       {h && vue === 'classe' && <HoraireCampus key={`c${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face="section" sansChoix />}
+      {vue === 'personnes' && <PersonnesExamens key={`p${simulationId}`} donnees={donnees} simulationId={simulationId} onDonnees={onDonnees} />}
       {vue === 'mesure' && <HoraireSurMesure key={`m${simulationId || jeton}`} donnees={donnees} simulationId={simulationId} jeton={jeton} code={code} onDonnees={onDonnees} />}
       {vue === 'gestion' && <GestionExamens key={simulationId || jeton} donnees={donnees} simulationId={simulationId} />}
       {vue === 'janvier' && (donnees?.examens ? <SessionJanvier key={simulationId || jeton} donnees={donnees} simulationId={simulationId} />

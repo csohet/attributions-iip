@@ -124,11 +124,15 @@ export function affectationPourLeFichier(P) {
 /** Un nombre dans les colonnes SURVEILLANCE (« 2 », « 1 surveillant supplémentaire ») est un nombre de surveillants demandés, pas une
  *  personne (Charles, 14/12 : « c'est quoi ces nombres ? »). Pour les horaires lus avant que le serveur ne les sépare. */
 export const estNombreSurv = x => /^\d+(\s+surveillants?\b.*)?$/i.test(String(x).trim());
-export const nomsSurveillants = l => (l.surveillants || []).filter(x => !estNombreSurv(x));
+/** Deux personnes dans une même case, séparées par un tiret (« A.Dupont - B.Martin », « A.Dupont-B.Martin ») ; un nom composé
+ *  (« Van-Damme ») reste entier : le tiret ne sépare que devant une initiale suivie d'un point, ou entouré d'espaces. */
+export const SEP_PERSONNES = /\s+-\s+|-(?=[A-Za-zÀ-ÿ]\.)/;
+const couperNoms = x => String(x).split(SEP_PERSONNES).map(y => y.trim()).filter(Boolean);
+export const nomsSurveillants = l => (l.surveillants || []).filter(x => !estNombreSurv(x)).flatMap(couperNoms);
 export const besoinSurveillants = l => (l.surv_besoin || 0) + (l.surveillants || []).filter(estNombreSurv).reduce((t, x) => t + Number(/^\d+/.exec(String(x).trim())[0]), 0);
 
 /** Les titulaires d'une épreuve (la colonne TITULAIRE(S) peut en nommer plusieurs). */
-export const titulairesDe = l => String(l.titulaire || '').split(/[,;\/\n]|\s+et\s+/).map(x => x.trim()).filter(Boolean);
+export const titulairesDe = l => String(l.titulaire || '').split(/[,;\/\n]|\s+et\s+/).flatMap(couperNoms);
 /** QUI SURVEILLE UNE ÉPREUVE (Charles, 14/12 : « tous surveillent ») : à un écrit, chaque titulaire nommé est présent et surveille,
  *  avec les personnes des colonnes SURVEILLANCE ; ailleurs, seules ces colonnes. Rend [{ nom, titulaire }], sans doublon. */
 export function surveillantsDe(l) {

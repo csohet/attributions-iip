@@ -179,3 +179,73 @@ export function proposerSurveillants(S, dispo, { maxRenfort = 16 * 60 } = {}) {
 }
 
 export { dateC, heure };
+
+/* ─── LES NOMS PROCHES (Charles, 16/12/2026 : « je dois faire les rapprochements entre noms et prénoms proches… car ils sont en HE ») ───
+ * Lucie PROPOSE des groupes ; on confirme et on choisit le nom gardé (serveur : `salles_examens_alias`). Deux écritures sont proches
+ * quand leurs noms de famille (mots de plus de deux lettres) sont les mêmes, l'un contenu dans l'autre (« DUPONT » / « Jean DUPONT »),
+ * ou à une lettre près (« DUPOND » / « DUPONT », dès cinq lettres) — et que leurs initiales ne se contredisent pas. */
+const TITRES_N = new Set(['MME', 'MMES', 'M', 'MR', 'MM', 'DR', 'PR', 'MLLE', 'MADAME', 'MONSIEUR', 'PROF']);
+const sansAcc = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z' -]/g, ' ').replace(/\s+/g, ' ').trim();
+export function analyserNom(n) {
+  const mots = sansAcc(String(n).replace(/\./g, ' ')).split(' ').filter(m => m && !TITRES_N.has(m));
+  return { longs: mots.filter(m => m.replace(/[-']/g, '').length > 2), inits: mots.filter(m => m.replace(/[-']/g, '').length <= 2).map(m => m[0]) };
+}
+const unePres = (a, b) => {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, d = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++d > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return d + (a.length - i) + (b.length - j) <= 1;
+};
+export function nomsProches(x, y) {
+  const A = analyserNom(x), B = analyserNom(y);
+  if (!A.longs.length || !B.longs.length) return false;
+  // Le plus court (en mots longs) doit se retrouver dans l'autre, mot pour mot ou à une lettre près.
+  const [P, G] = A.longs.length <= B.longs.length ? [A, B] : [B, A];
+  const reste = [...G.longs];
+  for (const m of P.longs) { const k = reste.findIndex(r => unePres(m, r)); if (k < 0) return false; reste.splice(k, 1); }
+  // Le prénom : ce que l'un en dit (initiales, ou mots en plus du nom de famille) ne doit pas contredire l'autre. Qui n'en dit rien
+  // ne contredit personne (« Mme MARTIN » ~ « MARTIN C. »).
+  const prenomDe = (Z, W) => [...Z.inits, ...Z.longs.filter(m => !W.longs.some(r => unePres(m, r))).map(m => m[0])];
+  const pa = prenomDe(A, B), pb = prenomDe(B, A);
+  return !pa.length || !pb.length || pa.some(i => pb.includes(i));
+}
+/** Un nom qui ne dit rien du prénom (« DUPONT », « Mme DUPONT ») : il ne se rattache qu'à un seul groupe, jamais il n'en réunit deux. */
+const sansPrenom = n => { const a = analyserNom(n); return !a.inits.length && a.longs.length <= 1; };
+/** Toutes les personnes que nomme la session (titulaires, surveillants du fichier, surveillances posées), avec leur nombre d'apparitions,
+ *  et les groupes de noms proches encore à confirmer. `ecartes` : les groupes déjà jugés « pas les mêmes » (leurs signatures). */
+export function personnesDeLaSession(D, nomsDe, ecartes = new Set()) {
+  const compte = new Map();
+  const ajouter = n => { const k = String(n || '').replace(/\s+/g, ' ').trim(); if (k.replace(/[^A-Za-z]/g, '').length < 3) return; compte.set(k, (compte.get(k) || 0) + 1); };
+  for (const l of D.examens.lignes) for (const n of nomsDe(l)) ajouter(n);
+  for (const s of D.examens.surveillances || []) if (s.sens !== 'retrait') ajouter(s.nom);
+  const noms = [...compte.keys()];
+  // Regrouper par proximité (union-find), en ne comparant que des noms qui partagent une lettre de tête de nom de famille.
+  const pere = new Map(noms.map(n => [n, n]));
+  const racine = n => { while (pere.get(n) !== n) n = pere.get(n); return n; };
+  const parTete = new Map();
+  for (const n of noms) for (const m of analyserNom(n).longs) { const t = m.slice(0, 2); (parTete.get(t) || parTete.set(t, []).get(t)).push(n); }
+  const paires = [];
+  for (const L of parTete.values()) for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) {
+    if (L[i] !== L[k] && nomsProches(L[i], L[k])) paires.push([L[i], L[k]]);
+  }
+  for (const [a, b] of paires) if (!sansPrenom(a) && !sansPrenom(b)) pere.set(racine(a), racine(b));
+  for (const n of noms.filter(sansPrenom)) {
+    const cibles = new Set(paires.filter(([a, b]) => a === n || b === n).map(([a, b]) => (a === n ? b : a)).filter(m => !sansPrenom(m)).map(racine));
+    const nus = paires.filter(([a, b]) => (a === n || b === n) && sansPrenom(a === n ? b : a)).map(([a, b]) => (a === n ? b : a));
+    if (cibles.size === 1) pere.set(racine(n), [...cibles][0]);
+    else if (!cibles.size) for (const m of nus) pere.set(racine(m), racine(n));
+  }
+  const groupes = new Map();
+  for (const n of noms) { const r = racine(n); (groupes.get(r) || groupes.set(r, []).get(r)).push(n); }
+  const aConfirmer = [...groupes.values()].filter(g => g.length > 1)
+    .map(g => g.sort((a, b) => compte.get(b) - compte.get(a) || b.length - a.length))
+    .map(g => ({ signature: [...g].sort().join(' | '), noms: g.map(n => ({ nom: n, n: compte.get(n) })) }))
+    .filter(g => !ecartes.has(g.signature))
+    .sort((a, b) => a.noms[0].nom.localeCompare(b.noms[0].nom, 'fr'));
+  return { personnes: noms.map(n => ({ nom: n, n: compte.get(n) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), aConfirmer };
+}
