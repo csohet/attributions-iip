@@ -23,6 +23,7 @@ import { envelopperDocument } from './document.js';
 import { minutesDe, MOTIFS_JUSTIFIES, dispenses } from './cep.js';
 import { dixiemeUE } from './datesReelles.js';
 import { presencesParJour } from './presencesParJour.js';
+import { periodesEtudiantUE } from './periodesUE.js';
 
 /* LES CODES DU REGISTRE : P présent (P* en retard) · M présent à un cours à distance
    · A absent · CM absence couverte par le certificat médical DE L'APPRENANT (comptée présence effective au comptage) · J autre absence
@@ -50,6 +51,24 @@ const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const fr = d => String(d || '').slice(0, 10).split('-').reverse().join('/');
 const jm = d => { const [, m, j] = String(d || '').slice(0, 10).split('-'); return `${j}/${m}`; };
 const h = m => { const x = Math.round(m); return `${Math.floor(x / 60)}h${String(x % 60).padStart(2, '0')}`; };
+/* LES PÉRIODES (Charles, 16/12/2026 : « surtout aussi en périodes — le nombre de périodes du DP ») : une période = 50 minutes ;
+   les heures restent à côté. */
+export const MINUTES_PERIODE = 50;
+export const enPeriodes = m => Math.round((Number(m) || 0) / MINUTES_PERIODE * 10) / 10;
+const p = m => String(enPeriodes(m)).replace('.', ',');
+const hp = (a, b) => `${h(a)} / ${h(b)}<br><span class="per">${p(a)} / ${p(b)} p.</span>`;
+
+/** Les périodes du dossier pédagogique : l'UE en périodes ÉTUDIANT (`periodesEtudiantUE`), chaque cours en ses périodes. */
+export function periodesDP(ueNum, annee) {
+  try {
+    const u = db.prepare(`SELECT ue_per_etudiants AS per_etud, ue_per_cours AS per_cours, ue_aut AS aut FROM ue WHERE ue_num = ?
+      ORDER BY (annee_scolaire = ?) DESC, annee_scolaire DESC LIMIT 1`).get(ueNum, annee) || {};
+    const cours = Object.fromEntries(db.prepare(`SELECT cours_code, MAX(COALESCE(cours_per, 0)) AS per FROM cours WHERE ue_num = ? AND annee_scolaire = ?
+      GROUP BY cours_code`).all(ueNum, annee).map(c => [c.cours_code, Number(c.per) || 0]));
+    const somme = Object.values(cours).reduce((a, b) => a + b, 0);
+    return { ue: periodesEtudiantUE({ ...u, per_cours: Number(u.per_cours) || somme }) || null, cours };
+  } catch { return { ue: null, cours: {} }; }
+}
 const nomDe = e => `${String(e.nom || '').toLocaleUpperCase('fr')} ${e.prenom || ''}`.trim();
 
 /**
@@ -227,14 +246,16 @@ export function htmlGrille(g, opts) {
 
 /** Le corps de la pièce et ses styles, sans l'enveloppe : Mes cours et le
  *  centre d'impression (`routes/rapports.js`) les enveloppent chacun. */
-export function pieceGrille(g, { titre, sous, ligne = null, ue = false, cours = {}, entete = null, signataires = [] }) {
+export function pieceGrille(g, { titre, sous, ligne = null, ue = false, cours = {}, entete = null, signataires = [], periodes: perOpt = null }) {
+  const periodes = perOpt || g.periodes || null;   // portées par la grille (grilleUE, grilleCours) : aucun appelant n'a à les passer
   const blocs = [];
   // LES CHARGÉS DE COURS SIGNENT (circ. 9764 : « les registres présentés au vérificateur doivent être signés »), sur chaque feuille.
   const signatures = `<table class="sign"><tr>${(signataires.length ? signataires : ['Chargé(e) de cours']).map(n => `<td><span>${esc(n)}</span><br>Signature :</td>`).join('')}</tr></table>`;
   // L'EN-TÊTE RÉGLEMENTAIRE (circ. 9764, p. 24).
   const infos = entete ? `<div class="infos">UE ${esc(entete.ue_num)}${entete.ue_nom ? ` — ${esc(entete.ue_nom)}` : ''}${entete.code ? ` · code ${esc(entete.code)}` : ''}${entete.section ? ` · ${esc(entete.section)}` : ''}`
     + `${(entete.orgs || []).map(o => ` · organisation ${o.num_organisation || 1} du ${fr(o.date_debut)} au ${fr(o.date_fin)}`).join('')}`
-    + `${entete.groupes > 1 ? ` · ${entete.groupes} groupes` : ''}${entete.hybride ? ' · <b>hybridation</b>' : ''}</div>` : '';
+    + `${entete.groupes > 1 ? ` · ${entete.groupes} groupes` : ''}${entete.hybride ? ' · <b>hybridation</b>' : ''}`
+    + `${periodes?.ue ? ` · <b>${String(periodes.ue).replace('.', ',')} périodes au dossier pédagogique</b>` : ''}</div>` : '';
   // LA GRILLE : une colonne par séance d'activité, tous ses groupes réunis (le calcul de l'écran Par UE) ; des cases
   // carrées dont le FOND dit l'état. Le 1er et le 5e dixième marquent la colonne qui porte leur séance.
   const pj = presencesParJour(g, { cours });
@@ -263,14 +284,14 @@ export function pieceGrille(g, { titre, sous, ligne = null, ue = false, cours = 
         + ` <span class="mat">${esc(l.etudiant.id_ecampus || '')}</span></td>`
         + tranche.map((_, k) => { const c = pl.cases[i + k]; const vide = !c.concerne && !c.detail.length;
           return `<td class="q ${vide ? 'hors' : (c.statut || '')}${dx(k)}">${vide ? '' : esc(c.code)}</td>`; }).join('')
-        + (derniere ? `<td class="tot">${h(pl.total.present)} / ${h(pl.total.du)}</td><td class="tot${pl.total.taux_injustifie > SEUIL_CEP ? ' alerte' : ''}">${Math.round(pl.total.taux_injustifie * 100)} %</td>` : '')
+        + (derniere ? `<td class="tot">${hp(pl.total.present, pl.total.du)}</td><td class="tot${pl.total.taux_injustifie > SEUIL_CEP ? ' alerte' : ''}">${Math.round(pl.total.taux_injustifie * 100)} %</td>` : '')
         + `<td class="obs">${esc(observation(l))}</td></tr>`;
     }).join('');
     const pied = `<tr class="pied"><td class="nom">Présents</td>${tranche.map((_, k) => `<td class="q${dx(k)}">${presents[i + k]}</td>`).join('')}`
       + `${derniere ? '<td class="tot"></td><td class="tot"></td>' : ''}<td class="obs"></td></tr>`;
     blocs.push(`<div${i ? ' class="saut"' : ''}>
       ${cols.length > parPage ? `<div class="tranche">Séances ${i + 1} à ${Math.min(i + parPage, cols.length)} sur ${cols.length}</div>` : ''}
-      <table class="grille cases"><thead><tr><th class="nom">Étudiant</th>${tete}${derniere ? '<th class="tot">Heures présentes / dues</th><th class="tot">Absences injustifiées</th>' : ''}<th class="obs">Observation</th></tr></thead>
+      <table class="grille cases"><thead><tr><th class="nom">Étudiant</th>${tete}${derniere ? '<th class="tot">Présentes / dues<br>heures · périodes</th><th class="tot">Absences injustifiées</th>' : ''}<th class="obs">Observation</th></tr></thead>
       <tbody>${corps || `<tr><td class="nom" colspan="${tranche.length + 4}">Aucun étudiant.</td></tr>`}${pied}</tbody></table>${signatures}</div>`);
   }
   if (!g.seances.length) blocs.splice(0, blocs.length, '<p>Aucune séance dans l’horaire pour cette période.</p>');
@@ -280,15 +301,15 @@ export function pieceGrille(g, { titre, sous, ligne = null, ue = false, cours = 
   if (ue) {
     const codes = [...new Set(g.seances.map(x => x.cours_code || ''))];
     recap = `<div class="saut"><div class="tranche">Récapitulatif des heures par cours</div>
-      <table class="grille recap"><thead><tr><th class="nom">Étudiant</th>${codes.map(c => `<th>${esc(c)}<br><span class="cc">${esc(cours[c] || '')}</span></th>`).join('')}<th class="tot">Total UE</th><th class="tot">Absences injustifiées</th><th class="tot">Séances non encodées</th></tr></thead>
+      <table class="grille recap"><thead><tr><th class="nom">Étudiant</th>${codes.map(c => `<th>${esc(c)}<br><span class="cc">${esc(cours[c] || '')}</span>${periodes?.cours?.[c] ? `<br><span class="cc">${String(periodes.cours[c]).replace('.', ',')} p. au DP</span>` : ''}</th>`).join('')}<th class="tot">Total UE${periodes?.ue ? `<br><span class="cc">${String(periodes.ue).replace('.', ',')} p. au DP</span>` : ''}</th><th class="tot">Absences injustifiées</th><th class="tot">Séances non encodées</th></tr></thead>
       <tbody>${g.lignes.map(l => `<tr><td class="nom"><b>${esc(String(l.etudiant.nom || '').toUpperCase())}</b> ${esc(l.etudiant.prenom || '')}${l.ch ? ' <b>CH</b>' : ''}</td>`
-        + codes.map(c => { const x = l.par_cours[c]; return `<td class="c">${x ? `${h(x.present)} / ${h(x.du)}` : '—'}</td>`; }).join('')
-        + `<td class="tot">${h(l.present)} / ${h(l.du)}</td><td class="tot${l.taux_injustifie > SEUIL_CEP ? ' alerte' : ''}">${Math.round(l.taux_injustifie * 100)} %</td><td class="tot${l.non_encodees ? ' alerte' : ''}">${l.non_encodees || ''}</td></tr>`).join('')}</tbody></table></div>`;
+        + codes.map(c => { const x = l.par_cours[c]; return `<td class="c">${x ? hp(x.present, x.du) : '—'}</td>`; }).join('')
+        + `<td class="tot">${hp(l.present, l.du)}</td><td class="tot${l.taux_injustifie > SEUIL_CEP ? ' alerte' : ''}">${Math.round(l.taux_injustifie * 100)} %</td><td class="tot${l.non_encodees ? ' alerte' : ''}">${l.non_encodees || ''}</td></tr>`).join('')}</tbody></table></div>`;
   }
   const notes = g.motifs.length ? `<div class="notes"><b>Absences justifiées</b><ul>${g.motifs.map(m =>
     `<li>${esc(m.etudiant)} — ${fr(m.date)} ${esc(String(m.heure || '').slice(0, 5))}${ue ? ` (${esc(m.cours)})` : ''} : ${esc(m.motif)}</li>`).join('')}</ul></div>` : '';
   const legende = `<div class="legende">P présent · P* présent, arrivé en retard · M présent à un cours à distance · A absent · CM absence couverte par le certificat médical de l’apprenant (présence effective au comptage) · J autre absence justifiée (motif ci-dessous ; comptée absente au comptage) · D dispense partielle · NC non concerné · NE séance passée non encodée — à compléter · case grise vide : séance d’un autre groupe ou d’avant l’inscription, rien n’est dû · une colonne : une séance de l’activité, tous ses groupes réunis (chacun lit la séance de son groupe) · CH apprenant d’un programme menant à une codiplômation, réputé assidu (prise de présences non obligatoire) · colonne grisée : séance annulée · ligne barrée : dossier incomplet · après un abandon, plus rien n’est dû.
-    Heures : séances tenues jusqu’à aujourd’hui. Absences injustifiées : sur les heures dues ; signalées au-delà de 10 % (seuil du congé-éducation payé).</div>`;
+    Heures et périodes (une période = 50 minutes) : séances tenues jusqu’à aujourd’hui ; le dossier pédagogique donne le total de l’UE. Absences injustifiées : sur les heures dues ; signalées au-delà de 10 % (seuil du congé-éducation payé).</div>`;
   const avert = g.non_encodees ? `<div class="avert">${g.non_encodees} présence(s) de séances passées ne sont pas encodées (NE) : le registre ne peut pas comporter de blanc ; complétez-les avant de le présenter.</div>` : '';
   return {
     corps: infos + avert + (g.dixieme ? `<div class="dixieme"><b>${esc(phraseDixieme(g.dixieme))}</b>${g.cinquieme ? `<br><b>${esc(phraseDixieme(g.cinquieme, 'Cinquième dixième'))}</b>` : ''}</div>` : '') + blocs.join('') + recap + legende + notes, titre, orientation: 'paysage', margeCote: 12, margeHaut: 12,
@@ -307,6 +328,7 @@ export function pieceGrille(g, { titre, sous, ligne = null, ue = false, cours = 
 .grille td.dispense{color:#94a3b8;background:#F7F8FA}
 .grille .tot{white-space:nowrap;font-weight:600}
 .grille .alerte{color:#9D4A38}
+.grille .per{font-weight:400;color:#64748b;font-size:6.5pt}
 .grille tr.pied td{background:#F7F8FA;font-weight:600}
 .grille tr{break-inside:avoid}
 .grille .dix{border-left:.6mm solid #C9A84C;border-right:.6mm solid #C9A84C}
@@ -341,15 +363,16 @@ export function pieceGrille(g, { titre, sous, ligne = null, ue = false, cours = 
 }
 
 /** Le classeur Excel : la grille, le récapitulatif (UE), les motifs. */
-export async function excelGrille(g, { titre, ue = false, cours = {} }) {
+export async function excelGrille(g, { titre, ue = false, cours = {}, periodes: perOpt = null }) {
+  const periodes = perOpt || g.periodes || null;
   const wb = new ExcelJS.Workbook();
   const f = wb.addWorksheet('Grille', { views: [{ state: 'frozen', xSplit: 3, ySplit: 2 }] });
   f.addRow([g.dixieme ? `${titre} — ${phraseDixieme(g.dixieme)}` : titre]);
   f.addRow(['Nom', 'Prénom', 'Matricule', ...g.seances.map(x => `${fr(x.date)} ${String(x.heure_debut || '').slice(0, 5)}${ue ? ` ${x.cours_code || ''}` : ''}${x.annule ? ' (annulée)' : ''}${g.dixieme && String(x.date).slice(0, 10) === g.dixieme.date ? ' — 1/10' : ''}${g.cinquieme && String(x.date).slice(0, 10) === g.cinquieme.date ? ' — 5/10' : ''}`),
-    'Heures présentes', 'Heures dues', 'Absences injustifiées (%)']);
+    'Heures présentes', 'Heures dues', 'Périodes présentes', 'Périodes dues', ...(periodes?.ue ? ['Périodes au DP (UE)'] : []), 'Absences injustifiées (%)']);
   for (const l of g.lignes) {
     f.addRow([String(l.etudiant.nom || '').toUpperCase(), `${l.etudiant.prenom || ''}${l.ch ? ' CH' : ''}`, l.etudiant.id_ecampus || '', ...l.cases.map(c => c.code),
-      Math.round(l.present / 6) / 10, Math.round(l.du / 6) / 10, Math.round(l.taux_injustifie * 1000) / 10]);
+      Math.round(l.present / 6) / 10, Math.round(l.du / 6) / 10, enPeriodes(l.present), enPeriodes(l.du), ...(periodes?.ue ? [periodes.ue] : []), Math.round(l.taux_injustifie * 1000) / 10]);
   }
   f.addRow(['Présents', '', '', ...g.parSeance]);
   f.getRow(2).font = { bold: true };
@@ -361,11 +384,11 @@ export async function excelGrille(g, { titre, ue = false, cours = {} }) {
   if (ue) {
     const codes = [...new Set(g.seances.map(x => x.cours_code || ''))];
     const r = wb.addWorksheet('Récapitulatif UE');
-    r.addRow(['Nom', 'Prénom', ...codes.flatMap(c => [`${c} ${cours[c] || ''} — présentes (h)`.replace('  ', ' '), `${c} — dues (h)`]), 'Total présentes (h)', 'Total dues (h)', 'Absences injustifiées (%)', 'Séances non encodées']);
+    r.addRow(['Nom', 'Prénom', ...codes.flatMap(c => [`${c} ${cours[c] || ''} — présentes (h)`.replace('  ', ' '), `${c} — dues (h)`, `${c} — présentes (p.)`, `${c} — dues (p.)`, `${c} — au DP (p.)`]), 'Total présentes (h)', 'Total dues (h)', 'Total présentes (p.)', 'Total dues (p.)', 'Total au DP (p.)', 'Absences injustifiées (%)', 'Séances non encodées']);
     for (const l of g.lignes) {
       r.addRow([String(l.etudiant.nom || '').toUpperCase(), `${l.etudiant.prenom || ''}${l.ch ? ' CH' : ''}`,
-        ...codes.flatMap(c => { const x = l.par_cours[c]; return x ? [Math.round(x.present / 6) / 10, Math.round(x.du / 6) / 10] : ['', '']; }),
-        Math.round(l.present / 6) / 10, Math.round(l.du / 6) / 10, Math.round(l.taux_injustifie * 1000) / 10, l.non_encodees || '']);
+        ...codes.flatMap(c => { const x = l.par_cours[c]; return x ? [Math.round(x.present / 6) / 10, Math.round(x.du / 6) / 10, enPeriodes(x.present), enPeriodes(x.du), periodes?.cours?.[c] || ''] : ['', '', '', '', periodes?.cours?.[c] || '']; }),
+        Math.round(l.present / 6) / 10, Math.round(l.du / 6) / 10, enPeriodes(l.present), enPeriodes(l.du), periodes?.ue || '', Math.round(l.taux_injustifie * 1000) / 10, l.non_encodees || '']);
     }
     r.getRow(1).font = { bold: true };
   }
@@ -416,6 +439,7 @@ export function grilleUE(ueNum, annee, { du = null, au = null, garder = null } =
   const ueNom = db.prepare('SELECT MIN(ue_nom) n FROM ue WHERE ue_num = ? AND annee_scolaire = ?').get(ueNum, annee)?.n || '';
   const cx = contexteGrille(ueNum, annee, seances);
   const g = donneesGrille({ seances, etudiants, du, au, dixieme: cx.dixieme, cinquieme: cx.cinquieme, infos: cx.infos, dispensesParEtudiant: dispensesUE(etudiants, ueNum, annee) });
+  g.periodes = periodesDP(ueNum, annee);
   return { g, opts: { titre: `Registre de présence — UE ${ueNum}${ueNom ? ` · ${ueNom}` : ''}`, entete: cx.entete, signataires: cx.signataires,
     sous: `${coursUE.length} cours · ${etudiants.length} inscrits · ${annee}`, ligne: periodeLigne(du, au), ue: true,
     cours: Object.fromEntries(coursUE.map(c => [c.cours_code, c.nom])) },
@@ -432,6 +456,7 @@ export function grilleCours(coursCode, annee, { du = null, au = null, garder = n
   const etudiants = inscritsDeLUE(c.ue_num, annee).filter(e => !garder || garder(e.id));
   const cx = contexteGrille(c.ue_num, annee, toutes, { coursCode });
   const g = donneesGrille({ seances, etudiants, du, au, dixieme: cx.dixieme, cinquieme: cx.cinquieme, infos: cx.infos, dispensesParEtudiant: dispensesUE(etudiants, c.ue_num, annee) });
+  { const x = periodesDP(c.ue_num, annee); g.periodes = { ue: x.cours[coursCode] || null, cours: { [coursCode]: x.cours[coursCode] || null } }; }
   return { ueNum: c.ue_num, g, opts: { titre: `Registre de présence — ${coursCode}${c.cours_nom ? ` · ${c.cours_nom}` : ''}`, entete: cx.entete, signataires: cx.signataires,
     sous: `UE ${c.ue_num} · ${etudiants.length} inscrits · ${annee}`, ligne: periodeLigne(du, au) },
     nom: `Presences_${coursCode}_${annee}` };

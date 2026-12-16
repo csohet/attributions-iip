@@ -42,7 +42,7 @@ r.get('/ue/:ue', authRequired, EDITEUR, (req, res) => {
       .all(...idsProfs).map(p => [p.id, `${String(p.nom || '').toLocaleUpperCase('fr')} ${p.prenom || ''}`.trim()])) : {};
     let seuil = 0.4; try { seuil = (Number(reglagesPresenceQr().seuil_global_pct) || 40) / 100; } catch { /* défaut */ }
     const parJour = presencesParJour(x.g, { cours: x.opts.cours, profs, seuil });
-    res.json({ par_jour: parJour, annee, ue_num: Number(req.params.ue), titre: x.opts.titre, sous: x.opts.sous, cours: x.opts.cours,
+    res.json({ par_jour: parJour, periodes: x.g.periodes || null, annee, ue_num: Number(req.params.ue), titre: x.opts.titre, sous: x.opts.sous, cours: x.opts.cours,
       jalons: x.jalons, choisis, libelles_jalons: Object.fromEntries(choisis.map(j => [j, NOM_DIXIEME(j)])), seuil: SEUIL_REGULARITE, dixieme: x.g.dixieme,
       motifs: MOTIFS_JUSTIFIES, statuts: STATUTS_PRESENCE, aujourdhui: new Date().toISOString().slice(0, 10),
       // LES DATES DE L'UE FACE À L'HORAIRE PUBLIÉ (« proposer de changer la date du DOCA, donc l'ouverture de l'UE,
