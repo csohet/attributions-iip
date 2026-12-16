@@ -196,7 +196,7 @@ export function surveillanceDuJour(D, P, date) {
     for (const a of ici.filter(x => x.sens === 'ajout')) if (!personnes.some(y => y.nom.toUpperCase() === a.nom.toUpperCase())) personnes.push({ nom: a.nom, titulaire: a.role === 'titulaire', ri: null, pose: a.id });
     g.retires = retires;
     const etudiants = g.epreuves.reduce((t, e) => t + (e.n || 0), 0);
-    const faut = surveillantsNecessaires(etudiants || 1);
+    const faut = surveillantsNecessaires(etudiants || 1, regleSurveillance(D, g.local));
     return { ...g, personnes, etudiants, faut, manque: Math.max(0, faut - personnes.length) };
   }).sort((a, b) => a.h1 - b.h1 || a.local.localeCompare(b.local, 'fr', { numeric: true }));
 }
@@ -204,7 +204,16 @@ const minutesDe = t => { const m = /(\d{1,2})\s*[hH:.]\s*(\d{0,2})/.exec(String(
 
 /** COMBIEN DE SURVEILLANTS DANS UN LOCAL D'ÉCRIT (Charles, 15/12 : « 2 de base, puis 1 en plus par 40 ») :
  *  2 jusqu'à 40 étudiants, 3 de 41 à 80, 4 de 81 à 120… Le titulaire compte parmi eux. */
-export const surveillantsNecessaires = n => 2 + Math.floor(Math.max(0, n - 1) / 40);
+export const REGLE_SURVEILLANCE = { base: 2, par: 40 };
+/** LA RÈGLE PAR LOCAL (Charles, 16/12/2026 : « paramétrer, par local, combien de surveillants en fonction du nombre d'étudiants ») :
+ *  celle du local, sinon celle de la session (« * »), sinon 2 + 1 par 40. `par` vide = jamais de surveillant en plus. */
+export function regleSurveillance(D, local) {
+  const b = D?.examens?.bancs || {};
+  const r = (local != null && b[local]?.surv_base != null ? b[local] : null) || (b['*']?.surv_base != null ? b['*'] : null);
+  return r ? { base: r.surv_base, par: r.surv_par || null, propre: local != null && b[local]?.surv_base != null } : { ...REGLE_SURVEILLANCE, propre: false };
+}
+export const surveillantsNecessaires = (n, regle = REGLE_SURVEILLANCE) => regle.base + (regle.par ? Math.floor(Math.max(0, n - 1) / regle.par) : 0);
+export const regleEnMots = r => `${r.base} d’office${r.par ? `, +1 par ${r.par} étudiants` : ''}`;
 
 /** LA RÉPARTITION OPTIMISÉE DES ÉCRITS (Charles, 15/12 : « maximiser les places, réduire les surveillants, respecter la grille de
  *  répartition ; deux groupes ensemble questionnaire A/B ») : jour par jour, les écrits du plus grand au plus petit ; chacun prend le
@@ -229,8 +238,9 @@ export function optimiserEcrits(D) {
       const options = () => R.flatMap(r => {
         if (pris.some(([x]) => x === r.nom)) return [];
         const O = occ.get(r.nom).filter(o => chevauche(o.l, l));
-        if (!O.length) return [{ r, cap: partenaire && r.p2 ? r.p2 : r.p1, cout: k => surveillantsNecessaires(k) }];
-        if (O.length === 1 && r.p2 && O[0].n <= r.p2 && Math.abs(O[0].l.h1 - l.h1) <= 30) return [{ r, cap: r.p2, cout: k => surveillantsNecessaires(O[0].n + k) - surveillantsNecessaires(O[0].n) }];
+        const rg = regleSurveillance(D, r.nom);
+        if (!O.length) return [{ r, cap: partenaire && r.p2 ? r.p2 : r.p1, cout: k => surveillantsNecessaires(k, rg) }];
+        if (O.length === 1 && r.p2 && O[0].n <= r.p2 && Math.abs(O[0].l.h1 - l.h1) <= 30) return [{ r, cap: r.p2, cout: k => surveillantsNecessaires(O[0].n + k, rg) - surveillantsNecessaires(O[0].n, rg) }];
         return [];
       });
       // D'abord : tout l'écrit en un seul endroit, au moindre coût, puis le moins de places perdues.
@@ -263,7 +273,7 @@ export function optimiserEcrits(D) {
       const b = blocs.find(x => x.local === a.local && x.date === a.l.date && x.h1 < a.l.h2 && a.l.h1 < x.h2);
       if (b) { b.n += a.n; b.k++; b.h2 = Math.max(b.h2, a.l.h2); } else blocs.push({ local: a.local, date: a.l.date, h1: a.l.h1, h2: a.l.h2, n: a.n, k: 1 });
     }
-    return { locaux: blocs.length, surveillants: blocs.reduce((t, b) => t + surveillantsNecessaires(b.n || 1), 0),
+    return { locaux: blocs.length, surveillants: blocs.reduce((t, b) => t + surveillantsNecessaires(b.n || 1, regleSurveillance(D, b.local)), 0),
       etudiants: blocs.reduce((t, b) => t + b.n, 0),
       places: blocs.reduce((t, b) => { const r = cap.get(b.local); return t + (r ? (b.k > 1 ? (r.p2 || r.p1) * b.k : r.p1) : 0); }, 0) };
   };

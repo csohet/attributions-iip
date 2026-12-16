@@ -8,7 +8,7 @@
  * de ses bancs (encodé une fois par local, sinon approché), ses surveillants (ajouter, retirer). Une session validée se lit seulement.
  */
 import { useMemo, useState } from 'react';
-import { proposerSessionJanvier, surveillanceSession, planDesBancs, placerDansLesBancs, locauxExamen, cleActivite, surveillantsNecessaires, DISPOSITIONS, DISPOSITION_AUTO, nomDisposition } from '../lib/sessionJanvier.js';
+import { proposerSessionJanvier, surveillanceSession, planDesBancs, placerDansLesBancs, locauxExamen, cleActivite, surveillantsNecessaires, regleSurveillance, regleEnMots, DISPOSITIONS, DISPOSITION_AUTO, nomDisposition } from '../lib/sessionJanvier.js';
 import { couleurCursus } from '../lib/teinteCours.js';
 import { documentSurveillance, documentExamensCursus, documentExamensLocaux, documentExamensPersonnes, documentConvocations } from '../lib/sessionJanvierPdf.js';
 import { authHeaders } from '../lib/api.js';
@@ -52,6 +52,7 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
   const defaire = essayer(async id => { const s = await api(`${simulationId}/examens/surveillants/${id}`, 'DELETE'); setEtat(e => ({ ...e, surveillances: s })); });
   const bancs = essayer(async corps => { const b = await api('campus/examens-bancs', 'PUT', corps); setEtat(e => ({ ...e, bancs: b })); });
   const damier = essayer(async corps => { const b = await api('campus/examens-damier', 'PUT', corps); setEtat(e => ({ ...e, bancs: b })); });
+  const regle = essayer(async corps => { const b = await api('campus/examens-surveillance', 'PUT', corps); setEtat(e => ({ ...e, bancs: b })); });
   const damierSession = D.examens?.bancs?.['*']?.disposition || 'auto';
   const retoucher = essayer(async (l, locaux) => { const r = await api(`${simulationId}/examens/retouche`, 'PUT', { cle: cleActivite(l), locaux }); setEtat(e => ({ ...e, retouches: r.retouches })); });
 
@@ -124,6 +125,7 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
             {[DISPOSITION_AUTO, ...DISPOSITIONS].map(d => <option key={d.cle} value={d.cle}>{d.nom}</option>)}
           </select>
         </label>
+        <span className="shrink-0"><RegleSurveillants D={D} local="*" peut={peut} onRegle={regle} compacte /></span>
         {!simulationId && <span className="ml-auto flex gap-2 shrink-0">
           <span className="relative">
             <button type="button" className="bouton controle" data-menu-bouton disabled={impression} aria-expanded={!!menuImpr} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMenuImpr(m => (m ? null : { haut: r.bottom + 4, droite: window.innerWidth - r.right })); }}>{impression ? 'Composition…' : 'Imprimer ▾'}</button>
@@ -149,7 +151,7 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
 
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-        <TuileEtat etat="fort" valeur={fmt(C.faut)} libelle="surveillants nécessaires" precision={vue === 'jour' ? `${dateC(j)} · session : ${fmt(T.faut)}` : '2 par local, +1 par 40 étudiants'} />
+        <TuileEtat etat="fort" valeur={fmt(C.faut)} libelle="surveillants nécessaires" precision={vue === 'jour' ? `${dateC(j)} · session : ${fmt(T.faut)}` : `règle de la session : ${regleEnMots(regleSurveillance(D, null))}`} />
         <TuileEtat etat="reussi" valeur={fmt(C.noms)} libelle="nommés" precision={vue === 'jour' ? `session : ${fmt(T.noms)}` : 'titulaires, colonnes SURVEILLANCE, ajouts'} />
         <TuileEtat etat={C.manque ? 'corriger' : 'reussi'} valeur={fmt(C.manque)} libelle="à trouver" precision={vue === 'jour' ? `session : ${fmt(T.manque)}` : `${fmt(S.filter(x => x.manque).length)} locaux incomplets`} />
         <TuileEtat etat="neutre" valeur={fmt(C.libres)} libelle="places libres dans les locaux pris" precision="selon la grille des places" />
@@ -212,7 +214,7 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
         </div>
 
         {fiche && <FicheLocal x={fiche} D={D} P={P} places={places} peut={peut} noms={noms} simulationId={simulationId} onFermer={() => setChoisi(null)}
-          onPoser={poser} onDefaire={defaire} onBancs={bancs} onDamier={damier} onRetoucher={retoucher} />}
+          onPoser={poser} onDefaire={defaire} onBancs={bancs} onDamier={damier} onRegle={regle} onRetoucher={retoucher} />}
       </div>
     </div>);
 }
@@ -229,7 +231,7 @@ function Vignette({ d }) {
   return <svg viewBox="-0.5 -0.5 35 25" className="w-12 h-9 shrink-0" aria-hidden="true">{cases}</svg>;
 }
 
-function FicheLocal({ x, D, P, places, peut, noms, simulationId, onFermer, onPoser, onDefaire, onBancs, onDamier, onRetoucher }) {
+function FicheLocal({ x, D, P, places, peut, noms, simulationId, onFermer, onPoser, onDefaire, onBancs, onDamier, onRegle, onRetoucher }) {
   const [nouveau, setNouveau] = useState('');
   const [role, setRole] = useState('surveillant');
   const [plan, setPlan] = useState(null);   // la saisie du plan des bancs en cours
@@ -279,6 +281,7 @@ function FicheLocal({ x, D, P, places, peut, noms, simulationId, onFermer, onPos
             <label className="text-mention">Allée après les rangées<input className="controle w-28 block" value={plan.allees} placeholder="6, 12" onChange={e => setPlan({ ...plan, allees: e.target.value })} /></label>
             <button type="button" className="bouton-fort controle" onClick={() => { onBancs({ nom: x.local, ...plan }); setPlan(null); }}>Enregistrer</button>
           </div>}
+          <div className="mb-2"><RegleSurveillants key={x.local} D={D} local={x.local} peut={peut} onRegle={onRegle} etudiants={x.etudiants} /></div>
           <div className="mb-2">
             <div className="flex items-center gap-2 mb-1">
               <span className="text-mention font-semibold">Le damier</span>
@@ -332,5 +335,33 @@ function FicheLocal({ x, D, P, places, peut, noms, simulationId, onFermer, onPos
           </div>}
         </div>
       </div>
+    </div>);
+}
+
+/** LES SURVEILLANTS NÉCESSAIRES, RÉGLÉS PAR LOCAL (Charles, 16/12/2026) : tant d'office, plus un par tranche d'étudiants. `local` « * » =
+ *  la règle de la session, que suivent les locaux sans règle propre. */
+function RegleSurveillants({ D, local, peut, onRegle, etudiants = null, compacte = false }) {
+  const r = regleSurveillance(D, local === '*' ? null : local), session = regleSurveillance(D, null);
+  const propre = local === '*' ? D.examens?.bancs?.['*']?.surv_base != null : r.propre;
+  const [brouillon, setBrouillon] = useState(null);
+  const b = brouillon || { base: r.base, par: r.par ?? '' };
+  const enregistrer = () => { onRegle({ nom: local, base: b.base, par: b.par }); setBrouillon(null); };
+  const champs = (
+    <span className="inline-flex items-center gap-1 text-second">
+      <input className="controle w-14" type="number" min="1" max="10" value={b.base} disabled={!peut} aria-label="Surveillants d’office" onChange={e => setBrouillon({ ...b, base: e.target.value })} />
+      <span>d’office, +1 par</span>
+      <input className="controle w-16" type="number" min="5" max="300" value={b.par} placeholder="—" disabled={!peut} aria-label="Étudiants par surveillant en plus" onChange={e => setBrouillon({ ...b, par: e.target.value })} />
+      <span>étudiants</span>
+      {brouillon && <button type="button" className="bouton-fort controle" onClick={enregistrer}>OK</button>}
+    </span>);
+  if (compacte) return <span className="inline-flex items-center gap-1.5 text-second" title="La règle de la session : elle vaut pour tous les locaux qui n’ont pas la leur"><span>Surveillants</span>{champs}</span>;
+  return (
+    <div>
+      <div className="flex items-center gap-x-2 gap-y-0.5 mb-1 flex-wrap">
+        <span className="text-mention font-semibold">Les surveillants nécessaires</span>
+        <span className="text-mention" style={{ color: 'var(--cp-gris)' }}>{propre ? 'propres à ce local' : `la règle de la session (${regleEnMots(session)})`}{etudiants ? ` · pour ${etudiants} étudiants : ${surveillantsNecessaires(etudiants, r)}` : ''}</span>
+        {peut && propre && <button type="button" className="ml-auto text-mention underline" onClick={() => onRegle({ nom: local, base: '' })}>suivre la session</button>}
+      </div>
+      {champs}
     </div>);
 }
