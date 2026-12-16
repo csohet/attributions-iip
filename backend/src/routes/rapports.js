@@ -2372,6 +2372,31 @@ function releveImpayes(p) {
   }
   return out.sort((a, b) => String(a.section).localeCompare(String(b.section)) || a.etudiant.localeCompare(b.etudiant, 'fr'));
 }
+/* LE RESTE DÛ : L'ANCIEN LOGICIEL FACE À LUCIE (Charles, 16/12/2026 : « vérifier les dossiers »). Pour chaque inscrit d'une année
+   reprise : ce que l'ancien logiciel réclame encore (reprise moins les versements encodés depuis), ce que Lucie calcule (total moins
+   tout ce qui a été versé), et l'écart. Lecture seule ; un écart de moins d'un euro ne se montre pas. */
+function ecartsReprise(p) {
+  let ids = [];
+  try { ids = db.prepare('SELECT DISTINCT etudiant_id id FROM etudiant_inscription WHERE annee_scolaire = ?').all(p.annee).map(x => x.id); } catch { ids = []; }
+  const dansImport = new Set((() => { try { return db.prepare('SELECT etudiant_id id FROM frais_reprise WHERE annee_scolaire = ?').all(p.annee).map(x => x.id); } catch { return []; } })());
+  const nom = db.prepare("SELECT nom, prenom, COALESCE(id_ecampus, matricule_helb) matricule FROM etudiant WHERE id = ?");
+  const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+  const out = [];
+  for (const id of ids) {
+    let f = null; try { f = calculerFrais(id, p.annee); } catch { f = null; }
+    if (!f?.reprise) continue;
+    if (p.section && f.section !== p.section) continue;
+    const ancien = r2((f.reprise.restant || 0) - (f.reprise.rembourser_reste || 0));
+    const lucie = r2(f.restant_calcule);
+    const ecart = r2(ancien - lucie);
+    if (Math.abs(ecart) < 1) continue;
+    const e = nom.get(id) || {};
+    out.push({ section: f.section || '', etudiant: `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim(), matricule: e.matricule || '',
+      import: dansImport.has(id) ? 'oui' : 'non', classe: f.reprise.classe_source || '', ancien, lucie, ecart,
+      sens: ecart > 0 ? 'l’ancien logiciel réclame plus' : 'Lucie réclame plus' });
+  }
+  return out.sort((a, b) => Math.abs(b.ecart) - Math.abs(a.ecart) || a.etudiant.localeCompare(b.etudiant, 'fr'));
+}
 function documentReleveImpayes(p) {
   const l = releveImpayes(p);
   const s = k => l.reduce((t, x) => t + (Number(x[k]) || 0), 0);
@@ -3250,6 +3275,15 @@ export const RAPPORTS = [
     colonnes: COLS([['section', 'Section', 12], ['etudiant', 'Étudiant', 30], ['matricule', 'Matricule', 14], ['di', 'DI', 10], ['dis', 'DIS', 10], ['fi', 'FI', 10], ['total', 'Total', 10], ['paye', 'Déjà payé', 11], ['reste', 'Reste à payer', 12], ['rembourser', 'À rembourser', 12], ['source', 'Source', 14]]),
     lignes: (p) => releveImpayes(p),
     document: (p) => documentReleveImpayes(p),
+  },
+  {
+    id: 'frais-reprise-ecarts', domaine: 'etudiants', params: ['annee', 'section'],
+    libelle: 'Reste dû : l’ancien logiciel face à Lucie',
+    aide: "Pour une année reprise (2026-2027) : chaque inscrit dont le reste dû selon l'ancien logiciel (import des impayés, moins les versements encodés depuis) diffère d'au moins un euro de celui que Lucie calcule (total moins tout ce qui a été versé). Un montant négatif est un trop-perçu à rembourser. Lecture seule : c'est l'ancien logiciel qui fait foi cette année.",
+    roles: ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'],
+    colonnes: COLS([['section', 'Section', 12], ['etudiant', 'Étudiant', 30], ['matricule', 'Matricule', 13], ['import', 'Dans l’import', 9],
+      ['classe', 'Classe (ancien)', 14], ['ancien', 'Reste — ancien logiciel', 14, 'euro'], ['lucie', 'Reste — Lucie', 13, 'euro'], ['ecart', 'Écart', 11, 'euro'], ['sens', 'Sens', 24]]),
+    lignes: (p) => ecartsReprise(p),
   },
   {
     id: 'synthese-finances', domaine: 'etudiants', params: ['annee', 'section'],
