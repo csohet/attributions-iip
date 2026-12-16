@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { titulairesDe, nomsSurveillants } from '../lib/sessionJanvier.js';
-import { personnesDeLaSession, lireAnnuaire, proposerDepuisAnnuaire } from '../lib/horaireSurMesure.js';
+import { personnesDeLaSession, lireAnnuaire, proposerDepuisAnnuaire, reunirAnnuaires, sectionsDe } from '../lib/horaireSurMesure.js';
 import { saisir } from '../lib/dialogue.jsx';
 import { rapprocherEnseignant } from '../lib/sessionJanvierPdf.js';
 import { authHeaders } from '../lib/api.js';
@@ -55,11 +55,14 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
   const R = useMemo(() => (ex ? personnesDeLaSession(D, nomsDe, ecartes) : { personnes: [], aConfirmer: [] }), [D, ex, ecartes]);
   const P = useMemo(() => {
     if (!annuaire) return null;
-    const r = proposerDepuisAnnuaire(R.personnes, annuaire.entrees);
+    // Les sections des examens où chaque nom paraît : elles départagent deux homonymes de l'annuaire.
+    const secs = new Map();
+    for (const l of ex.lignes) for (const n of nomsDe(l)) { const k = String(n).replace(/\s+/g, ' ').trim(); (secs.get(k) || secs.set(k, new Set()).get(k)); for (const x of sectionsDe(l.section)) secs.get(k).add(x); }
+    const r = proposerDepuisAnnuaire(R.personnes, annuaire.entrees, secs);
     // Un nom rapproché « à une lettre près » part décoché : c'est peut-être quelqu'un d'autre.
     for (const p of r.propositions) p.approxParDefaut = new Set(p.variantes.filter(v => v.approx).map(v => v.nom));
     return r;
-  }, [annuaire, R]);
+  }, [annuaire, R, ex]);
   if (!ex) return <Encadre etat="neutre">Aucun horaire des examens n’a été déposé sur cette période.</Encadre>;
   if (!simulationId) return <Encadre etat="neutre">Les personnes de la session se règlent dans Lucie.</Encadre>;
 
@@ -95,21 +98,15 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
         if (/\.(xlsx|xls|ods)$/i.test(f.name)) {
           const XLSX = await import('xlsx');
           const w = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-          for (const n of w.SheetNames) lignes.push(...lireAnnuaire(XLSX.utils.sheet_to_json(w.Sheets[n], { header: 1, defval: '' })));
+          for (const n of w.SheetNames) lignes.push(...lireAnnuaire(XLSX.utils.sheet_to_json(w.Sheets[n], { header: 1, defval: '' }), f.name));
         } else {
           const b = await f.arrayBuffer();
           let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { t = new TextDecoder('windows-1252').decode(b); }
-          lignes.push(...lireAnnuaire(t.split(/\r?\n/).map(l => l.split(/\t|;/))));
+          lignes.push(...lireAnnuaire(t.split(/\r?\n/).map(l => l.split(/\t|;/)), f.name));
         }
       }
     } catch (e) { setErreur(`Fichier illisible : ${e.message}`); return; }
-    const vus = new Map();
-    for (const a of lignes) { const k = a.complet.toUpperCase(); if (!vus.has(k)) vus.set(k, a); else if (!vus.get(k).ecole && a.ecole) vus.get(k).ecole = a.ecole; }
-    setAnnuaire(a0 => {
-      const m = new Map((a0?.entrees || []).map(a => [a.complet.toUpperCase(), a]));
-      for (const [k, a] of vus) if (!m.has(k)) m.set(k, a);
-      return { entrees: [...m.values()], fichiers: [...(a0?.fichiers || []), ...noms] };
-    });
+    setAnnuaire(a0 => ({ entrees: reunirAnnuaires(a0?.entrees || [], lignes), fichiers: [...(a0?.fichiers || []), ...noms] }));
     setRetenus({}); setChoixAmbigu({}); setCompte(null);
   };
   const ecrireAnnuaire = (props, choisis) => faire(async () => {
@@ -186,19 +183,27 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
             {!!P.ambigus.length && (
               <div className="space-y-1">
                 <div className="intertitre">Plusieurs personnes possibles</div>
-                {P.ambigus.map(a => (
-                  <div key={a.nom} className="flex items-center gap-3 text-sm flex-wrap">
-                    <span className="font-semibold min-w-[12rem]">{a.nom}</span><span className="text-second text-slate-500">{a.n} fois</span>
-                    <select className="controle" value={choixAmbigu[a.nom] || ''} onChange={e => setChoixAmbigu(s => ({ ...s, [a.nom]: e.target.value }))} aria-label={`Qui est ${a.nom}`}>
-                      <option value="">— ne pas choisir —</option>
-                      {a.candidats.map(c => <option key={c.complet} value={c.complet}>{c.complet}</option>)}
-                    </select>
-                  </div>))}
+                <p className="text-second text-slate-500">À côté de chaque nom, les sections des examens où il paraît ; dans la liste, les sections de chaque candidat (classeur, ou liste de contacts d’où il vient). Quand un seul candidat enseigne dans la section, il est proposé : vérifiez avant d’écrire.</p>
+                {P.ambigus.map(a => {
+                  const v = a.nom in choixAmbigu ? choixAmbigu[a.nom] : (a.suggere || '');
+                  return (
+                    <div key={a.nom} className="flex items-center gap-3 text-sm flex-nowrap">
+                      <span className="font-semibold w-48 shrink-0 truncate" title={a.nom}>{a.nom}</span>
+                      <span className="text-second text-slate-500 w-14 shrink-0">{a.n} fois</span>
+                      <span className="text-second w-40 shrink-0 truncate" title={a.sections.join(', ')}>{a.sections.length ? `examens : ${a.sections.join(', ')}` : 'section inconnue'}</span>
+                      <select className="controle min-w-0" value={v} onChange={e => setChoixAmbigu(s => ({ ...s, [a.nom]: e.target.value }))} aria-label={`Qui est ${a.nom}`}>
+                        <option value="">— ne pas choisir —</option>
+                        {a.candidats.map(c => <option key={c.complet} value={c.complet}>{`${c.complet}${c.sections?.size ? ` — ${[...c.sections].join(', ')}` : ''}${c.statut ? ` · ${c.statut}` : ''}${c.ecole ? ` · ${c.ecole}` : ''}`}</option>)}
+                      </select>
+                      {a.suggere && v === a.suggere && <span className="text-second text-slate-500 whitespace-nowrap">proposé d’après la section</span>}
+                    </div>);
+                })}
               </div>)}
             <div className="flex justify-end">
               <button type="button" className="bouton-fort" disabled={occupe} onClick={() => {
-                const choisis = P.ambigus.filter(a => choixAmbigu[a.nom]).map(a => {
-                  const c = a.candidats.find(x => x.complet === choixAmbigu[a.nom]);
+                const choixDe = a => (a.nom in choixAmbigu ? choixAmbigu[a.nom] : (a.suggere || ''));
+                const choisis = P.ambigus.filter(choixDe).map(a => {
+                  const c = a.candidats.find(x => x.complet === choixDe(a));
                   return { complet: c.complet, ecole: c.ecole, variantes: [a.nom] };
                 });
                 ecrireAnnuaire(P.propositions, choisis);
