@@ -138,3 +138,19 @@ export function poserModelesExamens({ modeles, defaut } = {}) {
   return modelesExamens();
 }
 export const modelesDeDepart = () => ({ modeles: MODELES_DEFAUT, defaut: 'affiche' });
+
+/* LA CHARGE DES ENSEIGNANTS, POUR LE PRORATA DES SURVEILLANCES (Charles, 16/12/2026 : « une liste détaillée des surveillants, du
+ * nombre d'heures qu'ils font et d'un calcul au prorata de leurs horaires si on les connaît »). L'ETP de l'année de la simulation,
+ * comme Pilotage (CT/800, PP/1000, le reste /800), attributions hors congé, toutes sections. Lucie ne connaît que la charge IIP :
+ * un surveillant qu'elle ne retrouve pas dans ses fiches reste « charge inconnue ». */
+export function chargesEnseignants(id) {
+  const annee = db.prepare('SELECT annee_scolaire FROM salles_simulation WHERE id = ?').get(id)?.annee_scolaire;
+  if (!annee) throw erreur(404, 'Simulation inconnue.');
+  const conge = db.prepare('PRAGMA table_info(attribution)').all().some(c => c.name === 'en_conge') ? 'AND COALESCE(a.en_conge, 0) = 0' : '';
+  const L = db.prepare(`SELECT p.id, p.nom, p.prenom,
+      SUM(CASE WHEN a.type_cours = 'PP' THEN COALESCE(a.total_attribue_professeur, 0) / 1000.0 ELSE COALESCE(a.total_attribue_professeur, 0) / 800.0 END) AS etp
+    FROM attribution a JOIN professeur p ON p.id = a.professeur_id
+    WHERE a.annee_scolaire = ? ${conge}
+    GROUP BY p.id`).all(annee);
+  return { annee, enseignants: L.filter(x => x.etp > 0).map(x => ({ id: x.id, nom: x.nom, prenom: x.prenom, etp: Math.round(x.etp * 100) / 100 })) };
+}

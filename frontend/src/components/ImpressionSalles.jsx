@@ -15,7 +15,7 @@ import { IconSend } from '@tabler/icons-react';
 import { PlaceOutils, IconeBarre } from './CentreImpressionCentral.jsx';
 import { authHeaders } from '../lib/api.js';
 import { proposerSessionJanvier, surveillanceSession, locauxExamen } from '../lib/sessionJanvier.js';
-import { documentSalles, documentListeExamens, documentAffichesExamens, documentSurveillance, documentExamensCursus, documentExamensLocaux, documentExamensPersonnes, documentConvocations } from '../lib/sessionJanvierPdf.js';
+import { documentSalles, documentHeuresSurveillants, documentListeExamens, documentAffichesExamens, documentSurveillance, documentExamensCursus, documentExamensLocaux, documentExamensPersonnes, documentConvocations } from '../lib/sessionJanvierPdf.js';
 import { PERIODES } from '../lib/statsSalles.js';
 import { ENTITES, sectionsPresentes, garde } from '../lib/entitesSalles.js';
 
@@ -34,6 +34,7 @@ const PIECES_EXAMENS = [
   ['affiches', 'Le plan ou l’affiche de chaque examen', 'une page par local et par créneau, selon un modèle de la Configuration (Documents et envois → Plans et affiches d’examen)', null],
   ['cursus', 'Par cursus', 'une page par cursus : ses écrits et leurs locaux', 'paysage'],
   ['locaux', 'Par local, avec le plan des bancs', 'une page par local : ses créneaux et le damier — à afficher sur la porte', 'paysage'],
+  ['heures', 'Les surveillants : heures et charge', 'par personne : surveillances, heures, demi-journées, et le calcul au prorata de sa charge (un dixième = une demi-journée) ; puis le détail de chacun', 'portrait'],
   ['personnes', 'Par personne : la liste des surveillances', 'toutes les surveillances, personne par personne', 'portrait'],
   ['convocations', 'Par personne : les convocations', 'une convocation par surveillant', 'portrait'],
 ];
@@ -58,7 +59,8 @@ export default function ImpressionSalles({ simulationInitiale = null, familleIni
   const [famille, setFamille] = useState(familleInitiale);   // 'salles' | 'examens'
   const [pieceEx, setPieceEx] = useState(initial?.piece || 'examens');
   const [locauxEx, setLocauxEx] = useState(initial?.locaux || null);   // null = tous les locaux
-  const [modeleId, setModeleId] = useState(null);           // null = le modèle par défaut de la Configuration
+  const [modeleId, setModeleId] = useState(null);
+  const [charges, setCharges] = useState(null);             // la charge ETP des enseignants de l'année (prorata des surveillances)           // null = le modèle par défaut de la Configuration
 
   useEffect(() => {
     fetch('/api/simulateur-salles', { headers: authHeaders() }).then(r => r.json()).then(l => {
@@ -103,6 +105,7 @@ export default function ImpressionSalles({ simulationInitiale = null, familleIni
   const docEx = useMemo(() => {
     if (!examens || !Sr.length) return null;
     const M = modeles.find(m => m.id === modeleId) || modeles.find(m => m.id === D.examens?.modeles?.defaut) || modeles[0];
+    if (pieceEx === 'heures') return { html: documentHeuresSurveillants(D, P, Sr, { enseignants: charges || [] }), orientation: 'portrait', nom: 'Surveillants_heures_et_charge' };
     if (pieceEx === 'affiches') return { html: documentAffichesExamens(D, P, Sr, places, { modele: M, locaux: locauxEx }), orientation: M?.orientation || 'portrait', nom: `Examens_${(M?.nom || 'affiches').replace(/\s+/g, '_')}` };
     const or = PIECES_EXAMENS.find(([k]) => k === pieceEx)?.[3] || 'paysage';
     const html = pieceEx === 'examens' ? documentListeExamens(D, P, Sr, places, { jours: [...new Set(Sr.map(x => x.date))] })
@@ -111,8 +114,13 @@ export default function ImpressionSalles({ simulationInitiale = null, familleIni
         : pieceEx === 'locaux' ? documentExamensLocaux(D, P, Sr, places, { locaux: locauxEx })
           : pieceEx === 'personnes' ? documentExamensPersonnes(D, P, Sr) : documentConvocations(D, P, Sr);
     return { html, orientation: or, nom: { examens: 'Liste_des_examens', jours: 'Examens_et_surveillances', cursus: 'Examens_par_cursus', locaux: 'Examens_par_local', personnes: 'Surveillances_par_personne', convocations: 'Convocations_surveillance' }[pieceEx] };
-  }, [examens, Sr, pieceEx, locauxEx, D, P, places, modeleId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [examens, Sr, pieceEx, locauxEx, D, P, places, modeleId, charges]);   // eslint-disable-line react-hooks/exhaustive-deps
   const sortie = examens ? docEx : doc;
+  useEffect(() => {
+    if (!examens || pieceEx !== 'heures' || id == null || charges) return;
+    fetch(`/api/simulateur-salles/${id}/examens/charges`, { headers: authHeaders() }).then(r => r.json()).then(j => setCharges(j.enseignants || [])).catch(() => setCharges([]));
+  }, [examens, pieceEx, id, charges]);
+  useEffect(() => { setCharges(null); }, [id]);
   const LOCAUX = (
                 <div className="mt-1 flex flex-wrap gap-1 items-center">
                   <button type="button" className="text-mention text-iip-blue underline mr-1" onClick={() => setLocauxEx(null)}>tous</button>

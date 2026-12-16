@@ -110,7 +110,8 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
         {/* Dans Lucie, les pièces sortent d'Éditions (Charles, 16/12/2026) ; le lien de l'ASBL, qui n'a pas Éditions, garde son menu. */}
         {simulationId && <span className="inline-flex items-center gap-1 text-second shrink-0">
           <OuvrirEditions titre="Imprimer la liste des examens de ce jour (Éditions)" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId, famille: 'examens', piece: 'examens', jours: [j] } }} /> Ce jour
-          <span className="ml-2" /><OuvrirEditions titre="Imprimer la liste des examens de toute la session (Éditions)" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId, famille: 'examens', piece: 'examens' } }} /> La session</span>}
+          <span className="ml-2" /><OuvrirEditions titre="Imprimer la liste des examens de toute la session (Éditions)" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId, famille: 'examens', piece: 'examens' } }} /> La session
+          <span className="ml-2" /><OuvrirEditions titre="Imprimer les heures et la charge des surveillants (Éditions)" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId, famille: 'examens', piece: 'heures' } }} /> Les surveillants</span>}
         <div className="segments" role="group" aria-label="Lecture">
           {[['jour', 'Par jour'], ['cursus', 'Par cursus'], ['local', 'Par local'], ['personne', 'Par personne']].map(([v, t]) => <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)}>{t}</button>)}
         </div>
