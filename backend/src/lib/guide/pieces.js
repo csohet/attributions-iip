@@ -165,6 +165,9 @@ export const chapitres = [
         ou: "Éditions → Étudiants → Documents → Inscription → « Fiche d'inscription / reçu ».",
         texte: "Le récapitulatif de l'inscription de l'année : les unités inscrites, les acquis antérieurs (réussites et valorisations), l'historique des unités ajournées ou abandonnées, les unités prises « sous réserve » d'un prérequis encore à acquérir, les droits d'inscription et l'engagement de l'étudiant.",
         savoir: [
+          "Elle tient sur une page : à gauche les unités de l'année, rangées par date de leur premier dixième (l'ordre où elles comptent pour le droit d'inscription et l'exemption) ; à droite le droit d'inscription, les repères et le parcours antérieur.",
+          "Une étudiante exonérée lit « exempté » sur chaque unité et « 0,00 € (exonéré) » au total, avec le motif et la date de la pièce ; une pièce datée après le premier dixième d'une unité ne la couvre pas, et la fiche le dit.",
+          "« Fait à Anderlecht, le … » (date d'impression) précède les trois signatures : l'apprenant, le chef d'établissement, le vérificateur.",
           "Elle ne porte pas le détail des frais de scolarité : c'est une pièce distincte.",
         ],
       },
