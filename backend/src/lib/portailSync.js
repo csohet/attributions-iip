@@ -241,6 +241,7 @@ export async function resultatsPublies(ids) {
     const faveur = reussi && !!detail?.faveur;
     // LES SESSIONS CLOSES DE L'UNITÉ, pour les colonnes S1 / S2 : décision et note de chacune.
     const sessions = [];
+    let derniere = null;
     for (const n of [1, 2]) {
       const close = qClose.get(l.etudiant_id, l.ue_num, l.annee_scolaire, n);
       const r = qRes.get(l.etudiant_id, l.ue_num, l.annee_scolaire, n);
@@ -250,17 +251,23 @@ export async function resultatsPublies(ids) {
       if (n === 2 && sessions.find(x => x.n === 1)?.decision !== 'Ajourné') continue;
       // Sans note sur la décision de la session, la note finale de l'unité (l'inscription) quand c'est elle qui fait foi.
       if (r.points == null && r.resultat === l.resultat && l.points != null) r.points = l.points;
+      derniere = r.resultat;
       const fav = r.resultat === 'reussi' && faveur && n === (detail?.session || 1);
       sessions.push({ n, decision: fav ? 'Réussi par faveur' : ({ reussi: 'Réussi', ajourne: 'Ajourné', refuse: 'Refusé' }[r.resultat] || r.resultat),
         note: fav ? '10' : r.resultat === 'reussi' ? (r.points != null ? String(Math.max(10, Math.round(Number(r.points)))) : '—') : 'NA',
         etat: fav ? 'faveur' : r.resultat === 'reussi' ? 'reussi' : r.resultat === 'ajourne' ? 'surveiller' : 'corriger' });
     }
+    /* LA CORRECTION L'EMPORTE (Charles, 16 décembre 2026, UE 70 d'une étudiante de psychomotricité : la fiche dit « Refusé » après
+       correction dans la grille du parcours, la séance garde « Ajourné » puis « Réussi ») : quand la décision de l'unité n'est pas
+       celle de sa dernière session délibérée, l'espace ne montre que la décision corrigée — ni colonnes S1 / S2, ni détail. */
+    const corrigee = derniere != null && derniere !== l.resultat;
+    const montrer = corrigee ? null : (detail || sessions.length ? { ...(detail || {}), sessions } : null);
     out.push({ etudiant_id: l.etudiant_id, annee: l.annee_scolaire, ue_num: l.ue_num, ue_nom: l.ue_nom,
       decision: faveur ? 'Réussi par faveur' : ({ reussi: 'Réussi', ajourne: 'Ajourné', refuse: 'Refusé' }[l.resultat] || l.resultat),
       // NA sous 10 (circulaire Sanction des études) ; une faveur vaut 10.
       note: faveur ? '10' : reussi ? (l.points != null ? String(Math.max(10, Math.round(Number(l.points)))) : '—') : 'NA',
       etat: faveur ? 'faveur' : reussi ? 'reussi' : l.resultat === 'ajourne' ? 'surveiller' : 'corriger',
-      detail: detail || sessions.length ? { ...(detail || {}), sessions } : null });
+      detail: montrer });
   }
   try {
     for (const v of db.prepare(`SELECT etudiant_id, annee_scolaire, ue_num,
