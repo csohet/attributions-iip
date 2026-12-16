@@ -18,7 +18,7 @@ export const ajouts = {
       pour: 'sec dir',
       ou: "Éditions → Étudiants → Listes et rapports → « Les étudiants SLE, par section » ; Éditions → Étudiants → Documents → Des étudiants.",
       texte: "La liste : les inscrits de l'année marqués « séjour limité aux études » sur leur fiche, une bande par section avec son nombre, numérotés — matricule, nationalité, bloc, unités, ECTS et périodes étudiant du programme, le droit d'inscription (DI) et, quand l'étudiant y est soumis, le droit d'inscription spécifique (DIS) — les montants de sa fiche d'inscription. En PDF ou en Excel. Les fiches d'inscription : dans Documents → Des étudiants, choisir « Toutes les sections » (ou une section), puis « SLE seulement » au-dessus de la liste, « tout cocher », cocher « Fiche d'inscription / reçu » : elles sortent rangées par section, puis par nom.",
-      savoir: ["Être SLE, c'est la case de la fiche de l'étudiant (Identité) : la même règle que Gestion → Population.", "Le DIS ne paraît que pour un étudiant coché « soumis au DIS » dans l’onglet DI de sa fiche, avec ses périodes par semaine.", "La liste est réservée à la direction et au secrétariat."],
+      savoir: ["Être SLE, c'est la case de la fiche de l'étudiant (Identité) : la même règle que Gestion → Population.", "Un étudiant SLE est soumis d’office au DIS (circulaire 8681), sauf exemption choisie dans l’onglet DI de sa fiche : 30 € par période hebdomadaire — périodes des UE suivies ÷ 40, arrondi vers le bas —, au plus 238 €.", "La liste est réservée à la direction et au secrétariat."],
     },
     {
       titre: "La situation professionnelle, et les statistiques par section",

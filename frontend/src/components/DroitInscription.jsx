@@ -38,7 +38,8 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true, san
           di_justif_date: data.di.justif_date || null, di_organisme: data.di.organisme || null,
           dis_soumis: data.dis.soumis || data.dis.exempte,
           dis_motif_exemption: data.dis.motif_exemption,
-          dis_periodes_hebdo: data.dis.periodes_hebdo,
+          // Seules des périodes ENCODÉES se réécrivent : le calcul de la circulaire ne se fige pas en base.
+          dis_periodes_hebdo: data.dis.periodes_hebdo_calculees == null ? data.dis.periodes_hebdo : null,
           ...champs,
         }),
       });
@@ -280,6 +281,9 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true, san
               className="mt-0.5" />
             <span>Étudiant de nationalité étrangère, concerné par ce droit</span>
           </label>
+          {dis.d_office && (
+            <p className="text-second text-slate-500">Soumis d'office : étudiant en séjour limité aux études (circulaire 8681). Une exemption se choisit ci-dessous.</p>
+          )}
 
           {(dis.soumis || dis.exempte) && (
             <>
@@ -296,11 +300,16 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true, san
                     <span className="intertitre block mb-1">
                       Périodes hebdomadaires
                     </span>
-                    <input type="number" min="0" step="0.5" defaultValue={dis.periodes_hebdo || ''}
+                    <input type="number" min="0" step="0.5"
+                      defaultValue={dis.periodes_hebdo_calculees == null ? (dis.periodes_hebdo || '') : ''}
+                      placeholder={dis.periodes_hebdo_calculees != null ? String(dis.periodes_hebdo_calculees) : ''}
                       disabled={!peutEcrire}
-                      onBlur={e => enregistrer({ dis_soumis: true, dis_periodes_hebdo: e.target.value })}
+                      onBlur={e => { if (e.target.value !== (dis.periodes_hebdo_calculees == null ? String(dis.periodes_hebdo || '') : ''))
+                        enregistrer({ dis_soumis: true, dis_periodes_hebdo: e.target.value }); }}
                       className="w-28 border border-slate-300 rounded-lg px-2 py-1.5 text-sm" />
                   </label>
+                  {dis.periodes_hebdo_calculees != null && (
+                    <div className="text-second text-slate-500 self-center">calculé : {dis.periodes_ue} périodes ÷ 40, arrondi vers le bas</div>)}
                   <div>
                     <div className="intertitre">Montant</div>
                     <div className="text-xl font-bold text-iip-blue leading-tight">
