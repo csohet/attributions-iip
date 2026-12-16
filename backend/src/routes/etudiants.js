@@ -11090,6 +11090,14 @@ r.get('/:id/fiche-inscription', authRequired, (req, res) => {
      l'année, une ligne chacune (code FWB, 1/10, mentions dessous en petit) ; à droite le droit d'inscription, le parcours antérieur
      (une ligne par année) et les repères communs (date d'inscription, admission, dispenses). L'engagement et les signatures dessous. */
   const frC = v => String(v || '').slice(0, 10).split('-').reverse().slice(0, 2).join('/');
+  /* PAR DATE DU PREMIER DIXIÈME (Charles, 16 décembre 2026) : l'ordre où les unités comptent — droit d'inscription, échéances,
+     exemption. Une unité sans date du 1/10 ferme la marche ; à date égale, le numéro. */
+  inscriptions.sort((x, y) => {
+    const a = dixDe(x), b = dixDe(y);
+    if (a && b && a !== b) return a < b ? -1 : 1;
+    if (!a !== !b) return a ? -1 : 1;
+    return x.ue_num - y.ue_num;
+  });
   const lignesInsc = inscriptions.map(i => {
     const sit = situationDe(i.ue_num);
     const sr = sit.etat === 'sous_reserve' ? sit.chaine : null;
@@ -11182,6 +11190,7 @@ r.get('/:id/fiche-inscription', authRequired, (req, res) => {
   .engagement { margin-top: 4mm; padding: 2mm 3mm; border: 0.25mm solid #D8DCE4; border-radius: 2mm; font-size: 8pt; line-height: 1.4; }
   .engagement p { margin: 0 0 1mm; } .engagement p:last-child { margin-bottom: 0; }
   .engagement .rgpd { font-size: 6.8pt; color: #475569; border-top: 0.25mm solid #D8DCE4; padding-top: 1mm; line-height: 1.3; }
+  .fait { margin: 4mm 0 0; font-size: 8.5pt; color: #334155; }
   .sig { margin-top: 9mm; display: flex; gap: 8mm; }
   .sig div { flex: 1; border-top: 0.25mm solid #94a3b8; padding-top: 1mm; font-size: 8pt; }
   .sig .mention { display: block; font-size: 6.8pt; color: #94a3b8; font-style: italic; }
@@ -11239,6 +11248,7 @@ ${secs.length ? `<p class="section-insc">${secs.length > 1 ? 'Sections' : 'Secti
     établi en France. Vous pouvez y accéder, les faire corriger et exercer vos autres droits auprès du secrétariat ; la notice « Vos données
     à l’Institut – étudiants », au secrétariat et dans votre espace en ligne, en donne le détail. <i>Règlement des études, article 108.</i></p>
 </div>
+<p class="fait">Fait à ${esc(identiteEtablissement()?.ville || 'Anderlecht')}, le ${new Date().toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels', day: '2-digit', month: '2-digit', year: 'numeric' })}</p>
 <div class="sig">
   <div>Signature de l’apprenant<span class="mention">précédée de la mention « lu et approuvé »</span></div>
   <div>Le chef d’établissement ou son représentant${identiteEtablissement()?.directeur ? `<span class="mention">${esc(identiteEtablissement().directeur)}</span>` : ''}</div>
