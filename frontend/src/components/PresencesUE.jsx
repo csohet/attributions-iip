@@ -25,14 +25,17 @@ const LIBELLE = { present: 'Présent', absent: 'Absent', justifie: 'Justifié', 
 // Les heures : « 4 », « 1,5 », « 1h40 » (une période de 50 minutes ne tombe pas sur la demi-heure).
 const hh = m => { const x = Math.round(m || 0); return x % 30 === 0 ? nb(x / 60) : `${Math.floor(x / 60)}h${String(x % 60).padStart(2, '0')}`; };
 const pct = t => (t == null ? '—' : `${nb(Math.round(t * 1000) / 10)} %`);
-// La case d'un jour : « 4 » si tout est suivi, « 2/4 » sinon, « 0/4 » si absent ; vide si rien n'est encore dû.
-// LE CODE D'UN MOMENT : celui de SA séance (P, P*, M, A, J, CM, NE, D) — une SPLIT donne le code de la séance qui fait foi.
-const codeMoment = c => c.detail.map(x => {
+// LE CODE D'UN MOMENT : UNE lettre, celle de la séance qui fait foi (P, P*, M, A, J, CM, NE) ; D ou NC si rien n'est dû.
+const RANG = { present: 0, justifie: 1, absent: 2, non_encode: 3, dispense: 4, non_concerne: 5 };
+const foiDe = c => [...c.detail].sort((a, b) => (RANG[a.statut] ?? 9) - (RANG[b.statut] ?? 9))[0];
+const codeMoment = c => {
+  const x = foiDe(c);
+  if (!x) return '';
   if (x.statut === 'dispense') return 'D';
   if (x.statut === 'non_encode') return 'NE';
   const s0 = x.seances.find(y => y.case?.statut === x.statut);
   return s0 ? CODE(s0.case) : '';
-}).filter(Boolean).join(' ');
+};
 const CHOIX = [['present', 'P', 'Présent'], ['retard', 'P*', 'Présent, en retard'], ['distance', 'M', 'Présent, à distance'], ['absent', 'A', 'Absent'],
   ['justifie', 'J', 'Absence justifiée (CM si certificat de l’étudiant)'], ['non_concerne', 'NC', 'Non concerné'], ['', '×', 'Effacer']];
 
@@ -282,7 +285,7 @@ export default function PresencesUE({ ueInitiale = null }) {
                       <td key={j.cle} className="p-0 text-center">
                         <button type="button" onClick={ouvrir} className="min-w-[2.75rem] h-8 px-1 hover:bg-slate-100"
                           title={`${c.detail.map(x => `${x.cours_code}${x.groupe ? ` gr. ${x.groupe}` : ''}${x.profs.length ? ` · ${x.profs.join(', ')}` : ''}`).join('\n')}\nCliquer pour le détail`}>
-                          <span className="font-semibold" style={{ color: TEINTE[c.detail[0]?.statut] || 'rgb(var(--gris-500))' }}>{codeMoment(c)}</span>
+                          <span className="font-semibold" style={{ color: TEINTE[foiDe(c)?.statut] || 'rgb(var(--gris-500))' }}>{codeMoment(c)}</span>
                         </button>
                       </td>);
                   })}

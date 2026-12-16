@@ -20,6 +20,7 @@
  */
 import { minutesDe } from './cep.js';
 
+const RANG = { present: 0, justifie: 1, absent: 2, non_encode: 3 };
 const NON_DU = new Set(['hors_groupe', 'avant_inscription', 'sortie', 'codiplomation', 'non_concerne']);
 
 /** Le statut d'un créneau, lu sur les cases de ses séances. */
@@ -79,7 +80,8 @@ export function presencesParJour(g, { cours = {}, profs = {}, seuil = 0.4, aujou
     const tot = { du: 0, present: 0, justifie: 0, absent: 0, non_encodes: 0 };
     const act = Object.fromEntries(activites.map(a => [a.code, { du: 0, present: 0, justifie: 0, absent: 0, non_encodes: 0 }]));
     const cases = jours.map(j => {
-      const jour = { du: 0, present: 0, justifie: 0, absent: 0, non_encodes: 0, prevu: 0, concerne: false, detail: [] };
+      const jour = { du: 0, present: 0, justifie: 0, absent: 0, non_encodes: 0, prevu: 0, concerne: false, foi: null, detail: [] };
+      const dus = [];
       parDate.get(j.cle).forEach((c, ci) => {
         if (c.annule) return;
         const cs = c.vivantes.map(i => l.cases[i]);
@@ -95,14 +97,22 @@ export function presencesParJour(g, { cours = {}, profs = {}, seuil = 0.4, aujou
           // La séance à écrire : la première du créneau ; et ce que chacune porte (une SPLIT se lit en entier).
           seance_id: g.seances[c.vivantes[0]].id, seances: c.vivantes.map(i => ({ id: g.seances[i].id, case: l.cases[i] })) });
         if (nonDu) return;
+        dus.push({ c, statut });
+      });
+      // UN MOMENT, UNE SÉANCE : deux cours à la même heure qui le concernent tous deux comptent comme une seule séance,
+      // celle qui fait foi (présent, sinon justifié, sinon absent, sinon non encodé) — comme une SPLIT.
+      if (dus.length) {
+        const { c, statut } = dus.sort((x, y) => RANG[x.statut] - RANG[y.statut])[0];
+        jour.foi = c.cours_code;
         jour.concerne = true;
         jour.prevu += c.minutes;
-        if (!c.tenu) return;
-        const a = act[c.cours_code];
-        jour.du += c.minutes; a.du += c.minutes; tot.du += c.minutes;
-        if (statut === 'non_encode') { jour.non_encodes++; a.non_encodes++; tot.non_encodes++; return; }
-        jour[statut] += c.minutes; a[statut] += c.minutes; tot[statut] += c.minutes;
-      });
+        if (c.tenu) {
+          const a = act[c.cours_code];
+          jour.du += c.minutes; a.du += c.minutes; tot.du += c.minutes;
+          if (statut === 'non_encode') { jour.non_encodes++; a.non_encodes++; tot.non_encodes++; }
+          else { jour[statut] += c.minutes; a[statut] += c.minutes; tot[statut] += c.minutes; }
+        }
+      }
       return jour;
     });
     const parActivite = Object.fromEntries(Object.entries(act).map(([k, a]) => [k, { ...a,
