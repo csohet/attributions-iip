@@ -291,7 +291,7 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true, san
                 onChange={e => enregistrer({ dis_soumis: true, dis_motif_exemption: e.target.value || null })}
                 className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm">
                 <option value="">Aucune exemption — droit dû</option>
-                {motifs_dis.map(m => <option key={m.code} value={m.code}>{m.libelle}</option>)}
+                {motifs_dis.map(m => <option key={m.code} value={m.code}>{m.etnic ? `${m.etnic} · ` : ''}{m.libelle}</option>)}
               </select>
 
               {!dis.exempte && (
