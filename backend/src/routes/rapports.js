@@ -3420,6 +3420,16 @@ export const RAPPORTS = [
     document: (p) => documentSLE(p),
   },
   {
+    /* LE CONTRÔLE DE LA CASE SLE : les fiches à revoir (lib/listesEtudiants.js, sleAVerifier). */
+    id: 'etudiants-sle-controle', domaine: 'etudiants', params: ['annee', 'section'],
+    libelle: 'La case SLE à vérifier',
+    aide: "Les inscrits de l'année dont la case « séjour limité aux études » semble ne pas correspondre à la nationalité : cochée pour un Belge, un ressortissant de l'Union ou une nationalité vide ; non cochée pour une nationalité hors Union. Pour une case cochée, qui l'a cochée et quand. La nationalité ne suffit pas à trancher : c'est le titre de séjour qui fait foi.",
+    roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'],
+    colonnes: COLS([['motif', 'À revoir', 30], ['section', 'Section', 14], ['etudiant', 'Étudiant', 28], ['matricule', 'Matricule', 12],
+      ['nationalite', 'Nationalité', 16], ['sle', 'SLE', 6], ['coche_par', 'Cochée par', 22], ['coche_le', 'le', 11]]),
+    lignes: (p) => LE.sleAVerifier(p.annee, sectionsControle(p)),
+  },
+  {
     /* LES EFFECTIFS PAR UNITÉ — « étudiants par UE » de l'ancien écran. C'est
        le chiffre qu'on croise avec la charge pour décider d'un dédoublement,
        et celui que l'AEQES redemande section par section. */
