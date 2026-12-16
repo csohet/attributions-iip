@@ -300,7 +300,13 @@ export default function PresencesUE({ ueInitiale = null }) {
                         title="Tous P : les cases vides de cette séance en « présent »" onClick={() => remplir({ seances: j.creneaux.filter(c => c.tenu).flatMap(c => c.seances) }, `en ${j.combinaison} (séances tenues)`)}>P</button>)}
                   </th>))}
                 <th className="sep px-1.5 py-1 text-right whitespace-nowrap" title={`Heures et périodes suivies (présences) sur les dues à ce jour, toutes activités : le chiffre de vérification. Une période = 50 minutes. ${dp(perDP?.ue)}`}>
-                  Total UE{perDP?.ue ? <div className="font-normal normal-case tracking-normal text-slate-500">{nb(perDP.ue)} p. au DP</div> : null}</th>
+                  Total UE{perDP?.ue ? <div className="font-normal normal-case tracking-normal text-slate-500">{nb(perDP.ue)} p. au DP</div> : null}
+                  {perDP?.ue && pj.horaire_minutes != null && (() => {
+                    const hp0 = Math.round(pj.horaire_minutes / 50 * 10) / 10, manque = Math.round((perDP.ue - hp0) * 10) / 10;
+                    return <div className="font-normal normal-case tracking-normal" style={manque >= 1 ? { color: 'var(--c-attente)', fontWeight: 600 } : { color: 'rgb(var(--gris-500))' }}
+                      title="Ce que l’horaire donne à un étudiant sur l’année (séances passées et à venir), face aux périodes étudiant du dossier — l’autonomie comprise, elle doit être donnée aussi.">
+                      horaire {nb(hp0)} p.{manque >= 1 ? ` · ${nb(manque)} à placer` : ''}</div>;
+                  })()}</th>
                 <th className="px-1.5 py-1 text-right" title="Absences justifiées (heures · périodes), comptées à part">J</th>
                 {interne && pj.activites.map((a, ai) => (
                   <th key={a.code} className={`${ai === 0 ? 'sep ' : ''}px-1.5 py-1 text-right whitespace-nowrap normal-case tracking-normal`} title={a.nom}>
