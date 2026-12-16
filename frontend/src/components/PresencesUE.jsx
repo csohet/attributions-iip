@@ -90,7 +90,7 @@ export default function PresencesUE({ ueInitiale = null }) {
   // L'EXPORT suit la lecture choisie : les nombres, ou en plus le compte par activité.
   async function exporter() {
     const XLSX = await import('xlsx');
-    const tete = ['Étudiant', 'Matricule', ...pj.jours.map(j => `${fr(j.date)} ${j.heure_debut} · ${j.combinaison}`), 'Total UE (suivies/dues)', 'Total UE %', 'Justifiées (h)',
+    const tete = ['Étudiant', 'Matricule', ...pj.jours.map(j => `${fr(j.date)}${j.date_fin !== j.date ? `–${fr(j.date_fin)}` : ` ${j.heure_debut}`} · ${j.combinaison}`), 'Total UE (suivies/dues)', 'Total UE %', 'Justifiées (h)',
       ...(interne ? [...pj.activites.map(a => `${a.code} (suivies/dues)`), 'Activité en défaut'] : [])];
     const rangs = (pj.lignes || []).map(l => [`${String(l.etudiant.nom || '').toUpperCase()} ${l.etudiant.prenom || ''}`, l.etudiant.id_ecampus || '',
       ...l.cases.map(c => (!c.concerne && !c.detail.length ? '—' : codeMoment(c))),
@@ -245,13 +245,13 @@ export default function PresencesUE({ ueInitiale = null }) {
                 <th className="px-2 py-1.5 text-left sticky left-0 z-30 bg-inherit min-w-[190px]">Étudiant</th>
                 {pj.jours.map(j => (
                   <th key={j.cle} className={`px-1.5 py-1 text-center font-normal normal-case tracking-normal whitespace-nowrap ${j.annule ? 'opacity-40' : ''}`}
-                    title={j.creneaux.map(c => `${String(c.heure_debut || '').slice(0, 5)} ${c.cours_code}${c.cours ? ` ${c.cours}` : ''}${c.groupe ? ` · gr. ${c.groupe}` : ''}${c.profs.length ? ` · ${c.profs.join(', ')}` : ''}${c.double ? ' · SPLIT, comptée une fois' : ''}${c.annule ? ' · annulée' : ''}`).join('\n')}>
-                    <div className="font-semibold text-slate-800">{fr(j.date)}</div>
-                    <div>{j.heure_debut}{j.minutes && j.minutes !== 120 ? ` · ${hh(j.minutes)} h` : ''}</div>
+                    title={j.creneaux.map(c => `${frl(c.date)} ${String(c.heure_debut || '').slice(0, 5)} ${c.cours_code}${c.cours ? ` ${c.cours}` : ''}${c.groupe ? ` · gr. ${c.groupe}` : ''}${c.profs.length ? ` · ${c.profs.join(', ')}` : ''}${c.double ? ' · SPLIT, comptée une fois' : ''}${c.annule ? ' · annulée' : ''}`).join('\n')}>
+                    <div className="font-semibold text-slate-800">{fr(j.date)}{j.date_fin !== j.date ? `–${fr(j.date_fin)}` : ''}</div>
+                    <div>{j.groupes.length > 1 ? `${j.groupes.length} groupes` : j.heure_debut}{j.minutes && j.minutes !== 120 ? ` · ${hh(j.minutes)} h` : ''}</div>
                     <div className="max-w-[6rem] truncate text-slate-600">{j.annule ? 'annulée' : j.combinaison}</div>
                     {!j.annule && j.tenu && (
                       <button type="button" className="mt-0.5 text-[10px] font-semibold underline text-iip-blue" disabled={!!occupe}
-                        title="Les cases vides de ce moment en « présent » (son groupe seulement)" onClick={() => remplir({ date: j.date, heure: j.heure_debut }, `le ${frl(j.date)} à ${j.heure_debut}`)}>tous P</button>)}
+                        title="Les cases vides de cette séance en « présent » (son groupe seulement)" onClick={() => remplir({ seances: j.creneaux.filter(c => c.tenu).flatMap(c => c.seances) }, `en ${j.combinaison} (séances tenues)`)}>tous P</button>)}
                   </th>))}
                 <th className="sep px-2 py-1.5 text-right whitespace-nowrap" title="Heures suivies (présences) sur les heures dues de l’UE, toutes activités : le chiffre de vérification">Total UE</th>
                 <th className="px-2 py-1.5 text-right" title="Absences justifiées (heures), comptées à part">J</th>
@@ -280,7 +280,7 @@ export default function PresencesUE({ ueInitiale = null }) {
                   {pj.jours.map((j, ji) => {
                     const c = l.cases[ji];
                     const ouvrir = e => { const r = e.currentTarget.getBoundingClientRect(); setChoixSeance(null); setMotif(''); setMenu({ etudiant: l.etudiant.id, jour: ji, x: r.left, y: r.bottom }); };
-                    if (!c.concerne && !c.detail.length) return <td key={j.cle} className="text-center text-slate-300" title="Aucune séance de ce moment ne concerne son groupe : ce n’est pas une absence">—</td>;
+                    if (!c.concerne && !c.detail.length) return <td key={j.cle} className="text-center text-slate-300" title="Cette séance ne concerne pas son groupe : ce n’est pas une absence">—</td>;
                     return (
                       <td key={j.cle} className="p-0 text-center">
                         <button type="button" onClick={ouvrir} className="min-w-[2.75rem] h-8 px-1 hover:bg-slate-100"
@@ -316,14 +316,14 @@ export default function PresencesUE({ ueInitiale = null }) {
           <>
             <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
             <div className="fixed z-50 carte bg-white shadow-flottant p-3 space-y-2" style={{ left: Math.min(menu.x, window.innerWidth - 400), top: Math.min(menu.y + 4, window.innerHeight - 320), width: 390 }}>
-              <div className="font-semibold">{String(l.etudiant.nom || '').toUpperCase()} {l.etudiant.prenom} · {frl(j.date)} à {j.heure_debut}</div>
-              <div className="text-second text-slate-500">{c.du ? `${hh(c.present)} h suivies sur ${hh(c.du)} h dues ce moment.` : c.prevu ? `${hh(c.prevu)} h prévues.` : 'Rien de dû à ce moment.'}</div>
+              <div className="font-semibold">{String(l.etudiant.nom || '').toUpperCase()} {l.etudiant.prenom} · {j.combinaison}</div>
+              <div className="text-second text-slate-500">{c.du ? `${hh(c.present)} h suivies sur ${hh(c.du)} h dues cette séance.` : c.prevu ? `${hh(c.prevu)} h prévues.` : 'Rien de dû pour cette séance.'}</div>
               {c.detail.map(x => (
                 <div key={x.seance_id} className="border-t border-slate-100 pt-1.5">
                   <div className="flex items-center gap-2">
                     <span className="flex-1 min-w-0">
                       <b>{x.cours_code}</b>{x.cours ? ` ${x.cours}` : ''}{x.groupe ? ` · gr. ${x.groupe}` : ''}
-                      <span className="block text-xs text-slate-500">{String(x.heure_debut || '').slice(0, 5)} · {hh(x.minutes)} h{x.profs.length ? ` · ${x.profs.join(', ')}` : ''}{x.seances.length > 1 ? ` · SPLIT (${x.seances.length} séances), comptée une fois` : ''}</span>
+                      <span className="block text-xs text-slate-500">{frl(x.date)} à {String(x.heure_debut || '').slice(0, 5)} · {hh(x.minutes)} h{x.profs.length ? ` · ${x.profs.join(', ')}` : ''}{x.seances.length > 1 ? ` · SPLIT (${x.seances.length} séances), comptée une fois` : ''}</span>
                     </span>
                     <span className="font-semibold" style={{ color: TEINTE[x.statut] || 'rgb(var(--gris-500))' }}>{LIBELLE[x.statut] || (x.tenu ? '' : 'à venir')}</span>
                     {x.tenu && x.statut !== 'dispense' && <button type="button" className="bouton h-7 px-2" onClick={() => { setMotif(''); setChoixSeance(choixSeance === x.seance_id ? null : x.seance_id); }}>Changer</button>}
