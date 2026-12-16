@@ -943,6 +943,7 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
   // Conseil et la dotation ; choisie, il ne parle que d'une section — c'est ce
   // que veut une coordination. Le même modèle sert les deux.
   const [section, setSection] = useState('');
+  const [nouveaux, setNouveaux] = useState(false);   // « nouveaux inscrits seulement » (primo), pour les listes qui le proposent
   const [sections, setSections] = useState([]);
   /* LA PORTÉE — le niveau de détail, et ce qu'on a choisi à ce niveau. Un
      logiciel de gestion sert à montrer LES données qu'on choisit : on descend
@@ -1145,6 +1146,7 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
     annee,
     ...(r.params.includes('session') ? { session } : {}),
     ...(r.params.includes('section') && section ? { section } : {}),
+    ...(r.params.includes('nouveaux') && nouveaux ? { nouveaux: true } : {}),
     ...(r.params.includes('portee')
       ? { portee: { ...portee, section: section || null } } : {}),
     ...(r.params.includes('etudiants') && etudiants ? { etudiants: Number(etudiants) } : {}),
@@ -1186,7 +1188,7 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
   // Changer de section ou de session refait la pièce : un aperçu qui ne suit
   // pas ses paramètres ment sur ce qui s'imprimera.
   useEffect(() => { if (choisi) voir(choisi); // eslint-disable-next-line
-  }, [section, session, annee, portee, etudiants, du, au, presentation, selection, elements, orientation]);
+  }, [section, nouveaux, session, annee, portee, etudiants, du, au, presentation, selection, elements, orientation]);
   useEffect(() => { setSelection({ ue: '', cours: '', activite: '', groupe: '' }); }, [section, annee]);
   useEffect(() => {
     if (!choisi?.params?.includes('selection')) return;
@@ -1299,6 +1301,13 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
               className="px-2 py-1 text-second border border-slate-300 rounded">
               <option value="">Toutes les sections</option>
               {sections.map(s2 => <option key={s2} value={s2}>{s2}</option>)}
+            </select>
+          )}
+          {choisi?.params?.includes('nouveaux') && (
+            <select value={nouveaux ? 'oui' : ''} onChange={e => { setNouveaux(e.target.value === 'oui'); setApercu(null); }}
+              className="px-2 py-1 text-second border border-slate-300 rounded" title="Nouveaux inscrits : aucune inscription ni valorisation les années d’avant">
+              <option value="">Tous les inscrits</option>
+              <option value="oui">Nouveaux inscrits seulement</option>
             </select>
           )}
           {/* UNE SEULE PORTÉE (la fiche de conception : des unités) : pas de menu de niveau, mais la section et les unités se choisissent. */}

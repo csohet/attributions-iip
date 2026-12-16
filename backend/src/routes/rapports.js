@@ -74,7 +74,7 @@ function lignesDatesUE(p) {
   }
   return out;
 }
-const COLS = (l) => l.map(([cle, entete, largeur = 16]) => ({ cle, entete, largeur }));
+const COLS = (l) => l.map(([cle, entete, largeur = 16, format = null]) => ({ cle, entete, largeur, ...(format ? { format } : {}) }));
 const sectionsControle = p => (p.section && (!p.perimetre || p.perimetre.includes(p.section)) ? [p.section] : (p.perimetre || null));
 
 /**
@@ -2494,6 +2494,10 @@ function documentSyntheseFinances(p) {
     corps };
 }
 
+<<<<<<< Updated upstream
+=======
+export 
+>>>>>>> Stashed changes
 /* LA LISTE DES SLE, AU MODÈLE CAMPUS (Charles, 16/12/2026 : « un total à la fin : le total des étudiants, et les sous ; pas le reste » ;
    « le modèle Campus ; la police ne dépasse pas 10 »). Une bande par section avec son nombre d'étudiants et ses montants, puis l'ensemble. */
 const STYLES_SLE = `
@@ -2509,7 +2513,11 @@ const STYLES_SLE = `
 .cp-note{font-size:7.6pt;color:#5E6B7A;margin-top:3mm}
 `;
 function documentSLE(p) {
+<<<<<<< Updated upstream
   const L = LE.etudiantsSLE(p.annee, sectionsControle(p));
+=======
+  const L = LE.etudiantsSLE(p.annee, sectionsControle(p), { nouveaux: p.nouveaux });
+>>>>>>> Stashed changes
   const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const eur = n => (Number(n) || 0).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   const somme = (lot, c) => lot.reduce((t, l) => t + (typeof l[c] === 'number' ? l[c] : 0), 0);
@@ -2529,7 +2537,11 @@ function documentSLE(p) {
   }
   corps += `<tr class="tot"><td colspan="${NC}">Ensemble — ${resume(L)}</td></tr>`;
   const titre = 'Les étudiants en séjour limité aux études (SLE)';
+<<<<<<< Updated upstream
   const sous = `Année ${p.annee}${p.section ? ` · ${p.section}` : ' · toutes les sections'}`;
+=======
+  const sous = `Année ${p.annee}${p.section ? ` · ${p.section}` : ' · toutes les sections'}${p.nouveaux ? ' · nouveaux inscrits seulement' : ''}`;
+>>>>>>> Stashed changes
   const html = `<div class="cp"><div class="cp-entete"><div style="flex:1"><div class="k">Étudiants · liste</div>
 <div class="t">${esc(titre)}</div><div class="s">Institut Ilya Prigogine · ${esc(sous)}</div></div></div>
 <div class="cp-corps">${L.length ? `<table class="sle"><thead>${tete}</thead><tbody>${corps}</tbody></table>
@@ -2538,7 +2550,11 @@ function documentSLE(p) {
   return { corps: html, titre, entete: false, styles: STYLES_CAMPUS + STYLES_SLE, nom: `etudiants_SLE_${String(p.annee).replace(/\W/g, '')}` };
 }
 
+<<<<<<< Updated upstream
 export const RAPPORTS = [
+=======
+const RAPPORTS = [
+>>>>>>> Stashed changes
   // ── PILOTAGE ────────────────────────────────────────────────────────────
   /*
    * ── UN SEUL RAPPORT ETP, ET UNE PORTÉE ────────────────────────────────
@@ -3409,14 +3425,18 @@ export const RAPPORTS = [
   {
     /* LES ÉTUDIANTS SLE (16/12/2026) : rangés par section (la première colonne fait la bande et son total). Réservé à qui produit
        les annexes SLE : nationalité, situation de séjour. */
-    id: 'etudiants-sle', domaine: 'etudiants', params: ['annee', 'section'],
+    id: 'etudiants-sle', domaine: 'etudiants', params: ['annee', 'section', 'nouveaux'],
     libelle: 'Les étudiants en séjour limité aux études (SLE)',
     aide: "Les inscrits de l'année marqués SLE sur leur fiche, section par section : matricule, nationalité, bloc, unités, ECTS et périodes étudiant du programme, droit d'inscription (DI) et droit d'inscription spécifique (DIS) quand l'étudiant y est soumis — les montants de la fiche d'inscription.",
     roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'],
     colonnes: COLS([['section', 'Section', 16], ['etudiant', 'Étudiant', 28], ['matricule', 'Matricule', 12], ['nationalite', 'Nationalité', 16],
-      ['bloc', 'Bloc', 8], ['ue', 'UE'], ['ects', 'ECTS'], ['periodes', 'Périodes étudiant'], ['di', 'DI (€)', 12], ['dis', 'DIS (€)', 12],
+      ['bloc', 'Bloc', 8], ['ue', 'UE'], ['ects', 'ECTS'], ['periodes', 'Périodes étudiant'], ['di', 'DI', 14, 'euro'], ['dis', 'DIS', 14, 'euro'],
       ['remarque', 'Sortie', 10]]),
+<<<<<<< Updated upstream
     lignes: (p) => LE.etudiantsSLE(p.annee, sectionsControle(p)),
+=======
+    lignes: (p) => LE.etudiantsSLE(p.annee, sectionsControle(p), { nouveaux: p.nouveaux }),
+>>>>>>> Stashed changes
     document: (p) => documentSLE(p),
   },
   {
@@ -4160,7 +4180,11 @@ r.post('/:id/xlsx', authRequired, async (req, res) => {
     });
     ws.columns.forEach((c, i) => { c.width = def.colonnes[i]?.largeur || 16; });
 
-    for (const l of lignes) ws.addRow(def.colonnes.map(c => l[c.cle] ?? ''));
+    for (const l of lignes) {
+      const r0 = ws.addRow(def.colonnes.map(c => l[c.cle] ?? ''));
+      // UN MONTANT PORTE SON SIGNE : « 690,00 € », pas « 690 ».
+      def.colonnes.forEach((c, i) => { if (c.format === 'euro' && typeof l[c.cle] === 'number') r0.getCell(i + 1).numFmt = '#,##0.00 "€"'; });
+    }
     ws.views = [{ state: 'frozen', ySplit: 4 }];
     ws.autoFilter = {
       from: { row: 4, column: 1 },
@@ -4190,6 +4214,8 @@ function parametres(req, def) {
   // tout l'établissement — c'est le cas du Conseil et de la dotation ; choisie,
   // il ne parle que d'un cursus — c'est le cas d'une coordination.
   if (def.params.includes('section')) p.section = req.body?.section || null;
+  // NOUVEAUX INSCRITS SEULEMENT (primo : aucune trace les années d'avant), pour les listes qui le proposent.
+  if (def.params.includes('nouveaux')) p.nouveaux = req.body?.nouveaux === true;
   // LA SÉLECTION EN CASCADE : UE, cours, activité, groupe — chacun facultatif, contrôlé.
   if (def.params.includes('selection')) {
     const s0 = req.body?.selection || {};
