@@ -12,6 +12,7 @@ import { IconSearch, IconDoorExit } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { Encadre, BulleAide, MenuPoints } from './ui.jsx';
 import { demander, informer, saisir } from '../lib/dialogue.jsx';
+import { ouvrirApercu } from '../lib/apercu.js';
 
 const API = '/api/presences-ue';
 const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().slice(0, 2).join('/') : '');
@@ -107,6 +108,17 @@ export default function PresencesUE({ ueInitiale = null }) {
         lignes: [{ seance_id: seanceId, etudiant_id: etudiantId, statut, motif: mot, retard: choix === 'retard', distance: choix === 'distance' }] }) });
       setChoixSeance(null);
       await charger();
+    } catch (e) { setErreur(e.message); }
+  }
+
+  // LE REGISTRE : la même pièce qu'Éditions → Listes et rapports → Grille de présence (la grille, signatures, motifs).
+  async function imprimer() {
+    try {
+      const r = await fetch('/api/rapports/grille-presences/document', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ annee, portee: { niveau: 'ue', ue_num: Number(ue) } }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Le registre ne s’est pas composé.');
+      ouvrirApercu({ html: j.html, titre: j.titre, sousTitre: `UE ${ue}`, nomFichier: j.nom, orientation: 'paysage' });
     } catch (e) { setErreur(e.message); }
   }
 
@@ -253,7 +265,8 @@ export default function PresencesUE({ ueInitiale = null }) {
               ? `Par activité : une activité est « en défaut » au-delà de ${Math.round(pj.seuil * 100)} % d’absences injustifiées.`
               : 'Heures suivies (présences) sur les heures dues de l’UE, toutes activités ; les absences justifiées à part.'}
           </span>
-          <button type="button" className="bouton ml-auto" onClick={() => exporter()}>Excel</button>
+          <button type="button" className="bouton ml-auto" onClick={imprimer} title="Le registre de l’UE : cette grille en PDF, signatures et motifs compris">Imprimer</button>
+          <button type="button" className="bouton" onClick={() => exporter()}>Excel</button>
         </div>)}
       {pj && interne && enDefaut > 0 && (
         <Encadre etat="corriger" titre={`${enDefaut} étudiant(s) en défaut sur une activité`}>

@@ -22,6 +22,7 @@ import db from '../db/index.js';
 import { envelopperDocument } from './document.js';
 import { minutesDe, MOTIFS_JUSTIFIES, dispenses } from './cep.js';
 import { dixiemeUE } from './datesReelles.js';
+import { presencesParJour } from './presencesParJour.js';
 
 /* LES CODES DU REGISTRE : P présent (P* en retard) · M présent à un cours à distance
    · A absent · CM absence couverte par le certificat médical DE L'APPRENANT (comptée présence effective au comptage) · J autre absence
@@ -234,27 +235,42 @@ export function pieceGrille(g, { titre, sous, ligne = null, ue = false, cours = 
   const infos = entete ? `<div class="infos">UE ${esc(entete.ue_num)}${entete.ue_nom ? ` — ${esc(entete.ue_nom)}` : ''}${entete.code ? ` · code ${esc(entete.code)}` : ''}${entete.section ? ` · ${esc(entete.section)}` : ''}`
     + `${(entete.orgs || []).map(o => ` · organisation ${o.num_organisation || 1} du ${fr(o.date_debut)} au ${fr(o.date_fin)}`).join('')}`
     + `${entete.groupes > 1 ? ` · ${entete.groupes} groupes` : ''}${entete.hybride ? ' · <b>hybridation</b>' : ''}</div>` : '';
-  for (let i = 0; i < Math.max(1, g.seances.length); i += PAR_PAGE) {
-    const tranche = g.seances.slice(i, i + PAR_PAGE);
-    const dix = x => (g.dixieme && String(x.date).slice(0, 10) === g.dixieme.date) || (g.cinquieme && String(x.date).slice(0, 10) === g.cinquieme.date);
-    const tag = x => [g.dixieme && String(x.date).slice(0, 10) === g.dixieme.date ? '1/10' : null, g.cinquieme && String(x.date).slice(0, 10) === g.cinquieme.date ? '5/10' : null].filter(Boolean).join(' · ');
-    const tete = tranche.map(x => `<th class="sc${x.annule ? ' ann' : ''}${dix(x) ? ' dix' : ''}">${dix(x) ? `<span class="tag">${tag(x)}</span><br>` : ''}${jm(x.date)}<br>${esc(String(x.heure_debut || '').slice(0, 5))}`
-      + `${ue ? `<br><span class="cc">${esc(x.cours_code || '')}</span>` : ''}${x.annule ? '<br><span class="cc">annulée</span>' : ''}</th>`).join('');
-    const derniere = i + PAR_PAGE >= g.seances.length;
+  // LA GRILLE : une colonne par séance d'activité, tous ses groupes réunis (le calcul de l'écran Par UE) ; des cases
+  // carrées dont le FOND dit l'état. Le 1er et le 5e dixième marquent la colonne qui porte leur séance.
+  const pj = presencesParJour(g, { cours });
+  const cols = pj.jours;
+  const marque = new Map();
+  for (const [x, nom] of [[g.dixieme, '1/10'], [g.cinquieme, '5/10']]) {
+    if (!x?.date) continue;
+    let ci = cols.findIndex(j => j.creneaux.some(c => String(c.date).slice(0, 10) === x.date));
+    if (ci < 0) { let best = Infinity; cols.forEach((j, n) => { const e = Math.abs(new Date(j.date) - new Date(x.date)); if (e < best) { best = e; ci = n; } }); }
+    if (ci >= 0) marque.set(ci, [marque.get(ci), nom].filter(Boolean).join(' · '));
+  }
+  const parPage = PAR_PAGE + 10;
+  const presents = cols.map((_, ci) => pj.lignes.filter(l => l.cases[ci]?.statut === 'present').length);
+  for (let i = 0; i < Math.max(1, cols.length); i += parPage) {
+    const tranche = cols.slice(i, i + parPage);
+    const dx = k => (marque.has(i + k) ? ' dix' : '');
+    const tete = tranche.map((j, k) => `<th class="sc${dx(k)}">${marque.has(i + k) ? `<span class="tag">${marque.get(i + k)}</span>` : ''}<div class="vert">${jm(j.date)}${j.date_fin && j.date_fin !== j.date ? `–${jm(j.date_fin)}` : ` ${esc(j.heure_debut || '')}`} <span class="cc">${esc(j.combinaison)}</span></div></th>`).join('');
+    const derniere = i + parPage >= cols.length;
     const premierTardif = g.lignes.findIndex(l => l.tardif);
     const observation = l => [l.sortie_le ? `abandon le ${fr(l.sortie_le)}` : null, l.tardif && l.date_inscription ? `inscrit le ${fr(l.date_inscription)}` : null,
       l.incomplet ? 'dossier incomplet' : null].filter(Boolean).join(' · ');
-    const corps = g.lignes.map((l, n) => (n === premierTardif ? `<tr class="sep"><td colspan="${tranche.length + (derniere ? 4 : 2)}">Inscriptions après le premier dixième</td></tr>` : '')
-      + `<tr class="${l.incomplet ? 'raye' : ''}"><td class="nom"><b>${esc(String(l.etudiant.nom || '').toUpperCase())}</b> ${esc(l.etudiant.prenom || '')}${l.ch ? ' <b>CH</b>' : ''}`
-      + `<span class="mat">${esc(l.etudiant.id_ecampus || '')}</span></td>`
-      + l.cases.slice(i, i + PAR_PAGE).map((c, k) => `<td class="c ${tranche[k].annule ? 'ann' : ''} ${dix(tranche[k]) ? 'dix' : ''} ${c.statut || ''}">${esc(c.code)}</td>`).join('')
-      + (derniere ? `<td class="tot">${h(l.present)} / ${h(l.du)}</td><td class="tot${l.taux_injustifie > SEUIL_CEP ? ' alerte' : ''}">${Math.round(l.taux_injustifie * 100)} %</td>` : '')
-      + `<td class="obs">${esc(observation(l))}</td></tr>`).join('');
-    const pied = `<tr class="pied"><td class="nom">Présents</td>${g.parSeance.slice(i, i + PAR_PAGE).map((n, k) => `<td class="c${dix(tranche[k]) ? ' dix' : ''}">${n}</td>`).join('')}`
+    const corps = g.lignes.map((l, n) => {
+      const pl = pj.lignes[n];
+      return (n === premierTardif ? `<tr class="sep"><td colspan="${tranche.length + (derniere ? 4 : 2)}">Inscriptions après le premier dixième</td></tr>` : '')
+        + `<tr class="${l.incomplet ? 'raye' : ''}"><td class="nom"><b>${esc(String(l.etudiant.nom || '').toUpperCase())}</b> ${esc(l.etudiant.prenom || '')}${l.ch ? ' <b>CH</b>' : ''}`
+        + ` <span class="mat">${esc(l.etudiant.id_ecampus || '')}</span></td>`
+        + tranche.map((_, k) => { const c = pl.cases[i + k]; const vide = !c.concerne && !c.detail.length;
+          return `<td class="q ${vide ? 'hors' : (c.statut || '')}${dx(k)}">${vide ? '' : esc(c.code)}</td>`; }).join('')
+        + (derniere ? `<td class="tot">${h(pl.total.present)} / ${h(pl.total.du)}</td><td class="tot${pl.total.taux_injustifie > SEUIL_CEP ? ' alerte' : ''}">${Math.round(pl.total.taux_injustifie * 100)} %</td>` : '')
+        + `<td class="obs">${esc(observation(l))}</td></tr>`;
+    }).join('');
+    const pied = `<tr class="pied"><td class="nom">Présents</td>${tranche.map((_, k) => `<td class="q${dx(k)}">${presents[i + k]}</td>`).join('')}`
       + `${derniere ? '<td class="tot"></td><td class="tot"></td>' : ''}<td class="obs"></td></tr>`;
     blocs.push(`<div${i ? ' class="saut"' : ''}>
-      ${g.seances.length > PAR_PAGE ? `<div class="tranche">Séances ${i + 1} à ${Math.min(i + PAR_PAGE, g.seances.length)} sur ${g.seances.length}</div>` : ''}
-      <table class="grille"><thead><tr><th class="nom">Étudiant</th>${tete}${derniere ? '<th class="tot">Heures présentes / dues</th><th class="tot">Absences injustifiées</th>' : ''}<th class="obs">Observation</th></tr></thead>
+      ${cols.length > parPage ? `<div class="tranche">Séances ${i + 1} à ${Math.min(i + parPage, cols.length)} sur ${cols.length}</div>` : ''}
+      <table class="grille cases"><thead><tr><th class="nom">Étudiant</th>${tete}${derniere ? '<th class="tot">Heures présentes / dues</th><th class="tot">Absences injustifiées</th>' : ''}<th class="obs">Observation</th></tr></thead>
       <tbody>${corps || `<tr><td class="nom" colspan="${tranche.length + 4}">Aucun étudiant.</td></tr>`}${pied}</tbody></table>${signatures}</div>`);
   }
   if (!g.seances.length) blocs.splice(0, blocs.length, '<p>Aucune séance dans l’horaire pour cette période.</p>');
@@ -271,7 +287,7 @@ export function pieceGrille(g, { titre, sous, ligne = null, ue = false, cours = 
   }
   const notes = g.motifs.length ? `<div class="notes"><b>Absences justifiées</b><ul>${g.motifs.map(m =>
     `<li>${esc(m.etudiant)} — ${fr(m.date)} ${esc(String(m.heure || '').slice(0, 5))}${ue ? ` (${esc(m.cours)})` : ''} : ${esc(m.motif)}</li>`).join('')}</ul></div>` : '';
-  const legende = `<div class="legende">P présent · P* présent, arrivé en retard · M présent à un cours à distance · A absent · CM absence couverte par le certificat médical de l’apprenant (présence effective au comptage) · J autre absence justifiée (motif ci-dessous ; comptée absente au comptage) · D dispense partielle · NC non concerné (autre groupe) · NE séance passée non encodée — à compléter · case vide : séance d’avant l’inscription de l’apprenant, rien n’est dû · CH apprenant d’un programme menant à une codiplômation, réputé assidu (prise de présences non obligatoire) · colonne grisée : séance annulée · ligne barrée : dossier incomplet · après un abandon, plus rien n’est dû.
+  const legende = `<div class="legende">P présent · P* présent, arrivé en retard · M présent à un cours à distance · A absent · CM absence couverte par le certificat médical de l’apprenant (présence effective au comptage) · J autre absence justifiée (motif ci-dessous ; comptée absente au comptage) · D dispense partielle · NC non concerné · NE séance passée non encodée — à compléter · case grise vide : séance d’un autre groupe ou d’avant l’inscription, rien n’est dû · une colonne : une séance de l’activité, tous ses groupes réunis (chacun lit la séance de son groupe) · CH apprenant d’un programme menant à une codiplômation, réputé assidu (prise de présences non obligatoire) · colonne grisée : séance annulée · ligne barrée : dossier incomplet · après un abandon, plus rien n’est dû.
     Heures : séances tenues jusqu’à aujourd’hui. Absences injustifiées : sur les heures dues ; signalées au-delà de 10 % (seuil du congé-éducation payé).</div>`;
   const avert = g.non_encodees ? `<div class="avert">${g.non_encodees} présence(s) de séances passées ne sont pas encodées (NE) : le registre ne peut pas comporter de blanc ; complétez-les avant de le présenter.</div>` : '';
   return {
@@ -307,6 +323,19 @@ export function pieceGrille(g, { titre, sous, ligne = null, ue = false, cours = 
 .grille tr.sep td{background:#F1F4F9;font-weight:600;text-align:left;font-size:7pt}
 .infos{font-size:8pt;margin:0 0 1.5mm;color:#1B2B4B}
 .avert{font-size:8pt;margin:0 0 2mm;color:#9D4A38;font-weight:600}
+.cases{width:auto}
+.cases th.sc{width:6mm;min-width:6mm;max-width:6mm;padding:0;vertical-align:bottom}
+.cases .vert{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;margin:0 auto;padding:1mm 0;max-height:36mm;overflow:hidden;text-align:left}
+.cases th.sc .tag{display:block;border-radius:0;padding:0;font-size:5pt}
+.cases td.q{width:6mm;min-width:6mm;max-width:6mm;height:6mm;padding:0;font-size:6.5pt;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cases td.q.present{background:#3E7D5E;color:#fff}
+.cases td.q.absent{background:#9D4A38;color:#fff}
+.cases td.q.justifie{background:#CFE3D8;color:#1B2B4B}
+.cases td.q.non_concerne{background:#E2E6EC;color:#475569}
+.cases td.q.dispense{background:#F1F4F9;color:#64748b}
+.cases td.q.non_encode{background:#F6E3CC;color:#7a4a12}
+.cases td.q.hors{background:#F4F5F7}
+.cases .mat{display:inline;font-size:6pt}
 .sign{width:100%;margin-top:3mm;border-collapse:collapse}.sign td{border:.2mm solid #D8DCE4;height:14mm;vertical-align:top;padding:1mm;font-size:7pt;color:#64748b}.sign td span{color:#1B2B4B;font-weight:600}`,
   };
 }
