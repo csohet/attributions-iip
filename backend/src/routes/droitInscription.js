@@ -338,20 +338,32 @@ export function calculerDI(etudId, annee) {
 }
 
 /** Droit d'inscription spécifique — A.E. 25-09-1991, art. 2, 4° a). */
+/* LE DIS SELON LA CIRCULAIRE 8681 (8 août 2022, « SLE ») — Charles, 16/12/2026 : « SLE = DIS d'office ». Tout étudiant hors UE est
+   tenu au DIS sauf exemption (A.E. 25-09-1991, art. 1er) ; un étudiant en séjour limité aux études l'est d'office. Montant :
+   30 € par période hebdomadaire, au plus 238 € ; périodes hebdomadaires = périodes des UE suivies (non dispensées) ÷ 40 semaines,
+   arrondi à l'unité inférieure. Des périodes hebdomadaires encodées sur la fiche l'emportent sur le calcul. */
 export function calculerDIS(etudId, annee) {
   const b = bareme(annee);
   const e = db.prepare('SELECT * FROM etudiant WHERE id = ?').get(etudId);
   if (!e) return null;
 
-  const soumis = !!e.dis_soumis && !e.dis_motif_exemption;
-  const hebdo = Number(e.dis_periodes_hebdo || 0);
+  const exempte = !!e.dis_motif_exemption;
+  const sle = !!Number(e.sejour_limite_etudes || 0);
+  const soumis = (!!e.dis_soumis || sle) && !exempte;
+  const encodees = Number(e.dis_periodes_hebdo || 0);
+  let periodesUE = 0;
+  try { periodesUE = (calculerDI(etudId, annee)?.detail || []).filter(d => !d.dispensee).reduce((t, d) => t + Number(d.periodes || 0), 0); } catch { /* */ }
+  const hebdo = encodees > 0 ? encodees : Math.floor(periodesUE / 40);
   const brut = Math.min(hebdo * b.dis_par_periode_hebdo, b.dis_plafond);
 
   return {
     soumis,
-    exempte: !!e.dis_motif_exemption,
+    d_office: soumis && !e.dis_soumis && sle,
+    exempte,
     motif_exemption: e.dis_motif_exemption || null,
     periodes_hebdo: hebdo,
+    periodes_hebdo_calculees: encodees > 0 ? null : hebdo,
+    periodes_ue: periodesUE,
     montant_du: soumis ? Math.round(brut * 100) / 100 : 0,
     plafond: b.dis_plafond,
     plafond_atteint: soumis && hebdo * b.dis_par_periode_hebdo > b.dis_plafond,
