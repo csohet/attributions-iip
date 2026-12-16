@@ -20,6 +20,7 @@
  */
 import { minutesDe } from './cep.js';
 
+const RANG = { present: 0, justifie: 1, absent: 2, non_encode: 3 };
 const NON_DU = new Set(['hors_groupe', 'avant_inscription', 'sortie', 'codiplomation', 'non_concerne']);
 
 /** Le statut d'un créneau, lu sur les cases de ses séances. */
@@ -56,20 +57,37 @@ export function presencesParJour(g, { cours = {}, profs = {}, seuil = 0.4, aujou
       tenu: !!vivantes.length && c.date <= aujourdhui, double: vivantes.length > 1 };
   }).sort((a, b) => `${a.date} ${a.heure_debut || ''}`.localeCompare(`${b.date} ${b.heure_debut || ''}`));
 
-  const cleMoment = c => `${c.date}|${String(c.heure_debut || '').slice(0, 5)}`;
-  const moments = [...new Set(liste.map(cleMoment))].sort();
-  const parDate = new Map(moments.map(m => [m, liste.filter(c => cleMoment(c) === m)]));
+  // UNE COLONNE = UNE SÉANCE DE L'ACTIVITÉ, pour TOUS ses étudiants. Une activité donnée en groupes (A, B, C…)
+  // réunit dans une seule colonne la n-ième séance de chaque groupe, quels que soient le jour et l'heure ;
+  // chacun y lit le code de la séance de SON groupe. Une séance sans groupe est une colonne à elle seule.
+  // Deux activités différentes ne partagent jamais une colonne. Une séance annulée ne compte pas.
+  const cols = new Map();
+  const vivants = liste.filter(c => !c.annule);
+  for (const code of [...new Set(vivants.map(c => c.cours_code))]) {
+    const duCours = vivants.filter(c => c.cours_code === code);
+    for (const c of duCours.filter(c => !c.groupe)) cols.set(`${c.date}|${String(c.heure_debut || '').slice(0, 5)}|${code}|`, [c]);
+    const groupes = [...new Set(duCours.filter(c => c.groupe).map(c => String(c.groupe).trim().toUpperCase()))];
+    const rangs = groupes.map(gr => duCours.filter(c => c.groupe && String(c.groupe).trim().toUpperCase() === gr));
+    const n = Math.max(0, ...rangs.map(r => r.length));
+    for (let r = 0; r < n; r++) {
+      const cs = rangs.map(x => x[r]).filter(Boolean);
+      const premier = cs.reduce((a, b) => (`${a.date} ${a.heure_debut || ''}` <= `${b.date} ${b.heure_debut || ''}` ? a : b));
+      cols.set(`${premier.date}|${String(premier.heure_debut || '').slice(0, 5)}|${code}|${r + 1}`, cs);
+    }
+  }
+  const moments = [...cols.keys()].sort((x, y) => x.localeCompare(y, 'fr', { numeric: true }));
+  const parDate = cols;
   const jours = moments.map(m => {
-    const cs = parDate.get(m).filter(c => !c.annule);
-    const [d, hd] = m.split('|');
-    // La combinaison du moment : « 335.2 A·B », « 335.1 + 335.3 C ».
-    const parCours = new Map();
-    for (const c of cs) { if (!parCours.has(c.cours_code)) parCours.set(c.cours_code, new Set()); if (c.groupe) parCours.get(c.cours_code).add(String(c.groupe).trim()); }
-    const combinaison = [...parCours].map(([code, gr]) => `${code}${gr.size ? ` ${[...gr].sort().join('·')}` : ''}`).join(' + ');
-    return { cle: m, date: d, heure_debut: hd, combinaison, minutes: Math.max(0, ...cs.map(c => c.minutes)), tenu: d <= aujourdhui, annule: !cs.length,
-      creneaux: parDate.get(m).map(c => ({ cours_code: c.cours_code, cours: cours[c.cours_code] || '', groupe: c.groupe, profs: c.profs,
-        heure_debut: c.heure_debut, heure_fin: c.heure_fin, minutes: c.minutes, annule: c.annule, double: c.double,
-        seances: c.indices.map(i => g.seances[i].id) })) };
+    const cs = parDate.get(m);
+    const [d, hd, cc] = m.split('|');
+    const dates = [...new Set(cs.map(c => c.date))].sort();
+    const gr = [...new Set(cs.map(c => c.groupe && String(c.groupe).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
+    return { cle: m, date: d, date_fin: dates[dates.length - 1], heure_debut: hd, cours_code: cc, groupes: gr,
+      combinaison: `${cc}${gr.length ? ` ${gr.join('·')}` : ''}`, minutes: Math.max(0, ...cs.map(c => c.minutes)),
+      tenu: cs.some(c => c.tenu), annule: false,
+      creneaux: cs.map(c => ({ cours_code: c.cours_code, cours: cours[c.cours_code] || '', groupe: c.groupe, profs: c.profs, date: c.date,
+        heure_debut: c.heure_debut, heure_fin: c.heure_fin, minutes: c.minutes, annule: c.annule, double: c.double, tenu: c.tenu,
+        seances: c.vivantes.map(i => g.seances[i].id) })) };
   });
   const activites = [...new Set(liste.map(c => c.cours_code))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }))
     .map(code => ({ code, nom: cours[code] || '' }));
@@ -79,7 +97,8 @@ export function presencesParJour(g, { cours = {}, profs = {}, seuil = 0.4, aujou
     const tot = { du: 0, present: 0, justifie: 0, absent: 0, non_encodes: 0 };
     const act = Object.fromEntries(activites.map(a => [a.code, { du: 0, present: 0, justifie: 0, absent: 0, non_encodes: 0 }]));
     const cases = jours.map(j => {
-      const jour = { du: 0, present: 0, justifie: 0, absent: 0, non_encodes: 0, prevu: 0, concerne: false, detail: [] };
+      const jour = { du: 0, present: 0, justifie: 0, absent: 0, non_encodes: 0, prevu: 0, concerne: false, foi: null, detail: [] };
+      const dus = [];
       parDate.get(j.cle).forEach((c, ci) => {
         if (c.annule) return;
         const cs = c.vivantes.map(i => l.cases[i]);
@@ -90,19 +109,27 @@ export function presencesParJour(g, { cours = {}, profs = {}, seuil = 0.4, aujou
         const d0 = j.creneaux[ci];
         // Le détail ne montre que ce qui le regarde (un « NC » encodé reste visible, pour pouvoir l'effacer).
         if (horsSujet && !cs.some(x => x?.statut === 'non_concerne')) return;
-        jour.detail.push({ cours_code: c.cours_code, cours: d0.cours, groupe: c.groupe, profs: c.profs, minutes: c.minutes, heure_debut: c.heure_debut,
+        jour.detail.push({ cours_code: c.cours_code, cours: d0.cours, groupe: c.groupe, profs: c.profs, minutes: c.minutes, date: c.date, heure_debut: c.heure_debut,
           statut: statut === 'dispense' ? 'dispense' : horsSujet ? 'non_concerne' : statut, tenu: c.tenu,
           // La séance à écrire : la première du créneau ; et ce que chacune porte (une SPLIT se lit en entier).
           seance_id: g.seances[c.vivantes[0]].id, seances: c.vivantes.map(i => ({ id: g.seances[i].id, case: l.cases[i] })) });
         if (nonDu) return;
+        dus.push({ c, statut });
+      });
+      // UNE COLONNE, UNE SÉANCE DUE : si plusieurs groupes le concernent (pas de répartition), une seule compte,
+      // celle qui fait foi (présent, sinon justifié, sinon absent, sinon non encodé) — comme une SPLIT.
+      if (dus.length) {
+        const { c, statut } = dus.sort((x, y) => RANG[x.statut] - RANG[y.statut])[0];
+        jour.foi = c.cours_code;
         jour.concerne = true;
         jour.prevu += c.minutes;
-        if (!c.tenu) return;
-        const a = act[c.cours_code];
-        jour.du += c.minutes; a.du += c.minutes; tot.du += c.minutes;
-        if (statut === 'non_encode') { jour.non_encodes++; a.non_encodes++; tot.non_encodes++; return; }
-        jour[statut] += c.minutes; a[statut] += c.minutes; tot[statut] += c.minutes;
-      });
+        if (c.tenu) {
+          const a = act[c.cours_code];
+          jour.du += c.minutes; a.du += c.minutes; tot.du += c.minutes;
+          if (statut === 'non_encode') { jour.non_encodes++; a.non_encodes++; tot.non_encodes++; }
+          else { jour[statut] += c.minutes; a[statut] += c.minutes; tot[statut] += c.minutes; }
+        }
+      }
       return jour;
     });
     const parActivite = Object.fromEntries(Object.entries(act).map(([k, a]) => [k, { ...a,

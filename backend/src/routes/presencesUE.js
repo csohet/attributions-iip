@@ -85,7 +85,7 @@ r.put('/ue/:ue/presences', authRequired, EDITEUR, (req, res) => {
    la main. `simuler` rend ce qui serait écrit, sans rien écrire. */
 /** Ce que « Remplir » écrirait pour une UE : les cases vides des séances tenues (une séance, ou jusqu'à une date). Rend
     { lignes, resume } ou { erreur, statut } — la règle de « Remplir », écrite une fois pour une UE et pour toutes. */
-function aRemplir(ue, annee, { seanceId = null, jusquau = null, date = null, heure = null } = {}) {
+function aRemplir(ue, annee, { seanceId = null, jusquau = null, date = null, heure = null, cours = null, ids = null } = {}) {
   const aujourdhui = new Date().toISOString().slice(0, 10);
   const orgs = db.prepare(`SELECT COUNT(DISTINCT COALESCE(num_organisation, 1)) n FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num = ?`).get(annee, ue).n;
   if (orgs > 1) return { statut: 409, organisations: orgs, erreur: `L’UE ${ue} est donnée en ${orgs} organisations : l’horaire ne dit pas quelle séance est suivie par qui. Ses présences s’encodent case par case.` };
@@ -112,7 +112,7 @@ function aRemplir(ue, annee, { seanceId = null, jusquau = null, date = null, heu
   const codesDuCours = new Map();
   for (const [k, set] of groupesDe) { const c = k.split('|')[0]; if (!codesDuCours.has(c)) codesDuCours.set(c, new Set()); for (const g of set) codesDuCours.get(c).add(g); }
   x.g.seances.forEach((s0, i) => {
-    if (seanceId ? s0.id !== seanceId : date ? (s0.date !== date || (heure && String(s0.heure_debut || '').slice(0, 5) !== heure)) : s0.date > borne) return;
+    if (ids ? !ids.has(s0.id) : seanceId ? s0.id !== seanceId : date ? (s0.date !== date || (heure && String(s0.heure_debut || '').slice(0, 5) !== heure) || (cours && s0.cours_code !== cours)) : s0.date > borne) return;
     if (s0.annule || s0.date > aujourdhui) return;
     const sg = s0.sous_groupe != null && s0.sous_groupe !== '' ? String(s0.sous_groupe).trim().toUpperCase() : null;
     const ghSeance = sg ? etudiantsDeLaSeance(annee, ue, sg) : null;   // groupes de l'horaire
@@ -142,10 +142,13 @@ r.post('/ue/:ue/remplir', authRequired, EDITEUR, (req, res) => {
   const jusquau = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.jusquau || '')) ? String(req.body.jusquau) : null;
   // UNE JOURNÉE (la colonne d'une date) : toutes les séances tenues de ce jour.
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.date || '')) ? String(req.body.date) : null;
-  if (!seanceId && !jusquau && !date) return res.status(400).json({ error: 'Une séance, une journée, ou une date « jusqu’au ».' });
-  // Un MOMENT (une colonne) : la date et l'heure de début.
+  // UNE COLONNE : les séances de tous ses groupes.
+  const ids = Array.isArray(req.body?.seances) && req.body.seances.length ? new Set(req.body.seances.map(Number).filter(Number.isInteger)) : null;
+  if (!ids && !seanceId && !jusquau && !date) return res.status(400).json({ error: 'Une séance, une journée, ou une date « jusqu’au ».' });
+  // Une colonne : la date, l'heure de début et le cours.
   const heure = /^\d{2}:\d{2}$/.test(String(req.body?.heure || '')) ? String(req.body.heure) : null;
-  const a = aRemplir(ue, annee, { seanceId, jusquau, date, heure });
+  const cours = req.body?.cours ? String(req.body.cours).slice(0, 40) : null;
+  const a = aRemplir(ue, annee, { seanceId, jusquau, date, heure, cours, ids });
   if (a.erreur) return res.status(a.statut || 400).json({ error: a.erreur });
   if (req.body?.simuler) return res.json({ simulation: true, ...a.resume });
   if (!a.lignes.length) return res.json({ ok: true, ecrites: 0, ...a.resume });
