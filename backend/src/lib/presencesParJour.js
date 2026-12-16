@@ -97,7 +97,7 @@ export function presencesParJour(g, { cours = {}, profs = {}, seuil = 0.4, aujou
 
   // 2. Par étudiant : chaque jour, chaque activité, l'UE.
   const lignes = g.lignes.map(l => {
-    const tot = { du: 0, present: 0, justifie: 0, absent: 0, non_encodes: 0 };
+    const tot = { du: 0, present: 0, justifie: 0, absent: 0, non_encodes: 0, prevu: 0 };
     const act = Object.fromEntries(activites.map(a => [a.code, { du: 0, present: 0, justifie: 0, absent: 0, non_encodes: 0 }]));
     const cases = jours.map(j => {
       const jour = { du: 0, present: 0, justifie: 0, absent: 0, non_encodes: 0, prevu: 0, concerne: false, foi: null, detail: [] };
@@ -130,7 +130,7 @@ export function presencesParJour(g, { cours = {}, profs = {}, seuil = 0.4, aujou
         const { c, statut } = dus.sort((x, y) => RANG[x.statut] - RANG[y.statut])[0];
         jour.foi = c.cours_code;
         jour.concerne = true;
-        jour.prevu += c.minutes;
+        jour.prevu += c.minutes; tot.prevu += c.minutes;
         if (c.tenu) {
           const a = act[c.cours_code];
           jour.du += c.minutes; a.du += c.minutes; tot.du += c.minutes;
@@ -147,5 +147,8 @@ export function presencesParJour(g, { cours = {}, profs = {}, seuil = 0.4, aujou
       taux_injustifie: tot.du ? tot.absent / tot.du : 0 }, activites: parActivite,
       en_defaut: Object.entries(parActivite).filter(([, a]) => a.en_defaut).map(([k]) => k) };
   });
-  return { jours, activites, lignes, seuil, doubles: liste.filter(c => c.double).length };
+  // CE QUE L'HORAIRE DONNE à un étudiant de l'UE sur l'année (passé et à venir) : le plus complet des parcours,
+  // à comparer aux périodes du dossier pédagogique (l'autonomie comprise : elle doit être donnée aussi).
+  const horaire_minutes = Math.max(0, ...lignes.map(l => l.total.prevu || 0));
+  return { jours, activites, lignes, seuil, horaire_minutes, doubles: liste.filter(c => c.double).length };
 }

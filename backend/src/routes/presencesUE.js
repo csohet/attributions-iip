@@ -8,7 +8,7 @@
  * présence, réguliers au 1/10 et au 5/10, séances non encodées, alertes.
  */
 import { etudiantsDeLaSeance } from '../lib/groupesHoraire.js';
-import { groupesDeLaSeance } from '../lib/grillePresence.js';
+import { groupesDeLaSeance, periodesDP } from '../lib/grillePresence.js';
 import { Router } from 'express';
 import db from '../db/index.js';
 import { authRequired, roleRequired } from '../middleware/auth.js';
@@ -224,12 +224,15 @@ r.get('/pilotage', authRequired, EDITEUR, (req, res) => {
       return { ue_num: u.ue_num, ue_nom: u.ue_nom, sections: u.sections, hors_cursus: horsCursus.has(u.ue_num), inscrits: L.length,
         seances: u.seances, seances_tenues: x.g.seances.filter(s => !s.annule && s.date <= aujourdhui).length,
         taux_presence: du ? Math.round((pj / du) * 1000) / 10 : null, non_encodees: nonEnc,
-        jalons: x.jalons, au10: compte(10), au50: compte(50) };
+        jalons: x.jalons, au10: compte(10), au50: compte(50), horaire_minutes: (() => { try { return presencesParJour(x.g, {}).horaire_minutes; } catch { return 0; } })() };
     }).map(u => {
       // Sans total au référentiel, la somme des périodes de ses cours (hors Z, rangées ailleurs).
       const periodes = periodesDI(ueRef.get(u.ue_num, annee) || {})
         || Number(db.prepare(`SELECT SUM(COALESCE(cours_per, 0)) n FROM cours WHERE ue_num = ? AND annee_scolaire = ?`).get(u.ue_num, annee)?.n) || 0;
-      return { ...u, periodes, pep_estimee: u.au10.atteint && periodes ? u.au10.R * periodes : null };
+      // L'HORAIRE FACE AU DOSSIER : les périodes étudiant du DP (autonomie comprise) contre ce que l'horaire donne.
+      let horaire_periodes = null, periodes_dp = null;
+      try { periodes_dp = periodesDP(u.ue_num, annee)?.ue || null; horaire_periodes = Math.round(u.horaire_minutes / 50 * 10) / 10; } catch { /* */ }
+      return { ...u, periodes, periodes_dp, horaire_periodes, pep_estimee: u.au10.atteint && periodes ? u.au10.R * periodes : null };
     });
     // Le comptage au 1/10 par section : une UE hors cursus est un groupe mixte, elle se compte à part.
     const parSection = {};
@@ -251,6 +254,8 @@ r.get('/pilotage', authRequired, EDITEUR, (req, res) => {
       }
     } catch { /* le comparatif n'empêche pas le reste */ }
     for (const u of ues) {
+      if (u.periodes_dp && u.horaire_periodes != null && u.periodes_dp - u.horaire_periodes >= 1) alertes.push({ ue_num: u.ue_num, ue_nom: u.ue_nom, niveau: 'surveiller',
+        texte: `l'horaire donne ${String(u.horaire_periodes).replace('.', ',')} p. pour ${u.periodes_dp} p. au dossier : ${String(Math.round((u.periodes_dp - u.horaire_periodes) * 10) / 10).replace('.', ',')} p. à placer (autonomie comprise)` });
       if (u.non_encodees) alertes.push({ ue_num: u.ue_num, ue_nom: u.ue_nom, niveau: 'surveiller', texte: `${u.non_encodees} présence(s) non encodée(s) sur des séances tenues` });
       // L'alerte des irréguliers est retirée : la régularité est l'affaire de la vérificatrice.
       if (!u.seances_tenues && u.jalons[10] && u.jalons[10] <= aujourdhui) alertes.push({ ue_num: u.ue_num, ue_nom: u.ue_nom, niveau: 'surveiller', texte: 'premier dixième passé sans séance tenue' });
