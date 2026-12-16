@@ -7,7 +7,8 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { titulairesDe, nomsSurveillants } from '../lib/sessionJanvier.js';
-import { personnesDeLaSession } from '../lib/horaireSurMesure.js';
+import { personnesDeLaSession, lireAnnuaire, proposerDepuisAnnuaire } from '../lib/horaireSurMesure.js';
+import { saisir } from '../lib/dialogue.jsx';
 import { rapprocherEnseignant } from '../lib/sessionJanvierPdf.js';
 import { authHeaders } from '../lib/api.js';
 import { TuileEtat, EnteteCarte, Encadre, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat } from './ui.jsx';
@@ -26,6 +27,13 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
   const [filtre, setFiltre] = useState('');
   const [quoi, setQuoi] = useState('tous');
   const [occupe, setOccupe] = useState(false);
+  const [libre, setLibre] = useState({});      // signature → nom complet écrit à la main
+  // L'annuaire déposé : il reste dans le navigateur, rien n'en est gardé ; seuls les noms confirmés s'écrivent.
+  const [annuaire, setAnnuaire] = useState(null);   // { entrees, fichiers }
+  const [ecoleDefaut, setEcoleDefaut] = useState('HELB');
+  const [retenus, setRetenus] = useState({});       // complet → Set des variantes décochées
+  const [choixAmbigu, setChoixAmbigu] = useState({}); // nom → complet choisi
+  const [compte, setCompte] = useState(null);
 
   const api = async (url, methode = 'GET', corps) => {
     setErreur(null);
@@ -45,6 +53,13 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
 
   const ex = D?.examens;
   const R = useMemo(() => (ex ? personnesDeLaSession(D, nomsDe, ecartes) : { personnes: [], aConfirmer: [] }), [D, ex, ecartes]);
+  const P = useMemo(() => {
+    if (!annuaire) return null;
+    const r = proposerDepuisAnnuaire(R.personnes, annuaire.entrees);
+    // Un nom rapproché « à une lettre près » part décoché : c'est peut-être quelqu'un d'autre.
+    for (const p of r.propositions) p.approxParDefaut = new Set(p.variantes.filter(v => v.approx).map(v => v.nom));
+    return r;
+  }, [annuaire, R]);
   if (!ex) return <Encadre etat="neutre">Aucun horaire des examens n’a été déposé sur cette période.</Encadre>;
   if (!simulationId) return <Encadre etat="neutre">Les personnes de la session se règlent dans Lucie.</Encadre>;
 
@@ -54,7 +69,8 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
 
   const faire = async f => { setOccupe(true); try { await f(); await recharger(); } catch (e) { setErreur(e.message); } finally { setOccupe(false); } };
   const reunir = g => faire(async () => {
-    const nom = garde[g.signature] || g.noms[0].nom;
+    const ecrit = (libre[g.signature] || '').replace(/\s+/g, ' ').trim();
+    const nom = ecrit || garde[g.signature] || g.noms[0].nom;
     const variantes = g.noms.map(x => x.nom).filter(n => n !== nom && !exclus[g.signature]?.has(n));
     await api('campus/examens-personnes/reunir', 'PUT', { variantes, nom });
   });
@@ -62,6 +78,51 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
     const s = new Set(ecartes); s.add(g.signature); setEcartes(s);
     try { localStorage.setItem(CLE_ECARTES, JSON.stringify([...s])); } catch { /* */ }
   };
+  const nomComplet = async p => {
+    const v = await saisir({ message: `Le nom complet de « ${p.nom} » (NOM Prénom). Partout dans le simulateur, il remplacera ce nom.`, valeur: p.nom, obligatoire: true });
+    const n = (v || '').replace(/\s+/g, ' ').trim();
+    if (!n || n === p.nom) return;
+    faire(() => api('campus/examens-personnes/reunir', 'PUT', { variantes: [p.nom], nom: n }));
+  };
+
+  // ── L'annuaire ──
+  const lireFichiers = async liste => {
+    setErreur(null);
+    const lignes = [], noms = [];
+    try {
+      for (const f of liste) {
+        noms.push(f.name);
+        if (/\.(xlsx|xls|ods)$/i.test(f.name)) {
+          const XLSX = await import('xlsx');
+          const w = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+          for (const n of w.SheetNames) lignes.push(...lireAnnuaire(XLSX.utils.sheet_to_json(w.Sheets[n], { header: 1, defval: '' })));
+        } else {
+          const b = await f.arrayBuffer();
+          let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { t = new TextDecoder('windows-1252').decode(b); }
+          lignes.push(...lireAnnuaire(t.split(/\r?\n/).map(l => l.split(/\t|;/))));
+        }
+      }
+    } catch (e) { setErreur(`Fichier illisible : ${e.message}`); return; }
+    const vus = new Map();
+    for (const a of lignes) { const k = a.complet.toUpperCase(); if (!vus.has(k)) vus.set(k, a); else if (!vus.get(k).ecole && a.ecole) vus.get(k).ecole = a.ecole; }
+    setAnnuaire(a0 => {
+      const m = new Map((a0?.entrees || []).map(a => [a.complet.toUpperCase(), a]));
+      for (const [k, a] of vus) if (!m.has(k)) m.set(k, a);
+      return { entrees: [...m.values()], fichiers: [...(a0?.fichiers || []), ...noms] };
+    });
+    setRetenus({}); setChoixAmbigu({}); setCompte(null);
+  };
+  const ecrireAnnuaire = (props, choisis) => faire(async () => {
+    let n = 0;
+    const lots = [...props.map(p => ({ complet: p.complet, ecole: p.ecole, variantes: p.variantes.filter(v => !(retenus[p.complet] || (p.approxParDefaut)).has(v.nom)).map(v => v.nom) })),
+      ...choisis];
+    for (const l of lots) {
+      if (!l.variantes.length) continue;
+      await api('campus/examens-personnes/reunir', 'PUT', { variantes: l.variantes, nom: l.complet, ecole: l.ecole || ecoleDefaut || null });
+      n++;
+    }
+    setCompte(n);
+  });
   const separer = v => faire(() => api('campus/examens-personnes/separer', 'PUT', { variante: v }));
   const poser = (nom, champ, valeur) => faire(async () => {
     const p = fiches.get(nom.toUpperCase()) || {};
@@ -87,7 +148,67 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
       </div>
 
       <section className="carte">
-        <EnteteCarte titre="1 · Les noms proches" sous="Une même personne écrite de plusieurs façons. Choisissez le nom gardé (le rond), décochez qui n’en est pas, puis « Réunir » : partout dans le simulateur, elle ne fera plus qu’une." />
+        <EnteteCarte titre="Les noms complets, depuis un annuaire" sous="Déposez une liste de contacts (texte exporté de la messagerie) ou le classeur des coordonnées des enseignants : Lucie propose, pour chaque nom abrégé des examens (« A.Dupont »), le nom et le prénom complets. L’annuaire ne quitte pas votre navigateur ; seuls les noms que vous confirmez s’écrivent.">
+          <div className="flex items-center gap-2 flex-nowrap">
+            <label className="text-second text-slate-500 whitespace-nowrap">École si l’adresse ne le dit pas
+              <select className="controle ml-2" value={ecoleDefaut} onChange={e => setEcoleDefaut(e.target.value)} aria-label="École par défaut">
+                <option value="HELB">HELB</option><option value="IIP">IIP</option><option value="ASBL">ASBL</option><option value="">—</option>
+              </select></label>
+            <label className="bouton cursor-pointer whitespace-nowrap">Déposer un annuaire
+              <input type="file" multiple accept=".txt,.csv,.xlsx,.xls,.ods" className="hidden" onChange={e => { lireFichiers([...e.target.files]); e.target.value = ''; }} /></label>
+            {annuaire && <button type="button" className="bouton" onClick={() => { setAnnuaire(null); setCompte(null); }}>Oublier l’annuaire</button>}
+          </div>
+        </EnteteCarte>
+        {annuaire && P && (
+          <div className="p-4 space-y-3">
+            <p className="text-sm">{annuaire.entrees.length} personnes lues dans {annuaire.fichiers.length} fichier{annuaire.fichiers.length > 1 ? 's' : ''}. {P.propositions.length} nom{P.propositions.length > 1 ? 's' : ''} complet{P.propositions.length > 1 ? 's' : ''} à écrire, {P.ambigus.length} nom{P.ambigus.length > 1 ? 's' : ''} à choisir.</p>
+            {compte != null && <Encadre etat="reussi">{compte} nom{compte > 1 ? 's' : ''} complet{compte > 1 ? 's' : ''} écrit{compte > 1 ? 's' : ''}.</Encadre>}
+            {!!P.propositions.length && (
+              <Tableau className="!border-0 !rounded-none" dense>
+                <TableauEntete><Th>Nom complet</Th><Th>École</Th><Th>Écrit dans les examens</Th></TableauEntete>
+                <tbody>
+                  {P.propositions.map(p => {
+                    const off = retenus[p.complet] || p.approxParDefaut;
+                    return (
+                      <Tr key={p.complet}>
+                        <Td><span className="font-semibold">{p.complet}</span>{p.deja && <div className="text-second text-slate-500">déjà écrit ainsi dans les examens</div>}</Td>
+                        <Td>{p.ecole || <span className="text-slate-500">{ecoleDefaut || '—'}</span>}</Td>
+                        <Td>{p.variantes.map(v => (
+                          <label key={v.nom} className="flex items-center gap-2 text-sm">
+                            <input type="checkbox" checked={!off.has(v.nom)} aria-label={`Écrire ${p.complet} pour ${v.nom}`}
+                              onChange={e => setRetenus(s => { const n = new Set(s[p.complet] || p.approxParDefaut); e.target.checked ? n.delete(v.nom) : n.add(v.nom); return { ...s, [p.complet]: n }; })} />
+                            <span>{v.nom}</span><span className="text-second text-slate-500">{v.n} fois{v.approx ? ' · à une lettre près' : ''}</span>
+                          </label>))}</Td>
+                      </Tr>);
+                  })}
+                </tbody>
+              </Tableau>)}
+            {!!P.ambigus.length && (
+              <div className="space-y-1">
+                <div className="intertitre">Plusieurs personnes possibles</div>
+                {P.ambigus.map(a => (
+                  <div key={a.nom} className="flex items-center gap-3 text-sm flex-wrap">
+                    <span className="font-semibold min-w-[12rem]">{a.nom}</span><span className="text-second text-slate-500">{a.n} fois</span>
+                    <select className="controle" value={choixAmbigu[a.nom] || ''} onChange={e => setChoixAmbigu(s => ({ ...s, [a.nom]: e.target.value }))} aria-label={`Qui est ${a.nom}`}>
+                      <option value="">— ne pas choisir —</option>
+                      {a.candidats.map(c => <option key={c.complet} value={c.complet}>{c.complet}</option>)}
+                    </select>
+                  </div>))}
+              </div>)}
+            <div className="flex justify-end">
+              <button type="button" className="bouton-fort" disabled={occupe} onClick={() => {
+                const choisis = P.ambigus.filter(a => choixAmbigu[a.nom]).map(a => {
+                  const c = a.candidats.find(x => x.complet === choixAmbigu[a.nom]);
+                  return { complet: c.complet, ecole: c.ecole, variantes: [a.nom] };
+                });
+                ecrireAnnuaire(P.propositions, choisis);
+              }}>Écrire les noms complets cochés</button>
+            </div>
+          </div>)}
+      </section>
+
+      <section className="carte">
+        <EnteteCarte titre="1 · Les noms proches" sous="Une même personne écrite de plusieurs façons. Choisissez le nom gardé (le rond), ou écrivez son nom complet (NOM Prénom), décochez qui n’en est pas, puis « Réunir » : partout dans le simulateur, elle ne fera plus qu’une." />
         <div className="p-4 space-y-2">
           {!R.aConfirmer.length && <p className="text-sm text-slate-500">Aucun groupe à confirmer.</p>}
           {R.aConfirmer.map(g => {
@@ -105,6 +226,8 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
                       <span className="text-second text-slate-500">{x.n} fois</span>
                     </label>))}
                 </div>
+                <input className="controle w-56" value={libre[g.signature] || ''} onChange={e => setLibre(s => ({ ...s, [g.signature]: e.target.value }))}
+                  placeholder="ou écrire le nom complet" aria-label="Nom complet à garder" />
                 <div className="flex gap-2">
                   <button type="button" className="bouton-fort" disabled={occupe} onClick={() => reunir(g)}>Réunir</button>
                   <button type="button" className="bouton" onClick={() => ecarter(g)}>Ce ne sont pas les mêmes</button>
@@ -126,7 +249,7 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
           <tbody>
             {lignes.slice(0, 400).map(p => (
               <Tr key={p.nom}>
-                <Td><span className="font-semibold">{p.nom}</span>
+                <Td><span className="font-semibold">{p.nom}</span> <button type="button" className="text-second underline text-slate-500" onClick={() => nomComplet(p)}>nom complet</button>
                   {variantesDe(p.nom).map(v => <div key={v} className="text-second text-slate-500">aussi écrit « {v} » · <button type="button" className="underline" onClick={() => separer(v)}>séparer</button></div>)}</Td>
                 <Td align="droite" className="tabular-nums">{p.n}</Td>
                 <Td>{p.fiche ? <PastilleEtat etat="reussi">{`${String(p.fiche.nom).toUpperCase()} ${p.fiche.prenom || ''}`.trim()}</PastilleEtat> : <span className="text-second text-slate-500">—</span>}</Td>
