@@ -17,7 +17,7 @@
  */
 import { retouchesJanvier } from './retouchesJanvier.js';
 import { bancsExamens, surveillancesPosees, modelesExamens } from './surveillancesJanvier.js';
-import { appliquerDeplacements, deplacementsDe, ecoleDe } from './horaireSurMesure.js';
+import { appliquerDeplacements, deplacementsDe, ecoleDe, canoniserNoms, personnesExamens } from './horaireSurMesure.js';
 import { changementsActifs, appliquerChangements } from './horaireCampus.js';
 import { placesConnues, effectifsPoses, cleCours } from './locauxCampus.js';
 import ExcelJS from 'exceljs';
@@ -87,6 +87,8 @@ export function donneesServies(s) {
       d.examens.retouches = Object.fromEntries(Object.entries(r.retouches).map(([k, v]) => [k, v]));
       d.examens.statut = r.statut; d.examens.valide_par = r.valide_par || null; d.examens.valide_le = r.valide_le || null;
       try { d.examens.bancs = bancsExamens(); d.examens.surveillances = surveillancesPosees(s.id); d.examens.modeles = modelesExamens(); } catch { /* tables pas encore là */ }
+      // LES NOMS RÉUNIS : une personne écrite de plusieurs façons n'en fait plus qu'une, partout.
+      try { canoniserNoms(d.examens); const p = personnesExamens(); d.examens.alias = p.alias; d.examens.personnes = p.personnes; } catch { /* tables pas encore là */ }
     } catch { /* illisible : sans la session de janvier */ }
   }
   return d;
