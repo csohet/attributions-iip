@@ -17,6 +17,7 @@
  */
 import { retouchesJanvier } from './retouchesJanvier.js';
 import { bancsExamens, surveillancesPosees, modelesExamens } from './surveillancesJanvier.js';
+import { appliquerDeplacements, deplacementsDe, ecoleDe } from './horaireSurMesure.js';
 import { changementsActifs, appliquerChangements } from './horaireCampus.js';
 import { placesConnues, effectifsPoses, cleCours } from './locauxCampus.js';
 import ExcelJS from 'exceljs';
@@ -78,6 +79,9 @@ export function donneesServies(s) {
   if (s.examens) {
     try {
       d.examens = JSON.parse(s.examens);
+      // L'HORAIRE SUR MESURE : un déplacement accepté par son école change le jour et l'heure de l'examen ; chaque ligne dit son école.
+      try { appliquerDeplacements(s.id, d.examens.lignes); d.examens.deplacements = deplacementsDe(s.id); } catch { /* table pas encore là */ }
+      for (const l of d.examens.lignes) l.ecole = ecoleDe(l);
       // Les retouches et la validation : ce que l'IIP a fixé, lu aussi par le lien de la HELB.
       const r = retouchesJanvier(s.id);
       d.examens.retouches = Object.fromEntries(Object.entries(r.retouches).map(([k, v]) => [k, v]));

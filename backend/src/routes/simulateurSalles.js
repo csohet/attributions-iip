@@ -14,6 +14,7 @@ import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
 import { completerJanvier } from '../lib/completerJanvier.js';
 import { migrerSurveillancesJanvier, bancsExamens, poserBancs, poserDamier, modelesExamens, poserModelesExamens, poserRegleSurveillants, modelesDeDepart, chargesEnseignants, poserSurveillant, defaireSurveillant, surveillancesPosees } from '../lib/surveillancesJanvier.js';
+import { migrerHoraireSurMesure, proposerDeplacements, deciderDeplacement, poserRenfort, disponibilitesExamens, poserSurveillances, deplacementsDe } from '../lib/horaireSurMesure.js';
 import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier, viderJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
 import { migrerLocauxCampus, listeLocaux, poserLocal, poserRapprochement, poserLocalPlan, locauxDesPlansCorriges, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
@@ -22,6 +23,7 @@ import { migrerHoraireCampus, changementsActifs, appliquerChangements, horaireSe
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
 try { migrerRetouchesJanvier(); } catch (e) { console.error('[migration] session de janvier :', e.message); }
+try { migrerHoraireSurMesure(); } catch (e) { console.error('[migration] horaire sur mesure :', e.message); }
 try { migrerSurveillancesJanvier(); } catch (e) { console.error('[migration] surveillances de janvier :', e.message); }
 try { migrerAttributionSalles(); } catch (e) { console.error('[migration] attribution des salles :', e.message); }
 try { migrerHoraireCampus(); } catch (e) { console.error('[migration] horaire du campus :', e.message); }
@@ -130,6 +132,16 @@ r.get('/public/:jeton', async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-store');
   // LA PROPOSITION DE SALLES : la HELB la lit et la commente par le même lien.
   res.json({ nom: s.nom, cree_le: s.cree_le, donnees: donneesServies(s), attribution: pourLaHelb(id), droit: req.droitLien || 'lecture' });
+});
+/* La HELB accepte ou refuse les déplacements de SES examens par son lien (avec son code) ; son nom signe la décision. */
+r.get('/public/:jeton/examens/deplacements', (req, res) => { const id = parLeLien(req, res); if (id == null) return; res.json(deplacementsDe(id)); });
+r.put('/public/:jeton/examens/deplacement', (req, res) => {
+  const id = parLeLien(req, res); if (id == null) return;
+  const brut = req.get('X-Auteur') || req.body?.auteur || ''; let dec = brut; try { dec = decodeURIComponent(brut); } catch { /* tel quel */ }
+  const n = String(dec).replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (n.length < 2) return res.status(400).json({ error: 'Donnez votre nom : il signe la décision.' });
+  try { res.json(deciderDeplacement(id, req.body || {}, `${n} (lien de la HELB)`, 'HELB')); }
+  catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 });
 r.post('/public/:jeton/commentaire', (req, res) => {
   const id = parLeLien(req, res); if (id == null) return;
@@ -240,6 +252,13 @@ r.put('/campus/examens-damier', ...gerer, repondre2(req => poserDamier(req.body 
 r.get('/:id/examens/surveillants', ...gerer, essaye(id => surveillancesPosees(id)));
 r.post('/:id/examens/surveillants', ...gerer, essaye((id, req) => poserSurveillant(id, req.body || {}, qui(req))));
 r.delete('/:id/examens/surveillants/:sid', ...gerer, essaye((id, req) => defaireSurveillant(id, req.params.sid, qui(req))));
+/* L'HORAIRE SUR MESURE (`lib/horaireSurMesure.js`) : disponibilités, déplacements proposés et décidés, renforts, surveillances en lot.
+ * L'IIP décide ses déplacements ici ; la HELB décide les siens par son lien (plus bas). */
+r.get('/:id/examens/disponibilites', ...gerer, essaye((id, req) => disponibilitesExamens(id, { du: req.query.du, au: req.query.au })));
+r.put('/:id/examens/deplacements', ...gerer, essaye((id, req) => proposerDeplacements(id, req.body?.deplacements, qui(req))));
+r.put('/:id/examens/deplacement', ...gerer, essaye((id, req) => deciderDeplacement(id, req.body || {}, qui(req), 'IIP')));
+r.put('/:id/examens/renfort', ...gerer, essaye((id, req) => poserRenfort(id, req.body || {}, qui(req))));
+r.post('/:id/examens/surveillants/lot', ...gerer, essaye((id, req) => poserSurveillances(id, req.body?.surveillances, qui(req), poserSurveillant)));
 r.post('/:id/examens/valider', ...gerer, essaye((id, req) => validerJanvier(id, qui(req))));
 r.post('/:id/examens/rouvrir', authRequired, roleRequired('admin'), essaye((id, req) => rouvrirJanvier(id, req.body?.motif, qui(req))));
 /** Le même classeur, rempli des effectifs et des locaux proposés à l'écran. */
