@@ -111,20 +111,31 @@ export function exemptionDI(etudId, annee) {
 }
 export const libelleMotifDI = code => MOTIFS_DI.find(m => m.code === code)?.libelle || code || '';
 
-// Motifs d'exemption du DIS — A.E. 25-09-1991, article 1er
+// Motifs d'exemption du DIS — tous ceux de la nomenclature « exemption_dis » de l'ETNIC (C01 à C13), aux libellés de l'ETNIC,
+// dans son ordre. `etnic` = le code envoyé (lu par lib/etnic.js). Les codes de Lucie ne changent jamais de sens : une exemption
+// déjà encodée reste la même. Base légale : A.E. du 25/09/1991 (art. 1er) pour les motifs historiques ; ceux qui n'ont pour source
+// que la nomenclature de l'ETNIC le disent (`source`). Les trois derniers n'ont pas de code ETNIC propre : à traduire à la main
+// dans Configuration → Échanges → ETNIC. C50 « séjour limité aux études » n'est pas une exemption ici : la circulaire 8681
+// soumet justement ces étudiants au DIS.
 export const MOTIFS_DIS = [
-  { code: 'ue_membre',     libelle: "Ressortissant d'un État membre de l'Union européenne" },
-  { code: 'conjoint',      libelle: 'Conjoint ou cohabitant légal résidant et travaillant en Belgique' },
-  { code: 'tutelle',       libelle: 'Bénéficiaire de la tutelle officieuse' },
-  { code: 'refugie',       libelle: 'Réfugié ou candidat-réfugié, ou enfant de' },
-  { code: 'regularisation',libelle: 'Demande de régularisation introduite (loi du 22/12/1999)' },
-  { code: 'protection',    libelle: 'Protection subsidiaire ou temporaire' },
-  { code: 'cpas',          libelle: "Pris en charge par un CPAS" },
-  { code: 'activite',      libelle: 'Réside en Belgique et y exerce une activité ou perçoit des revenus de remplacement' },
-  { code: 'bourse_coop',   libelle: "Boursier de la coopération au développement" },
-  { code: 'bourse_accord', libelle: "Boursier dans le cadre d'un accord culturel" },
-  { code: 'convention',    libelle: "Ressortissant d'un État ayant ratifié la convention européenne d'établissement" },
-  { code: 'juge',          libelle: 'Placé par le juge de la jeunesse' },
+  { code: 'obligation_scolaire', etnic: 'C01', libelle: "Soumis à l'obligation scolaire", source: 'ETNIC' },
+  { code: 'ue_membre',     etnic: 'C02', libelle: "Ressortissant d'un État membre de l'Union européenne" },
+  { code: 'parents_belges', etnic: 'C03', libelle: 'Parents ou tuteur belges', source: 'ETNIC' },
+  { code: 'parents_residants', etnic: 'C04', libelle: 'Parents ou tuteur non belges résidant en Belgique', source: 'ETNIC' },
+  { code: 'conjoint',      etnic: 'C05', libelle: 'Marié ou cohabitant avec un conjoint résidant en Belgique' },
+  { code: 'activite',      etnic: 'C06', libelle: 'Résidant en Belgique avec activité professionnelle ou revenu de remplacement' },
+  { code: 'refugie',       etnic: 'C07', libelle: 'Réfugié ou candidat réfugié reconnu en Belgique (loi du 15/12/1980), ou enfant de' },
+  { code: 'cpas',          etnic: 'C08', libelle: 'Pris en charge par un CPAS' },
+  { code: 'admis_3mois',   etnic: 'C09', libelle: 'Admis à séjourner plus de 3 mois en Belgique (loi du 15/12/1980)', source: 'ETNIC' },
+  { code: 'regroupement',  etnic: 'C09', libelle: 'Regroupement familial (admis à séjourner plus de 3 mois)', source: 'ETNIC' },
+  { code: 'protection',    etnic: 'C09', libelle: 'Protection subsidiaire ou temporaire (admis à séjourner plus de 3 mois)' },
+  { code: 'regularisation',etnic: 'C10', libelle: 'Demande de régularisation introduite (loi du 22/12/1999)' },
+  { code: 'juge',          etnic: 'C11', libelle: 'Placé par le juge de la jeunesse' },
+  { code: 'tutelle',       etnic: 'C12', libelle: 'Sous tutelle officieuse' },
+  { code: 'art42bis',      etnic: 'C13', libelle: "Visé par l'article 42bis du décret du 30/06/1998", source: 'ETNIC' },
+  { code: 'bourse_coop',   etnic: null,  libelle: 'Boursier de la coopération au développement' },
+  { code: 'bourse_accord', etnic: null,  libelle: "Boursier dans le cadre d'un accord culturel" },
+  { code: 'convention',    etnic: null,  libelle: "Ressortissant d'un État ayant ratifié la convention européenne d'établissement" },
 ];
 
 export function migrerDroitInscription(dbx) {

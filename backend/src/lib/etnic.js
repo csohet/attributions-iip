@@ -120,8 +120,7 @@ export const FAMILLES = [
       ['C09', 'Admis à séjourner plus de 3 mois'], ['C10', 'Demande de régularisation'],
       ['C11', 'Placé par le juge de la jeunesse'], ['C12', 'Sous tutelle officieuse'],
       ['C13', 'Visé par l’art. 42bis du décret du 30/06/1998'], ['C50', 'Séjour limité aux études']],
-    propose: { ue_membre: 'C02', conjoint: 'C05', tutelle: 'C12', refugie: 'C07', regularisation: 'C10',
-      protection: 'C09', cpas: 'C08', activite: 'C06', juge: 'C11' } },
+    propose: Object.fromEntries(MOTIFS_DIS.filter(m => m.etnic).map(m => [m.code, m.etnic])) },
 
   { cle: 'base_va_admission', titre: 'Base de la VA → admission', service: SOURCE_INSCRIPTIONS, champ: 'admission (ValorisationAcquis)',
     valeurs: () => BASES.map(b => [b.code, `${b.famille} ${b.code} — ${b.libelle}`]),

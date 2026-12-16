@@ -14,6 +14,13 @@ export const ajouts = {
   ],
   etudiants: [
     {
+      titre: "Les motifs d'exemption du DIS : tous ceux de l'ETNIC",
+      pour: 'sec dir',
+      ou: "La fiche de l'étudiant → onglet DI → Droit d'inscription spécifique → motif d'exemption.",
+      texte: "La liste des motifs d'exemption du DIS porte tous les motifs de la nomenclature de l'ETNIC, dans son ordre et précédés de leur code (C01 à C13) : obligation scolaire, ressortissant de l'Union européenne, parents ou tuteur belges, parents ou tuteur non belges résidant en Belgique, conjoint résidant en Belgique, activité ou revenu de remplacement, réfugié ou candidat réfugié, CPAS, admis à séjourner plus de 3 mois, demande de régularisation, juge de la jeunesse, tutelle officieuse, article 42bis du décret du 30/06/1998. « Regroupement familial » et « Protection subsidiaire ou temporaire » sont des motifs à part, envoyés à l'ETNIC sous C09. Les bourses (coopération, accord culturel) et la convention européenne d'établissement restent, sans code ETNIC propre.",
+      savoir: ["Une exemption déjà encodée ne change pas.", "Les bourses et la convention européenne se traduisent à la main dans Configuration → Échanges → ETNIC.", "« Séjour limité aux études » (C50) n'est pas une exemption : la circulaire 8681 soumet ces étudiants au DIS."],
+    },
+    {
       titre: "Les étudiants SLE : la liste et toutes les fiches d'inscription, par section",
       pour: 'sec dir',
       ou: "Éditions → Étudiants → Listes et rapports → « Les étudiants SLE, par section » ; Éditions → Étudiants → Documents → Des étudiants.",
