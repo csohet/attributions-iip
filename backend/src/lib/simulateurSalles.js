@@ -16,7 +16,7 @@
  *  - Ce sont des inscrits ; l'écran les réduit par un taux de présents.
  */
 import { retouchesJanvier } from './retouchesJanvier.js';
-import { bancsExamens, surveillancesPosees } from './surveillancesJanvier.js';
+import { bancsExamens, surveillancesPosees, modelesExamens } from './surveillancesJanvier.js';
 import { changementsActifs, appliquerChangements } from './horaireCampus.js';
 import { placesConnues, effectifsPoses, cleCours } from './locauxCampus.js';
 import ExcelJS from 'exceljs';
@@ -82,7 +82,7 @@ export function donneesServies(s) {
       const r = retouchesJanvier(s.id);
       d.examens.retouches = Object.fromEntries(Object.entries(r.retouches).map(([k, v]) => [k, v]));
       d.examens.statut = r.statut; d.examens.valide_par = r.valide_par || null; d.examens.valide_le = r.valide_le || null;
-      try { d.examens.bancs = bancsExamens(); d.examens.surveillances = surveillancesPosees(s.id); } catch { /* tables pas encore là */ }
+      try { d.examens.bancs = bancsExamens(); d.examens.surveillances = surveillancesPosees(s.id); d.examens.modeles = modelesExamens(); } catch { /* tables pas encore là */ }
     } catch { /* illisible : sans la session de janvier */ }
   }
   return d;

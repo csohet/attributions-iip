@@ -360,3 +360,69 @@ export function documentConvocations(D, P, S) {
       <td>${x.personnes.filter(q => q.nom !== nom).map(q => esc(q.nom)).join(', ') || '<span class="gris">—</span>'}</td></tr>`).join('')}</tbody></table></div>`);
   return enveloppe([`<section class="page">${blocs.join('')}</section>`], 'portrait');
 }
+
+/* LES EXAMENS, UNE LIGNE PAR EXAMEN (Charles, 16/12/2026 : « la liste des examens d'une journée, avec le professeur titulaire, qui
+ * surveille d'office, et les surveillants » ; tranché : par examen ET par local, au choix). Un examen = une ligne d'écrit du fichier ;
+ * ses locaux et, pour chacun, ses étudiants et ses surveillants. Une page par jour ; la session = tous les jours choisis. */
+const examensDuJour = (S, j) => {
+  const parRi = new Map();
+  for (const x of S.filter(y => y.date === j)) for (const e of x.epreuves) {
+    const k = e.l.ri; if (!parRi.has(k)) parRi.set(k, { l: e.l, locaux: [] });
+    parRi.get(k).locaux.push({ x, n: e.n, partage: x.epreuves.filter(f => f.l.ri !== k).map(cursusE) });
+  }
+  return [...parRi.values()].sort((a, b) => a.l.h1 - b.l.h1 || cursusE({ l: a.l }).localeCompare(cursusE({ l: b.l }), 'fr', { numeric: true }));
+};
+const titulaireDe = ex => {
+  const noms = new Set(); if (ex.l.titulaire) String(ex.l.titulaire).split(/\s*[,;/]\s*|\s+et\s+/).filter(Boolean).forEach(n => noms.add(n.trim()));
+  for (const { x } of ex.locaux) x.personnes.filter(p => p.titulaire).forEach(p => noms.add(p.nom));
+  return [...noms];
+};
+export function documentListeExamens(D, P, S, places, { jours: choix = null } = {}) {
+  const jours = [...new Set(S.map(x => x.date))].filter(j => !choix || choix.includes(j)).sort();
+  const pages = jours.map(j => {
+    const E = examensDuJour(S, j), L = S.filter(x => x.date === j);
+    let debut = null; const rows = [];
+    for (const ex of E) {
+      if (ex.l.h1 !== debut) { debut = ex.l.h1; rows.push(`<tr><td colspan="6" style="background:${C.pale};font-weight:800;color:${C.marine}">${heure(ex.l.h1)}</td></tr>`); }
+      const tit = titulaireDe(ex);
+      const locs = ex.locaux.map(({ x, n, partage }) => {
+        const s = x.personnes.map(p => `${esc(p.nom)}${p.titulaire ? ' <span class="gris">(tit.)</span>' : ''}`);
+        return `<div style="margin-bottom:0.8mm"><b>${esc(x.local)}</b> <span class="gris">· ${n != null ? `${fmt(n)} étud.` : '—'}${partage.length ? ` · avec ${esc(partage.join(', '))}` : ''}</span><br>${s.length ? s.join(', ') : '<span class="gris">aucun surveillant nommé</span>'}${x.manque ? ` <span class="rouge">· ${x.manque} à trouver</span>` : ''}</div>`;
+      }).join('');
+      rows.push(`<tr><td style="white-space:nowrap">${heure(ex.l.h1)}–${heure(ex.l.h2)}</td><td style="white-space:nowrap"><span class="pastille" style="background:${couleurCursus(ex.l.section)}"></span>${esc(cursusE({ l: ex.l }))}${ex.l.gr && !/^tous$/i.test(ex.l.gr) ? ` <span class="gris">gr. ${esc(ex.l.gr)}</span>` : ''}</td>
+        <td>${esc(ex.l.intitule)}</td><td class="num">${ex.l.eff != null ? fmt(ex.l.eff) : fmt(ex.locaux.reduce((t, y) => t + (y.n || 0), 0))}</td>
+        <td>${tit.length ? tit.map(esc).join(', ') : '<span class="gris">—</span>'}</td><td>${locs}</td></tr>`);
+    }
+    return `<section class="page">${tete('Campus Erasme · session de janvier · les examens du jour', majuscule(dateLongue(j)), [
+      [C.marine, fmt(E.length), 'examens'], [C.bleu, fmt(L.reduce((t, x) => t + x.etudiants, 0)), 'étudiants assis'], [C.violet, fmt(L.reduce((t, x) => t + x.faut, 0)), 'surveillants nécessaires'],
+      [L.some(x => x.manque) ? C.rouge : C.vert, fmt(L.reduce((t, x) => t + x.manque, 0)), 'à trouver']])}
+      <table><colgroup><col style="width:9%"><col style="width:11%"><col style="width:25%"><col style="width:7%"><col style="width:14%"><col style="width:34%"></colgroup><thead><tr><th>Heure</th><th>Cursus</th><th>Examen</th><th style="text-align:right">Étudiants</th><th>Titulaire (surveille d’office)</th><th>Locaux et surveillants</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+      <div class="legende">Le titulaire surveille d’office dans le premier local de son examen ; les surveillants sont nommés local par local. Surveillants nécessaires : 2 par local, un de plus par tranche de 40 étudiants ; le titulaire compte.</div></section>`;
+  });
+  return enveloppe(pages);
+}
+
+/* LE PLAN ET L'AFFICHE DE CHAQUE EXAMEN, selon un modèle de la Configuration (`examens.modeles`) : une page par local et par créneau
+ * d'écrit — ce qu'on affiche sur la porte, ou le plan des bancs seul. */
+export function documentAffichesExamens(D, P, S, places, { modele = null, locaux: choix = null } = {}) {
+  const M = modele || D.examens?.modeles?.modeles?.[0] || { nom: 'Affiche', orientation: 'portrait', titre: 'grand', blocs: ['epreuves', 'surveillants', 'plan', 'consignes'], consignes: '' };
+  const a = b => (M.blocs || []).includes(b);
+  const L = S.filter(x => !choix || choix.includes(x.local)).sort(triS);
+  const grand = M.titre !== 'normal', paysage = M.orientation === 'paysage';
+  const pages = L.map(x => {
+    const ep = x.epreuves.map((e, k) => `<div style="font-size:${grand ? 13 : 10}pt;margin-bottom:1.5mm"><span class="pastille" style="background:${couleurCursus(e.l.section)};width:3.4mm;height:3.4mm;opacity:${k % 2 ? 0.65 : 1}"></span>${x.epreuves.length > 1 ? `<b>${String.fromCharCode(65 + k)}</b> · ` : ''}<b>${esc(cursusE(e))}</b> — ${esc(e.l.intitule)}${e.n ? ` <span class="gris">(${fmt(e.n)} étudiants)</span>` : ''}</div>`).join('');
+    const sv = x.personnes.map(p => `${esc(p.nom)}${p.titulaire ? ' <span class="gris">(titulaire)</span>' : ''}`).join(' · ') || '<span class="gris">à désigner</span>';
+    return `<section class="page">
+      <div class="surtitre">Campus Erasme · session de janvier · examen</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;border-bottom:0.5mm solid ${C.marine};padding-bottom:2mm;margin-bottom:4mm">
+        <h2 style="font-size:${grand ? 40 : 22}pt;margin:1mm 0 0">${esc(x.local)}</h2>
+        <div style="text-align:right;color:${C.marine}"><div style="font-size:${grand ? 15 : 11}pt;font-weight:800">${majuscule(dateLongue(x.date))}</div><div style="font-size:${grand ? 22 : 14}pt;font-weight:800">${heure(x.h1)} – ${heure(x.h2)}</div></div>
+      </div>
+      ${a('epreuves') ? `<div style="margin-bottom:4mm">${ep}</div>` : ''}
+      ${a('surveillants') ? `<div style="margin-bottom:4mm;font-size:${grand ? 11 : 9}pt"><span class="surtitre" style="letter-spacing:.1em">Surveillance</span><br>${sv}</div>` : ''}
+      ${a('plan') ? `<div style="max-width:${paysage ? '100%' : '170mm'}">${svgPlan(D, x).replace('max-height:52mm', `max-height:${paysage ? 135 : 150}mm`)}</div>` : ''}
+      ${a('consignes') && M.consignes ? `<div style="margin-top:5mm;border-left:1.2mm solid ${C.orange};padding:2mm 4mm;background:${C.pale};font-size:${grand ? 11 : 9}pt">${esc(M.consignes)}</div>` : ''}
+    </section>`;
+  });
+  return enveloppe(pages, paysage ? 'landscape' : 'portrait');
+}

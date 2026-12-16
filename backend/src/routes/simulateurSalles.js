@@ -12,7 +12,7 @@ import { authRequired, roleRequired } from '../middleware/auth.js';
 import { migrerAttributionSalles, attributionDe, enregistrerProposition, decider, valider, rouvrir, repondre, pourLaHelb, commenterDepuisLeLien, lignesHyperplanning, classeurHyperplanning } from '../lib/attributionSalles.js';
 import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
-import { migrerSurveillancesJanvier, bancsExamens, poserBancs, poserDamier, poserSurveillant, defaireSurveillant, surveillancesPosees } from '../lib/surveillancesJanvier.js';
+import { migrerSurveillancesJanvier, bancsExamens, poserBancs, poserDamier, modelesExamens, poserModelesExamens, modelesDeDepart, poserSurveillant, defaireSurveillant, surveillancesPosees } from '../lib/surveillancesJanvier.js';
 import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier, viderJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
 import { migrerLocauxCampus, listeLocaux, poserLocal, poserRapprochement, poserLocalPlan, locauxDesPlansCorriges, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
@@ -221,6 +221,8 @@ r.delete('/:id/examens', ...gerer, essaye((id, req) => viderJanvier(id, qui(req)
 r.get('/:id/examens/retouches', ...gerer, essaye(id => retouchesJanvier(id)));
 r.put('/:id/examens/retouche', ...gerer, essaye((id, req) => retoucher(id, req.body || {}, qui(req))));
 /* LE GESTIONNAIRE DES EXAMENS : le plan des bancs des locaux, et les surveillants posés à la main (`lib/surveillancesJanvier.js`). */
+r.get('/campus/examens-modeles', ...gerer, repondre2(() => ({ ...modelesExamens(), depart: modelesDeDepart() })));
+r.put('/campus/examens-modeles', authRequired, roleRequired('admin'), repondre2(req => poserModelesExamens(req.body || {})));
 r.get('/campus/examens-bancs', ...gerer, repondre2(() => bancsExamens()));
 r.put('/campus/examens-bancs', ...gerer, repondre2(req => poserBancs(req.body || {}, qui(req))));
 r.put('/campus/examens-damier', ...gerer, repondre2(req => poserDamier(req.body || {}, qui(req))));
