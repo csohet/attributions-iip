@@ -358,7 +358,7 @@ export default function PresencesUE({ ueInitiale = null }) {
         return (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
-            <div className="fixed z-50 carte bg-white shadow-flottant p-3 space-y-2" style={{ left: Math.min(menu.x, window.innerWidth - 400), top: Math.min(menu.y + 4, window.innerHeight - 320), width: 390 }}>
+            <div className="fixed z-50 rounded-carte border border-slate-200 shadow-flottant p-3 space-y-2" style={{ background: '#fff', left: Math.min(menu.x, window.innerWidth - 400), top: Math.min(menu.y + 4, window.innerHeight - 320), width: 390 }}>
               <div className="font-semibold">{String(l.etudiant.nom || '').toUpperCase()} {l.etudiant.prenom} · {j.combinaison}</div>
               <div className="text-second text-slate-500">{c.du ? `${hh(c.present)} h suivies sur ${hh(c.du)} h dues cette séance.` : c.prevu ? `${hh(c.prevu)} h prévues.` : 'Rien de dû pour cette séance.'}</div>
               {c.detail.map(x => (

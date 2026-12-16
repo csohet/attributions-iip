@@ -66,9 +66,11 @@ export function presencesParJour(g, { cours = {}, profs = {}, seuil = 0.4, aujou
   const vivants = liste.filter(c => !c.annule);
   for (const code of [...new Set(vivants.map(c => c.cours_code))]) {
     const duCours = vivants.filter(c => c.cours_code === code);
-    for (const c of duCours.filter(c => !c.groupe)) cols.set(`${c.date}|${String(c.heure_debut || '').slice(0, 5)}|${code}|`, [c]);
-    const groupes = [...new Set(duCours.filter(c => c.groupe).map(c => String(c.groupe).trim().toUpperCase()))];
-    const rangs = groupes.map(gr => duCours.filter(c => c.groupe && String(c.groupe).trim().toUpperCase() === gr));
+    // Une séance « 1A+1B+1C » (des groupes ensemble) vaut pour tous ses groupes : elle a sa colonne, comme une séance sans groupe.
+    const commun = c => !c.groupe || String(c.groupe).includes('+');
+    for (const c of duCours.filter(commun)) cols.set(`${c.date}|${String(c.heure_debut || '').slice(0, 5)}|${code}|${c.groupe || ''}`, [c]);
+    const groupes = [...new Set(duCours.filter(c => !commun(c)).map(c => String(c.groupe).trim().toUpperCase()))];
+    const rangs = groupes.map(gr => duCours.filter(c => !commun(c) && String(c.groupe).trim().toUpperCase() === gr));
     const n = Math.max(0, ...rangs.map(r => r.length));
     for (let r = 0; r < n; r++) {
       const cs = rangs.map(x => x[r]).filter(Boolean);
