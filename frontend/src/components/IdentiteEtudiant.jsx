@@ -357,7 +357,7 @@ export default function IdentiteEtudiant({ etudId, onModifie }) {
       {/* Le séjour limité aux études conditionne l'annexe 2 remise à l'Office
           des Étrangers, et le droit d'inscription. C'est une donnée
           administrative, non une remarque libre. */}
-      <label className="flex items-center gap-2 text-sm text-slate-600">
+      <label className="flex w-fit items-center gap-2 text-sm text-slate-600 cursor-pointer">
         <input type="checkbox"
           checked={val('sejour_limite_etudes') === 1 || val('sejour_limite_etudes') === true}
           onChange={async ev => {
@@ -373,12 +373,12 @@ export default function IdentiteEtudiant({ etudId, onModifie }) {
             setModifs(m => ({ ...m, sejour_limite_etudes: coche ? 1 : 0 }));
           }} />
         Séjour limité aux études
-        <span className="text-xs text-slate-400">
-          — conditionne l'annexe 2 et le droit d'inscription
-        </span>
       </label>
+      <span className="block text-xs text-slate-400 !mt-1">
+        Conditionne l'annexe 2 et le droit d'inscription spécifique.
+      </span>
 
-      <label className="flex items-center gap-2 text-sm text-slate-600">
+      <label className="flex w-fit items-center gap-2 text-sm text-slate-600 cursor-pointer">
         <input type="checkbox" checked={val('actif') !== 0 && val('actif') !== false}
           onChange={ev => setModifs(m => ({ ...m, actif: ev.target.checked ? 1 : 0 }))} />
         Dossier actif
@@ -650,7 +650,7 @@ export function ComplementDossiers({ onTermine }) {
             </div>
           )}
 
-          <label className="flex items-center gap-2 text-sm text-slate-600">
+          <label className="flex w-fit items-center gap-2 text-sm text-slate-600 cursor-pointer">
             <input type="checkbox" checked={ecraser} onChange={ev => setEcraser(ev.target.checked)} />
             Écraser les valeurs déjà présentes
             <span className="text-xs text-slate-400">
