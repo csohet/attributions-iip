@@ -129,7 +129,8 @@ export function dossiersIncomplets(annee, sections) {
    (calculerDI, calculerDIS) — le DIS seulement pour un étudiant soumis, sinon vide. */
 const SORTIE = { archive: 'archivé', sorti: 'sorti', diplome: 'diplômé' };
 const euro = n => Math.round((Number(n) || 0) * 100) / 100;
-export function etudiantsSLE(annee, sections) {
+export function etudiantsSLE(annee, sections, { nouveaux = false } = {}) {
+  const anciens = nouveaux ? anciensAvant(annee) : null;
   const sle = new Set(essai(() => db.prepare('SELECT id FROM etudiant WHERE COALESCE(sejour_limite_etudes, 0) = 1').all().map(x => x.id), []));
   const nat = essai(() => db.prepare('SELECT nationalite FROM etudiant WHERE id = ?'), null);
   const prog = db.prepare(`SELECT COUNT(*) n, ROUND(SUM(COALESCE((SELECT u.ects FROM ue u WHERE u.ue_num = i.ue_num
@@ -138,6 +139,7 @@ export function etudiantsSLE(annee, sections) {
   const lignes = [];
   for (const e of inscritsDeLAnnee(annee, sections)) {
     if (!sle.has(e.id)) continue;
+    if (anciens && anciens.has(e.id)) continue;   // nouveaux inscrits seulement
     const p = prog.get(e.id, annee) || {};
     const di = essai(() => calculerDI(e.id, annee), null);
     const dis = essai(() => calculerDIS(e.id, annee), null);
