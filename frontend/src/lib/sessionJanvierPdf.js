@@ -5,7 +5,7 @@
  * la session, profil jour par jour), puis un jour par page — la journée des locaux heure par heure, puis les activités et leurs locaux.
  * Composé ici, rendu par `POST /api/impression/pdf` (page_css, couverture_html).
  */
-import { chiffresSession, planDesBancs, placerDansLesBancs, nomDisposition } from './sessionJanvier.js';
+import { chiffresSession, planDesBancs, placerDansLesBancs, nomDisposition, travauxExamens, CORRECTION_PAR_ECRIT } from './sessionJanvier.js';
 import { couleurCursus } from './teinteCours.js';
 import { statsSalles, PERIODES, ETABLISSEMENTS, PLAGES, niveauOccupation } from './statsSalles.js';
 
@@ -436,6 +436,20 @@ export function documentAffichesExamens(D, P, S, places, { modele = null, locaux
 const sansAccent = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z' -]/g, ' ').replace(/\s+/g, ' ').trim();
 const TITRES = new Set(['MME', 'MMES', 'M', 'MR', 'MM', 'DR', 'PR', 'MLLE', 'MADAME', 'MONSIEUR']);
 export function rapprocherEnseignant(nomFichier, enseignants) {
+  // Un nom complet « NOM Prénom » (nom en capitales, prénom en minuscules) : le nom de famille est la partie en capitales, et le prénom
+  // doit concorder — « BALDO Laurent » n'est pas « LAURENT Lisa » (Charles, 17/12/2026).
+  const bruts = String(nomFichier || '').replace(/\./g, ' ').split(/\s+/).filter(Boolean);
+  const caps = bruts.filter(m => /\p{L}{3}/u.test(m) && m === m.toUpperCase()), prenoms = bruts.filter(m => /\p{Ll}/u.test(m) && m.length > 2);
+  if (caps.length && prenoms.length) {
+    const nf = sansAccent(caps.join(' ')), pr = sansAccent(prenoms.join(' '));
+    const c = enseignants.filter(e => sansAccent(e.nom) === nf
+      && (sansAccent(e.prenom).startsWith(pr.split(' ')[0]) || pr.startsWith(sansAccent(e.prenom).split(' ')[0] || '§')));
+    if (c.length === 1) return c[0];
+    if (c.length > 1) return null;
+    // Le prénom ne concorde avec aucune fiche du même nom : ce n'est pas elle.
+    if (enseignants.some(e => sansAccent(e.nom) === nf)) return null;
+    if (enseignants.some(e => sansAccent(e.nom).split(' ').some(x => sansAccent(pr).split(' ').includes(x)))) return null;
+  }
   const mots = sansAccent(nomFichier).split(' ').filter(m => m && !TITRES.has(m.replace(/\.$/, '')));
   const initiales = mots.filter(m => m.replace(/[.-]/g, '').length <= 2).map(m => m[0]);
   const nomF = mots.filter(m => m.replace(/[.-]/g, '').length > 2).join(' ');
@@ -462,32 +476,69 @@ const reunir = S => {
   }
   return [...par.values()].map(g => ({ ...g, L: g.L.sort((a, b) => triS(a.x, b.x)) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 };
-export function heuresSurveillants(S, enseignants = []) {
-  const P = reunir(S).map(({ nom, L, conflits }) => {
-    const minutes = L.reduce((t, { x }) => t + (x.h2 - x.h1), 0);
-    const ens = rapprocherEnseignant(nom, enseignants);
-    return { nom, L, conflits, minutes, demi: new Set(L.map(({ x }) => demiJour(x))).size, tit: L.filter(({ p }) => p.titulaire).length, ens, etp: ens?.etp ?? null };
-  });
-  const connus = P.filter(p => p.etp != null), sEtp = connus.reduce((t, p) => t + p.etp, 0), sMin = connus.reduce((t, p) => t + p.minutes, 0);
-  for (const p of P) if (p.etp != null) { p.du = Math.round(p.etp * 40 * 60); p.ecart = p.minutes - p.du; p.partMin = sEtp ? sMin * p.etp / sEtp : null; }
-  return { P, sEtp, sMin, total: P.reduce((t, p) => t + p.minutes, 0) };
+export function heuresSurveillants(S, enseignants = [], D = null, { correction = CORRECTION_PAR_ECRIT } = {}) {
+  const P = reunir(S).map(({ nom, L, conflits }) => ({ nom, L, conflits }));
+  // Interroger et corriger comptent aussi (Charles, 17/12/2026) : ceux qui ne font qu'interroger ou corriger entrent dans le tableau.
+  const T = D ? travauxExamens(D) : new Map();
+  const parCle = new Map(P.map(p => [clePersonne(p.nom), p]));
+  for (const [nom, t] of T) {
+    const k = clePersonne(nom); if (k.replace(/[^A-Z]/g, '').length < 3) continue;
+    const p = parCle.get(k) || (() => { const q = { nom, L: [], conflits: [] }; P.push(q); parCle.set(k, q); return q; })();
+    p.oral = (p.oral || 0) + t.oral; p.ecrits = [...(p.ecrits || []), ...t.ecrits]; p.oraux = [...(p.oraux || []), ...t.oraux];
+  }
+  for (const p of P) {
+    p.minutes = p.L.reduce((t, { x }) => t + (x.h2 - x.h1), 0);
+    p.oral = p.oral || 0; p.ecrits = p.ecrits || []; p.oraux = p.oraux || [];
+    p.correction = p.ecrits.length * correction;
+    p.totalMin = p.minutes + p.oral + p.correction;
+    p.demi = new Set(p.L.map(({ x }) => demiJour(x))).size;
+    p.tit = p.L.filter(({ p: q }) => q.titulaire).length;
+    p.ens = rapprocherEnseignant(p.nom, enseignants); p.etp = p.ens?.etp ?? null;
+  }
+  P.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const connus = P.filter(p => p.etp != null), sEtp = connus.reduce((t, p) => t + p.etp, 0), sMin = connus.reduce((t, p) => t + p.totalMin, 0);
+  for (const p of P) if (p.etp != null) { p.du = Math.round(p.etp * 40 * 60); p.ecart = p.totalMin - p.du; p.partMin = sEtp ? sMin * p.etp / sEtp : null; }
+  return { P, sEtp, sMin, total: P.reduce((t, p) => t + p.minutes, 0), oral: P.reduce((t, p) => t + p.oral, 0), corr: P.reduce((t, p) => t + p.correction, 0) };
 }
-export function documentHeuresSurveillants(D, P0, S, { enseignants = [], detail = true } = {}) {
-  const { P, sEtp, sMin, total } = heuresSurveillants(S, enseignants);
+/** Les demi-journées de surveillance de chacun, semaine par semaine (lundi → nombre). */
+export function semainesDe(p) {
+  const m = new Map();
+  for (const { x } of p.L) { const k = lundiSem(x.date); (m.get(k) || m.set(k, new Set()).get(k)).add(demiJour(x)); }
+  return new Map([...m].map(([k, v]) => [k, v.size]));
+}
+const lundiSem = date => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+export const PLAFOND_SEMAINE = 3;   // demi-journées de surveillance par semaine pour qui a des copies à corriger
+export function documentHeuresSurveillants(D, P0, S, { enseignants = [], detail = true, fiches: unePage = false, plafond = PLAFOND_SEMAINE } = {}) {
+  const { P, sEtp, total, oral, corr } = heuresSurveillants(S, enseignants, D);
   const nb = v => (v == null ? '<span class="gris">—</span>' : String(v).replace('.', ','));
+  const tiret = '<span class="gris">—</span>';
   const ecart = p => (p.ecart == null ? '<span class="gris">charge inconnue</span>' : Math.abs(p.ecart) < 15 ? 'juste' : p.ecart > 0 ? `<b class="rouge">+${hhmm(p.ecart)}</b>` : `<b style="color:${C.bleu}">−${hhmm(-p.ecart)}</b>`);
-  const rows = P.map(p => `<tr><td style="font-weight:700;color:${C.marine}">${esc(p.nom)}${p.ens ? ` <span class="gris" style="font-weight:400">· ${esc(p.ens.prenom || '')} ${esc(p.ens.nom || '')}</span>` : ''}${p.conflits.length ? ' <span class="rouge">· deux locaux à la fois</span>' : ''}</td>
-    <td class="num">${p.L.length}</td><td class="num">${p.tit || '<span class="gris">—</span>'}</td><td class="num">${hhmm(p.minutes)}</td><td class="num">${p.demi}</td>
-    <td class="num">${p.etp == null ? '<span class="gris">—</span>' : nb(p.etp.toFixed(2))}</td><td class="num">${p.du == null ? '<span class="gris">—</span>' : hhmm(p.du)}</td><td class="num">${ecart(p)}</td><td class="num">${p.partMin == null ? '<span class="gris">—</span>' : hhmm(p.partMin)}</td></tr>`).join('');
-  const tot = `<tr><td style="font-weight:800;background:${C.pale}">Ensemble · ${P.length} personnes</td><td class="num" style="background:${C.pale}">${P.reduce((t, p) => t + p.L.length, 0)}</td><td class="num" style="background:${C.pale}">${P.reduce((t, p) => t + p.tit, 0)}</td><td class="num" style="background:${C.pale};font-weight:800">${hhmm(total)}</td><td class="num" style="background:${C.pale}">${P.reduce((t, p) => t + p.demi, 0)}</td><td class="num" style="background:${C.pale}">${nb(sEtp.toFixed(2))}</td><td class="num" style="background:${C.pale}">${hhmm(sEtp * 40 * 60)}</td><td style="background:${C.pale}"></td><td class="num" style="background:${C.pale}">${hhmm(sMin)}</td></tr>`;
-  const synthese = `<section class="page">${tete('Campus Erasme · session de janvier · les surveillants', 'Heures et charge des surveillants', [
-      [C.marine, fmt(P.length), 'surveillants'], [C.bleu, hhmm(total), 'heures de surveillance'], [C.vert, fmt(P.filter(p => p.etp != null).length), 'charge connue'], [C.violet, fmt(P.filter(p => p.ecart > 0).length), 'au-delà de leur part']])}
-    <table><colgroup><col style="width:30%"><col style="width:7%"><col style="width:7%"><col style="width:9%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:11%"><col style="width:11%"></colgroup>
-    <thead><tr><th>Surveillant</th><th style="text-align:right">Surv.</th><th style="text-align:right">dont tit.</th><th style="text-align:right">Heures</th><th style="text-align:right">Demi-jours</th><th style="text-align:right">Charge ETP</th><th style="text-align:right">Dû (heures)</th><th style="text-align:right">Écart</th><th style="text-align:right">Part des heures</th></tr></thead>
+  for (const p of P) { p.sem = semainesDe(p); p.trop = p.ecrits.length > 0 && [...p.sem.values()].some(n => n > plafond); }
+  const rows = P.map(p => `<tr><td style="font-weight:700;color:${C.marine}">${esc(p.nom)}${p.conflits.length ? ' <span class="rouge" style="font-weight:400">· deux locaux à la fois</span>' : ''}${p.trop ? ` <span class="rouge" style="font-weight:400">· plus de ${plafond} demi-journées de surveillance une semaine où il corrige</span>` : ''}</td>
+    <td class="num">${p.minutes ? hhmm(p.minutes) : tiret}</td><td class="num">${p.demi || tiret}</td><td class="num">${p.oral ? hhmm(p.oral) : tiret}</td><td class="num">${p.ecrits.length || tiret}</td><td class="num">${p.correction ? hhmm(p.correction) : tiret}</td>
+    <td class="num" style="font-weight:800">${hhmm(p.totalMin)}</td><td class="num">${p.etp == null ? tiret : nb(p.etp.toFixed(2))}</td><td class="num">${p.du == null ? tiret : hhmm(p.du)}</td><td class="num">${ecart(p)}</td></tr>`).join('');
+  const st = `background:${C.pale}`;
+  const tot = `<tr><td style="font-weight:800;${st}">Ensemble · ${P.length} personnes</td><td class="num" style="${st}">${hhmm(total)}</td><td class="num" style="${st}">${P.reduce((t, p) => t + p.demi, 0)}</td><td class="num" style="${st}">${hhmm(oral)}</td><td class="num" style="${st}">${P.reduce((t, p) => t + p.ecrits.length, 0)}</td><td class="num" style="${st}">${hhmm(corr)}</td><td class="num" style="${st};font-weight:800">${hhmm(total + oral + corr)}</td><td class="num" style="${st}">${nb(sEtp.toFixed(2))}</td><td class="num" style="${st}">${hhmm(sEtp * 40 * 60)}</td><td style="${st}"></td></tr>`;
+  const synthese = `<section class="page">${tete('Campus Erasme · session de janvier · la charge d’examen', 'Surveiller, interroger, corriger : la charge de chacun', [
+      [C.marine, fmt(P.length), 'personnes'], [C.bleu, hhmm(total), 'de surveillance'], [C.vert, hhmm(oral + corr), 'd’oraux et de correction'], [C.violet, fmt(P.filter(p => p.ecart > 0).length), 'au-delà de leur dû'], [C.rouge, fmt(P.filter(p => p.trop).length), 'semaine trop chargée pour corriger']])}
+    <table><colgroup><col style="width:31%"><col style="width:7%"><col style="width:6%"><col style="width:7%"><col style="width:6%"><col style="width:8%"><col style="width:8%"><col style="width:6%"><col style="width:8%"><col style="width:13%"></colgroup>
+    <thead><tr><th>Personne</th><th style="text-align:right">Surveillance</th><th style="text-align:right">Demi-j.</th><th style="text-align:right">Oraux</th><th style="text-align:right">Écrits à corriger</th><th style="text-align:right">Correction</th><th style="text-align:right">Total</th><th style="text-align:right">ETP</th><th style="text-align:right">Dû</th><th style="text-align:right">Écart</th></tr></thead>
     <tbody>${tot}${rows}</tbody></table>
-    <div class="legende">Heures : la durée de chaque créneau surveillé. Demi-journées : matin (avant 12 h 30) ou après-midi, une par jour au plus pour chacune ; l'examen dont on est titulaire compte. Dû : 4 h de surveillance par dixième de charge (une demi-journée = 4 h, soit deux examens de 2 h), donc la charge ETP de l'année × 40 h. Écart : heures faites − dû (+ : au-delà de sa part ; − : en deçà). Part des heures : les heures de surveillance des personnes dont la charge est connue, partagées au prorata de leur ETP. Charge : celle des attributions de l'année dans Lucie (CT ÷ 800, PP ÷ 1 000, hors congé) ; une personne que Lucie ne retrouve pas dans ses fiches reste « charge inconnue ».</div></section>`;
-  const fiches = !detail ? '' : `<section class="page"><div class="surtitre" style="margin-bottom:2mm">Le détail, personne par personne</div>${P.map(p => `<div style="page-break-inside:avoid;margin-bottom:4mm">
-    <div style="font-weight:800;color:${C.marine};font-size:10pt;border-bottom:0.3mm solid ${C.marine};padding-bottom:1mm;margin-bottom:1mm">${esc(p.nom)} <span class="gris" style="font-weight:400;font-size:8pt">· ${p.L.length} surveillance${p.L.length > 1 ? 's' : ''} · ${hhmm(p.minutes)} · ${p.demi} demi-journée${p.demi > 1 ? 's' : ''}${p.du != null ? ` · dû ${hhmm(p.du)}` : ''}</span></div>
-    <table><tbody>${p.L.map(({ x, p: q }) => `<tr><td style="width:13%;white-space:nowrap">${dateCourte(x.date)}</td><td style="width:13%;white-space:nowrap">${heure(x.h1)}–${heure(x.h2)}</td><td style="width:12%;font-weight:700">${esc(x.local)}</td><td>${x.epreuves.map(e => `${esc(cursusE(e))} — ${esc(e.l.intitule)}`).join('<br>')}</td><td style="width:11%">${q.titulaire ? 'titulaire' : 'surveillant'}</td></tr>`).join('')}</tbody></table></div>`).join('')}</section>`;
-  return enveloppe([synthese, fiches].filter(Boolean));
+    <div class="legende">Surveillance : la durée de chaque créneau surveillé, l'écrit dont on est titulaire compris. Oraux : le temps passé à interroger (oraux dont on est titulaire). Correction : une demi-journée (4 h) par écrit dont on est titulaire, quel que soit l'effectif. Total = surveillance + oraux + correction. Dû : 4 h par dixième de charge, donc la charge ETP de l'année × 40 h ; interroger et corriger en font partie. Écart : total − dû (+ : au-delà ; − : en deçà). Un professeur qui a des copies ne surveille pas plus de ${plafond} demi-journées dans une même semaine : au-delà, la ligne est signalée. Charge : celle des attributions de l'année dans Lucie, ou celle saisie dans « Les personnes » ; sinon « charge inconnue ».</div></section>`;
+  const fichePersonne = p => {
+    const ligne = (d, h1, h2, quoi, role) => `<tr><td style="width:14%;white-space:nowrap">${dateCourte(d)}</td><td style="width:13%;white-space:nowrap">${heure(h1)}${h2 != null ? `–${heure(h2)}` : ''}</td><td>${quoi}</td><td style="width:16%">${role}</td></tr>`;
+    const lignes = [
+      ...p.L.map(({ x, p: q }) => ({ d: x.date, h: x.h1, html: ligne(x.date, x.h1, x.h2, `<b>${esc(x.local)}</b> · ${x.epreuves.map(e => `${esc(cursusE(e))} — ${esc(e.l.intitule)}`).join('<br>')}`, q.titulaire ? 'surveille (titulaire)' : 'surveille') })),
+      ...p.oraux.map(o => ({ d: o.date, h: o.h1, html: ligne(o.date, o.h1, o.h2, `${esc(o.section || '')} — ${esc(o.intitule || '')}`, 'interroge') })),
+      ...p.ecrits.map(e => ({ d: e.date, h: e.h1 + 0.5, html: ligne(e.date, e.h1, e.h2, `${esc(e.section || '')} — ${esc(e.intitule || '')} <span class="gris">· copies à corriger : 4 h</span>`, 'corrige') })),
+    ].sort((a, b) => a.d.localeCompare(b.d) || a.h - b.h);
+    const sems = [...p.sem].sort().map(([k, n]) => `semaine du ${dateCourte(k)} : ${n} demi-journée${n > 1 ? 's' : ''}${p.ecrits.length && n > plafond ? ' <span class="rouge">(plus que le plafond)</span>' : ''}`).join(' · ');
+    return `<div style="font-weight:800;color:${C.marine};font-size:11pt;border-bottom:0.3mm solid ${C.marine};padding-bottom:1mm;margin-bottom:1.5mm">${esc(p.nom)}</div>
+    <div style="font-size:8.5pt;margin-bottom:2mm">Surveillance ${hhmm(p.minutes)} · oraux ${hhmm(p.oral)} · correction ${hhmm(p.correction)} (${p.ecrits.length} écrit${p.ecrits.length > 1 ? 's' : ''}) · <b>total ${hhmm(p.totalMin)}</b>${p.du != null ? ` · dû ${hhmm(p.du)} (${nb(p.etp.toFixed(2))} ETP) · écart ${ecart(p)}` : ' · charge inconnue'}</div>
+    <table><thead><tr><th>Jour</th><th>Heure</th><th>Quoi</th><th>Rôle</th></tr></thead><tbody>${lignes.map(x => x.html).join('') || '<tr><td colspan="4" class="gris">Rien cette session.</td></tr>'}</tbody></table>
+    ${sems ? `<div class="legende">Demi-journées de surveillance par semaine : ${sems}.</div>` : ''}`;
+  };
+  if (unePage) return enveloppe(P.map(p => `<section class="page">${tete('Campus Erasme · session de janvier · ma charge d’examen', esc(p.nom), [])}${fichePersonne(p)}</section>`), 'portrait');
+  const detailHtml = !detail ? '' : `<section class="page"><div class="surtitre" style="margin-bottom:2mm">Le détail, personne par personne</div>${P.map(p => `<div style="page-break-inside:avoid;margin-bottom:5mm">${fichePersonne(p)}</div>`).join('')}</section>`;
+  return enveloppe([synthese, detailHtml].filter(Boolean));
 }

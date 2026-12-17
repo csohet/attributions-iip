@@ -34,7 +34,8 @@ const PIECES_EXAMENS = [
   ['affiches', 'Le plan ou l’affiche de chaque examen', 'une page par local et par créneau, selon un modèle de la Configuration (Documents et envois → Plans et affiches d’examen)', null],
   ['cursus', 'Par cursus', 'une page par cursus : ses écrits et leurs locaux', 'paysage'],
   ['locaux', 'Par local, avec le plan des bancs', 'une page par local : ses créneaux et le damier — à afficher sur la porte', 'paysage'],
-  ['heures', 'Les surveillants : heures et charge', 'par personne : surveillances, heures, demi-journées, et le calcul au prorata de sa charge (4 h par dixième de charge) ; puis le détail de chacun', 'portrait'],
+  ['heures', 'La charge d’examen : surveiller, interroger, corriger', 'par personne : surveillance, oraux, correction (4 h par écrit dont on est titulaire), total face au dû (4 h par dixième de charge) ; puis le détail de chacun', 'portrait'],
+  ['fichesCharge', 'Une fiche par personne : sa charge d’examen', 'une page par professeur — ses surveillances, ses oraux, ses écrits à corriger, jour par jour, et son total face au dû ; à lui remettre', 'portrait'],
   ['personnes', 'Par personne : la liste des surveillances', 'toutes les surveillances, personne par personne', 'portrait'],
   ['convocations', 'Par personne : les convocations', 'une convocation par surveillant', 'portrait'],
 ];
@@ -105,7 +106,9 @@ export default function ImpressionSalles({ simulationInitiale = null, familleIni
   const docEx = useMemo(() => {
     if (!examens || !Sr.length) return null;
     const M = modeles.find(m => m.id === modeleId) || modeles.find(m => m.id === D.examens?.modeles?.defaut) || modeles[0];
-    if (pieceEx === 'heures') return { html: documentHeuresSurveillants(D, P, Sr, { enseignants: charges || [] }), orientation: 'portrait', nom: 'Surveillants_heures_et_charge' };
+    const plafond = Number(localStorage.getItem('lucie.examens.plafond')) || 3;
+    if (pieceEx === 'heures') return { html: documentHeuresSurveillants(D, P, Sr, { enseignants: charges || [], plafond }), orientation: 'portrait', nom: 'Charge_examens' };
+    if (pieceEx === 'fichesCharge') return { html: documentHeuresSurveillants(D, P, Sr, { enseignants: charges || [], plafond, fiches: true }), orientation: 'portrait', nom: 'Charge_examens_fiches' };
     if (pieceEx === 'affiches') return { html: documentAffichesExamens(D, P, Sr, places, { modele: M, locaux: locauxEx }), orientation: M?.orientation || 'portrait', nom: `Examens_${(M?.nom || 'affiches').replace(/\s+/g, '_')}` };
     const or = PIECES_EXAMENS.find(([k]) => k === pieceEx)?.[3] || 'paysage';
     const html = pieceEx === 'examens' ? documentListeExamens(D, P, Sr, places, { jours: [...new Set(Sr.map(x => x.date))] })
@@ -117,7 +120,7 @@ export default function ImpressionSalles({ simulationInitiale = null, familleIni
   }, [examens, Sr, pieceEx, locauxEx, D, P, places, modeleId, charges]);   // eslint-disable-line react-hooks/exhaustive-deps
   const sortie = examens ? docEx : doc;
   useEffect(() => {
-    if (!examens || pieceEx !== 'heures' || id == null || charges) return;
+    if (!examens || !['heures', 'fichesCharge'].includes(pieceEx) || id == null || charges) return;
     fetch(`/api/simulateur-salles/${id}/examens/charges`, { headers: authHeaders() }).then(r => r.json()).then(j => setCharges(j.enseignants || [])).catch(() => setCharges([]));
   }, [examens, pieceEx, id, charges]);
   useEffect(() => { setCharges(null); }, [id]);

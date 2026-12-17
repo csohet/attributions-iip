@@ -13,7 +13,7 @@
  *     titulaire compris. Chaque local qui manque de monde reçoit d'abord l'enseignant libre (pas en rouge, ni en cours, ni ailleurs) à qui
  *     il reste le plus à faire, de préférence déjà sur le campus ce jour-là ; puis les renforts du secrétariat ; sinon il reste « à trouver ».
  */
-import { optimiserEcrits, titulairesDe, cleActivite } from './sessionJanvier.js';
+import { optimiserEcrits, titulairesDe, cleActivite, travauxExamens, lundiDe, CORRECTION_PAR_ECRIT } from './sessionJanvier.js';
 import { rapprocherEnseignant } from './sessionJanvierPdf.js';
 
 /** Une demi-journée de surveillance = 4 h ; un dixième de charge en doit une. */
@@ -134,14 +134,24 @@ export async function chercherDeplacements(D, dispo, options = {}) {
  * Propose qui surveille où. `S` = surveillanceSession(D, P). Rend { propositions, enseignants, restent, renforts }.
  * Une proposition : { date, local, h1, h2, nom, prof_id, renfort, raison }. `maxRenfort` (minutes) : le temps au plus confié à chaque renfort.
  */
-export function proposerSurveillants(S, dispo, { maxRenfort = 16 * 60 } = {}) {
-  const ens = (dispo?.enseignants || []).map(e => ({ ...e, du: duEnMinutes(e.etp), fait: 0, ajoute: 0, occupe: [...(e.cours || [])], jours: new Set() }));
+export function proposerSurveillants(S, dispo, { maxRenfort = 16 * 60, D = null, plafond = 3 } = {}) {
+  const ens = (dispo?.enseignants || []).map(e => ({ ...e, du: duEnMinutes(e.etp), fait: 0, oral: 0, correction: 0, ecrits: 0, ajoute: 0, occupe: [...(e.cours || [])], jours: new Set(), sem: new Map() }));
+  // Interroger et corriger font partie du dû (Charles, 17/12/2026) ; un écrit à corriger donne une demi-journée.
+  if (D) for (const [nom, t] of travauxExamens(D)) {
+    const e = rapprocherEnseignant(nom, ens); if (!e) continue;
+    e.oral += t.oral; e.ecrits += t.ecrits.length; e.correction += t.ecrits.length * CORRECTION_PAR_ECRIT; e.fait += t.oral + t.ecrits.length * CORRECTION_PAR_ECRIT;
+    for (const o of t.oraux) e.occupe.push({ date: o.date, h1: o.h1, h2: o.h2 });
+  }
+  const demiDe = g => `${g.date}|${g.h1 < 750 ? 'm' : 'a'}`;
+  const marquer = (e, g) => { const k = lundiDe(g.date); (e.sem.get(k) || e.sem.set(k, new Set()).get(k)).add(demiDe(g)); };
+  // Qui a des copies ne surveille pas plus de `plafond` demi-journées dans une même semaine (une demi-journée déjà prise ne compte pas deux fois).
+  const sousPlafond = (e, g) => !e.ecrits || (e.sem.get(lundiDe(g.date))?.has(demiDe(g))) || (e.sem.get(lundiDe(g.date))?.size || 0) < plafond;
   const renforts = (dispo?.renforts || []).map(r => ({ nom: r.nom, ajoute: 0, occupe: [] }));
   const parNom = new Map();
   // Ce que chacun fait déjà (titulaire compris), et où il est déjà.
   for (const g of S) for (const p of g.personnes) {
     const e = parNom.has(p.nom) ? parNom.get(p.nom) : parNom.set(p.nom, rapprocherEnseignant(p.nom, ens)).get(p.nom);
-    if (e) { e.fait += g.h2 - g.h1; e.occupe.push({ date: g.date, h1: g.h1, h2: g.h2 }); e.jours.add(g.date); continue; }
+    if (e) { e.fait += g.h2 - g.h1; e.occupe.push({ date: g.date, h1: g.h1, h2: g.h2 }); e.jours.add(g.date); marquer(e, g); continue; }
     const r = renforts.find(x => x.nom.toUpperCase() === p.nom.toUpperCase());
     if (r) r.occupe.push({ date: g.date, h1: g.h1, h2: g.h2 });
   }
@@ -151,11 +161,11 @@ export function proposerSurveillants(S, dispo, { maxRenfort = 16 * 60 } = {}) {
   const besoins = S.filter(g => g.manque > 0).sort((a, b) => a.date.localeCompare(b.date) || a.h1 - b.h1 || b.manque - a.manque);
   for (const g of besoins) {
     for (let k = 0; k < g.manque; k++) {
-      const cand = ens.filter(e => e.du > 0 && e.fait + e.ajoute < e.du && libre(e, g) && niveauAgenda(e, g.date, g.h1, g.h2) !== 0)
+      const cand = ens.filter(e => e.du > 0 && e.fait + e.ajoute < e.du && libre(e, g) && sousPlafond(e, g) && niveauAgenda(e, g.date, g.h1, g.h2) !== 0)
         .map(e => ({ e, score: (e.du - e.fait - e.ajoute) / e.du + (e.jours.has(g.date) ? 0.3 : 0) - (niveauAgenda(e, g.date, g.h1, g.h2) === 2 ? 0.25 : 0) }))
         .sort((a, b) => b.score - a.score || a.e.nom.localeCompare(b.e.nom, 'fr'))[0]?.e;
       if (cand) {
-        cand.ajoute += g.h2 - g.h1; cand.occupe.push({ date: g.date, h1: g.h1, h2: g.h2 }); cand.jours.add(g.date);
+        cand.ajoute += g.h2 - g.h1; cand.occupe.push({ date: g.date, h1: g.h1, h2: g.h2 }); cand.jours.add(g.date); marquer(cand, g);
         const reste = Math.max(0, cand.du - cand.fait - cand.ajoute);
         propositions.push({ date: g.date, local: g.local, h1: g.h1, h2: g.h2, nom: `${String(cand.nom).toUpperCase()} ${cand.prenom || ''}`.trim(), prof_id: cand.id, renfort: false,
           raison: `${niveauAgenda(cand, g.date, g.h1, g.h2) === 2 ? 'orange dans son agenda ; ' : ''}il lui reste ${heure(reste)} à faire` });
@@ -172,7 +182,7 @@ export function proposerSurveillants(S, dispo, { maxRenfort = 16 * 60 } = {}) {
   }
   return {
     propositions, restent,
-    enseignants: ens.map(e => ({ id: e.id, nom: e.nom, prenom: e.prenom, etp: e.etp, du: e.du, fait: e.fait, ajoute: e.ajoute,
+    enseignants: ens.map(e => ({ id: e.id, nom: e.nom, prenom: e.prenom, etp: e.etp, du: e.du, fait: e.fait, ajoute: e.ajoute, oral: e.oral, correction: e.correction, ecrits: e.ecrits,
       agenda: (e.agenda || []).length > 0, cours: (e.cours || []).length })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')),
     renforts: renforts.map(r => ({ nom: r.nom, ajoute: r.ajoute })),
   };
