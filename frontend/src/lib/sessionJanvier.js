@@ -355,7 +355,8 @@ export function estAuditoire(D, local) {
   const aud = D.examens?.auditoires, connus = D.examens?.locaux_connus;
   if (Array.isArray(aud) && noms.some(n => aud.some(a => norm(a) === n || norm(a).startsWith(n + ' ') || n.startsWith(norm(a) + ' ')))) return true;
   if (Array.isArray(connus) && noms.some(n => connus.some(a => norm(a) === n || norm(a).startsWith(n + ' ') || n.startsWith(norm(a) + ' ')))) return false;
-  return noms.some(n => /\baud(\.|itoire)?\b/.test(n));
+  // Hors du registre : un auditoire par son nom (« Aud. », le Nile) ou par sa taille — 60 places « 1 classe » ou plus, des gradins.
+  return noms.some(n => /\baud(\.|itoire)?\b|\bnile\b/.test(n)) || (l?.p1 || 0) >= 60;
 }
 export function planDesBancs(D, local) {
   const b = D.examens?.bancs?.[local], disposition = dispositionDe(D, local), auditoire = estAuditoire(D, local);
