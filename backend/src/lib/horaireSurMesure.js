@@ -248,12 +248,28 @@ export function poserPersonne({ nom, ecole, etp }, qui) {
 const SEP_TIT = /[,;\/\n]|\s+et\s+|\s+-\s+|-(?=[A-Za-zÀ-ÿ]\.)/;
 const couper = x => String(x).split(/\s+-\s+|-(?=[A-Za-zÀ-ÿ]\.)/).map(y => y.trim()).filter(Boolean);
 export function canoniserNoms(ex) {
-  const { alias } = personnesExamens();
-  if (!Object.keys(alias).length) return;
+  const { alias, personnes } = personnesExamens();
+  if (!Object.keys(alias).length && !personnes.length) return;
   const c = n => alias[cleNom(n)] || n;
+  // Deux personnes collées par un trait d'union (« BOULENGIER-VERTES ») : séparées seulement quand CHAQUE moitié désigne une seule
+  // personne connue (nom gardé ou fiche saisie) ; un vrai nom double, inconnu en morceaux, reste entier (Charles, 17/12/2026).
+  const sa = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+  const connus = new Set([...Object.values(alias), ...personnes.map(p => p.nom)]);
+  const parNom = new Map();
+  for (const full of connus) {
+    const nomFam = String(full).split(/\s+/).filter(m => /\p{L}{2}/u.test(m) && m === m.toUpperCase()).join(' ');
+    if (!nomFam) continue;
+    const k = sa(nomFam); (parNom.get(k) || parNom.set(k, new Set()).get(k)).add(full);
+  }
+  const deplier = n => {
+    const t = String(n).trim();
+    if (alias[cleNom(t)] || connus.has(t) || !/^[^\s-]{3,}(-[^\s-]{3,})+$/.test(t)) return [t];
+    const parts = t.split('-').map(m => alias[cleNom(m)] || (parNom.get(sa(m))?.size === 1 ? [...parNom.get(sa(m))][0] : null));
+    return parts.every(Boolean) ? parts : [t];
+  };
   for (const l of ex.lignes || []) {
-    if (l.titulaire) l.titulaire = [...new Set(String(l.titulaire).split(SEP_TIT).map(x => x.trim()).filter(Boolean).map(c))].join(', ');
-    if (Array.isArray(l.surveillants)) l.surveillants = [...new Set(l.surveillants.flatMap(couper).map(c))];
+    if (l.titulaire) l.titulaire = [...new Set(String(l.titulaire).split(SEP_TIT).map(x => x.trim()).filter(Boolean).flatMap(deplier).map(c))].join(', ');
+    if (Array.isArray(l.surveillants)) l.surveillants = [...new Set(l.surveillants.flatMap(couper).flatMap(deplier).map(c))];
   }
   for (const s of ex.surveillances || []) s.nom = c(s.nom);
 }
