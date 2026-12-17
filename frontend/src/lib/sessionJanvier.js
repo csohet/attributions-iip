@@ -219,11 +219,12 @@ export const REGLE_SURVEILLANCE = { base: 2, par: 40 };
 export function regleSurveillance(D, local) {
   const b = D?.examens?.bancs || {};
   const r = (local != null && b[local]?.surv_base != null ? b[local] : null) || (b['*']?.surv_base != null ? b['*'] : null);
-  return r ? { base: r.surv_base, par: r.surv_par || null, propre: local != null && b[local]?.surv_base != null } : { ...REGLE_SURVEILLANCE, propre: false };
+  return r ? { base: r.surv_base, par: r.surv_par || null, petit: r.surv_petit || null, propre: local != null && b[local]?.surv_base != null } : { ...REGLE_SURVEILLANCE, propre: false };
 }
 export const surveillantsNecessaires = (n, regle = REGLE_SURVEILLANCE, { coteACote = false } = {}) =>
-  regle.base + (coteACote ? 1 : 0) + (regle.par && n > SEUIL_SURVEILLANCE ? Math.floor((n - SEUIL_SURVEILLANCE - 1) / regle.par) + 1 : 0);
-export const regleEnMots = r => `${r.base} d’office${r.par ? `, +1 au-delà de ${SEUIL_SURVEILLANCE} étudiants puis par ${r.par}` : ''} ; un de plus si les étudiants sont côte à côte`;
+  regle.petit && n <= regle.petit && !coteACote ? 1
+    : regle.base + (coteACote ? 1 : 0) + (regle.par && n > SEUIL_SURVEILLANCE ? Math.floor((n - SEUIL_SURVEILLANCE - 1) / regle.par) + 1 : 0);
+export const regleEnMots = r => `${r.petit ? `1 seul jusqu’à ${r.petit} étudiants, sinon ` : ''}${r.base} d’office${r.par ? `, +1 au-delà de ${SEUIL_SURVEILLANCE} étudiants puis par ${r.par}` : ''} ; un de plus si les étudiants sont côte à côte`;
 
 /** LA RÉPARTITION OPTIMISÉE DES ÉCRITS (Charles, 15/12 : « maximiser les places, réduire les surveillants, respecter la grille de
  *  répartition ; deux groupes ensemble questionnaire A/B ») : jour par jour, les écrits du plus grand au plus petit ; chacun prend le

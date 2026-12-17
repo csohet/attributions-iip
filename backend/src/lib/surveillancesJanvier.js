@@ -30,6 +30,8 @@ export function migrerSurveillancesJanvier() {
   const cols = db.prepare('PRAGMA table_info(salles_examens_banc)').all().map(c => c.name);
   if (!cols.includes('surv_base')) db.exec('ALTER TABLE salles_examens_banc ADD COLUMN surv_base INTEGER');
   if (!cols.includes('surv_par')) db.exec('ALTER TABLE salles_examens_banc ADD COLUMN surv_par INTEGER');
+  // Un petit groupe n'a qu'un surveillant (Charles, 17/12/2026 : « moins de surveillants par local ») : jusqu'à `surv_petit` étudiants.
+  if (!cols.includes('surv_petit')) db.exec('ALTER TABLE salles_examens_banc ADD COLUMN surv_petit INTEGER');
 }
 /** Une ligne qui ne porte plus rien (ni plan, ni damier, ni règle de surveillance) s'en va. */
 const menage = () => db.prepare('DELETE FROM salles_examens_banc WHERE rangees = 0 AND disposition IS NULL AND surv_base IS NULL').run();
@@ -43,9 +45,9 @@ const gelee = id => db.prepare('SELECT statut FROM salles_examens_etat WHERE sim
 /** Les plans de bancs : { nom : { rangees, par_rangee, allees: [n], disposition } } ; « * » = le damier de toute la session. */
 export function bancsExamens() {
   const o = {};
-  for (const r of db.prepare('SELECT nom, rangees, par_rangee, allees, disposition, surv_base, surv_par FROM salles_examens_banc').all())
+  for (const r of db.prepare('SELECT nom, rangees, par_rangee, allees, disposition, surv_base, surv_par, surv_petit FROM salles_examens_banc').all())
     o[r.nom] = { rangees: r.rangees, par_rangee: r.par_rangee, allees: String(r.allees || '').split(',').map(Number).filter(n => n > 0), disposition: r.disposition || null,
-      ...(r.surv_base != null ? { surv_base: r.surv_base, surv_par: r.surv_par || null } : {}) };
+      ...(r.surv_base != null ? { surv_base: r.surv_base, surv_par: r.surv_par || null, surv_petit: r.surv_petit || null } : {}) };
   return o;
 }
 
@@ -61,16 +63,18 @@ export function poserDamier({ nom, disposition }, qui) {
 }
 /** La règle des surveillants d'un local (ou de toute la session : « * ») : `base` d'office (1 à 10), plus un par tranche de `par`
  *  étudiants (5 à 300 ; vide = jamais plus). Base vide = suivre la session (ou 2 + 1 par 40). */
-export function poserRegleSurveillants({ nom, base, par }, qui) {
+export function poserRegleSurveillants({ nom, base, par, petit }, qui) {
   nom = String(nom || '').trim(); if (!nom) throw erreur(400, 'Quel local ?');
   if (base === '' || base == null) {
-    db.prepare('UPDATE salles_examens_banc SET surv_base = NULL, surv_par = NULL WHERE nom = ?').run(nom); menage(); return bancsExamens();
+    db.prepare('UPDATE salles_examens_banc SET surv_base = NULL, surv_par = NULL, surv_petit = NULL WHERE nom = ?').run(nom); menage(); return bancsExamens();
   }
   const b = Math.round(Number(base)), q = par === '' || par == null ? null : Math.round(Number(par));
   if (!(b >= 1 && b <= 10)) throw erreur(400, 'Entre 1 et 10 surveillants d’office.');
   if (q != null && !(q >= 5 && q <= 300)) throw erreur(400, 'Un surveillant de plus par tranche de 5 à 300 étudiants (ou rien).');
-  db.prepare(`INSERT INTO salles_examens_banc (nom, rangees, par_rangee, allees, surv_base, surv_par, par, le) VALUES (?,0,0,'',?,?,?,datetime('now'))
-    ON CONFLICT(nom) DO UPDATE SET surv_base = excluded.surv_base, surv_par = excluded.surv_par, par = excluded.par, le = excluded.le`).run(nom, b, q, qui);
+  const pt = petit === '' || petit == null ? null : Math.round(Number(petit));
+  if (pt != null && !(pt >= 1 && pt <= 60)) throw erreur(400, 'Un petit groupe : de 1 à 60 étudiants (ou rien).');
+  db.prepare(`INSERT INTO salles_examens_banc (nom, rangees, par_rangee, allees, surv_base, surv_par, surv_petit, par, le) VALUES (?,0,0,'',?,?,?,?,datetime('now'))
+    ON CONFLICT(nom) DO UPDATE SET surv_base = excluded.surv_base, surv_par = excluded.surv_par, surv_petit = excluded.surv_petit, par = excluded.par, le = excluded.le`).run(nom, b, q, pt, qui);
   return bancsExamens();
 }
 /** Les surveillants posés à la main sur une simulation. */

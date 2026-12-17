@@ -51,15 +51,17 @@ function placerJour(D, L, locaux) {
   const reserves = new Set(inc.map(([, x]) => nrm(x.local)));
   const places = Object.fromEntries(Object.entries(D.examens.places || {}).filter(([nom]) => !reserves.has(nrm(nom))));
   const Dj = { ...D, examens: { ...D.examens, lignes: L, places } };
-  const aff = [];
+  const ecrits = L.filter(l => l.nature === 'ecrit');
+  const P = proposerSessionJanvier({ ...Dj, examens: { ...Dj.examens, places: D.examens.places } });
+  const avecInc = a => [...a, ...inc.map(([l, x]) => ({ local: nrm(x.local), l: { ...l, h2: finInclusif(l) }, n: x.n, inclusif: true }))];
+  let aff = avecInc(P ? ecrits.flatMap(l => (P.parLigne.get(l.ri)?.locaux || []).map(([local, n]) => ({ local: nrm(local), l, n: n || 0 }))) : []);
   if (locaux) {
+    // Revoir les locaux ne rend jamais une journée plus chère : la répartition optimisée n'est gardée que si elle demande moins de surveillants
+    // (comparées toutes deux avec les locaux des étudiants à besoins spécifiques).
     const O = optimiserEcrits(Dj);
-    if (O) aff.push(...L.filter(l => l.nature === 'ecrit').flatMap(l => (O.parLigne.get(l.ri) || []).map(([local, n]) => ({ local, l, n: n || 0 }))));
-  } else {
-    const P = proposerSessionJanvier({ ...Dj, examens: { ...Dj.examens, places: D.examens.places } });
-    if (P) aff.push(...L.filter(l => l.nature === 'ecrit').flatMap(l => (P.parLigne.get(l.ri)?.locaux || []).map(([local, n]) => ({ local: nrm(local), l, n: n || 0 }))));
+    const autre = O ? avecInc(ecrits.flatMap(l => (O.parLigne.get(l.ri) || []).map(([local, n]) => ({ local, l, n: n || 0 })))) : null;
+    if (autre) { const a = bilanJour(D, aff), b = bilanJour(D, autre); if (!P || b.surv < a.surv || (b.surv === a.surv && b.heures <= a.heures)) aff = autre; }
   }
-  for (const [l, x] of inc) aff.push({ local: nrm(x.local), l: { ...l, h2: finInclusif(l) }, n: x.n, inclusif: true });
   return aff;
 }
 

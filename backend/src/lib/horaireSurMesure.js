@@ -153,7 +153,9 @@ export function poserRenfort(id, { nom, retirer }, qui) {
  *  et les déplacements. `du`/`au` = les jours de la session. */
 export function disponibilitesExamens(id, { du, au } = {}) {
   const { annee, enseignants: ens0 } = chargesEnseignants(id);
-  const enseignants = [...ens0, ...chargesSaisies()];
+  // Une personne de la HELB qui enseigne aussi à l'IIP n'est comptée qu'une fois (son dû IIP fait foi).
+  const deja = new Set(ens0.map(e => `${e.nom} ${e.prenom || ''}`.toUpperCase().replace(/\s+/g, ' ').trim()));
+  const enseignants = [...ens0, ...chargesSaisies().filter(p => !deja.has(`${p.nom} ${p.prenom || ''}`.toUpperCase().replace(/\s+/g, ' ').trim()))];
   const base = db.prepare('SELECT jour, debut, fin FROM planning_base ORDER BY jour, debut').all().map(b => ({ jour: b.jour, h1: minutes(b.debut), h2: minutes(b.fin), debut: b.debut }));
   const ids = new Set(enseignants.map(e => String(e.id)));
   const agenda = new Map();
@@ -312,8 +314,10 @@ export function canoniserNoms(ex) {
 
 /** La charge saisie des personnes sans fiche dans Lucie, au format des enseignants (nom de famille, initiales en prénom). */
 export function chargesSaisies() {
-  return db.prepare('SELECT nom, ecole, etp FROM salles_examens_personne WHERE etp IS NOT NULL AND etp > 0').all().map(p => {
+  // Tout le campus surveille (Charles, 17/12/2026 : « on mutualise tout ») : la HELB et l'ASBL entrent même sans charge encodée —
+  // leur dû est alors le minimum de surveillances par personne. Les enseignants de l'IIP viennent de leurs attributions.
+  return db.prepare("SELECT nom, ecole, etp FROM salles_examens_personne WHERE COALESCE(ecole, 'HELB') <> 'IIP' OR (etp IS NOT NULL AND etp > 0)").all().map(p => {
     const mots = String(p.nom).replace(/\./g, ' ').split(/\s+/).filter(Boolean).filter(m => !/^(MME|MMES|M|MR|DR|PR|MLLE)$/i.test(m));
-    return { id: `p:${p.nom}`, nom: mots.filter(m => m.length > 2).join(' ') || p.nom, prenom: mots.filter(m => m.length <= 2).join(' '), etp: p.etp, ecole: p.ecole || 'HELB', saisie: true };
+    return { id: `p:${p.nom}`, nom: mots.filter(m => m.length > 2).join(' ') || p.nom, prenom: mots.filter(m => m.length <= 2).join(' '), etp: p.etp || 0, ecole: p.ecole || 'HELB', saisie: true };
   });
 }
