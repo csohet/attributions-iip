@@ -3167,6 +3167,8 @@ app.get('/api/pdf/:jeton/:nom', servirPdfNomme);
 app.use('/api/envois', express.json({ limit: '60mb' }));
 // Les lots de pièces séparées : soixante attestations, chacune avec logo, sceau
 // et signature en ligne, dépassent de loin la limite commune.
+// LE LIEN « ACCÈS COMPLET » DES LOCAUX DU CAMPUS : il réécrit sa requête vers les routes de Lucie, avant qu'elles soient montées.
+app.use((await import('./lib/porteCompleteSalles.js')).porteCompleteSalles);
 app.use('/api/impression', express.json({ limit: '120mb' }));
 app.use('/api/documentation/mode-emploi/pdf', express.json({ limit: '60mb' }));
 app.use('/api/calendrier/comparer-excel', express.json({ limit: '20mb' }));

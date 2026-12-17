@@ -105,12 +105,12 @@ const auteurLien = req => {
 };
 const ecritureParLien = (req, res) => {
   const id = parLeLien(req, res); if (id == null) return null;
-  if (req.droitLien !== 'ecriture') { res.status(403).json({ error: 'Ce lien permet de lire, pas de modifier.' }); return null; }
+  if (req.droitLien !== 'ecriture' && req.droitLien !== 'complet') { res.status(403).json({ error: 'Ce lien permet de lire, pas de modifier.' }); return null; }
   return id;
 };
 r.get('/public/:jeton/horaire', async (req, res) => {
   const id = parLeLien(req, res); if (id == null) return;
-  try { res.setHeader('Cache-Control', 'private, no-store'); res.json({ ...(await horaireDe(id)).servi, ecriture: req.droitLien === 'ecriture' }); }
+  try { res.setHeader('Cache-Control', 'private, no-store'); res.json({ ...(await horaireDe(id)).servi, ecriture: req.droitLien === 'ecriture' || req.droitLien === 'complet' }); }
   catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 });
 const auteurSur = req => { try { return auteurLien(req); } catch (e) { req.erreurAuteur = e; return null; } };
@@ -151,7 +151,7 @@ r.post('/public/:jeton/commentaire', (req, res) => {
 
 r.get('/', ...gerer, (req, res) => {
   const l = db.prepare(`SELECT id, nom, annee_scolaire, resume, cree_par, cree_le, compose_le, fichier_export IS NOT NULL AS garde, json_extract(stages, '$.nJours') AS stages_jours, json_array_length(json_extract(examens, '$.lignes')) AS examens_lignes FROM salles_simulation ORDER BY id DESC`).all();
-  res.json(l.map(x => ({ ...x, resume: x.resume ? JSON.parse(x.resume) : null, lien: lienActifSalles(x.id), lien_ecriture: lienActifSalles(x.id, 'ecriture') })));
+  res.json(l.map(x => ({ ...x, resume: x.resume ? JSON.parse(x.resume) : null, lien: lienActifSalles(x.id), lien_ecriture: lienActifSalles(x.id, 'ecriture'), lien_complet: lienActifSalles(x.id, 'complet') })));
 });
 
 r.post('/import', ...gerer, async (req, res) => {
@@ -261,7 +261,7 @@ r.delete('/:id/examens/surveillants/:sid', ...gerer, essaye((id, req) => defaire
  * L'IIP décide ses déplacements ici ; la HELB décide les siens par son lien (plus bas). */
 r.get('/:id/examens/disponibilites', ...gerer, essaye((id, req) => disponibilitesExamens(id, { du: req.query.du, au: req.query.au })));
 r.put('/:id/examens/deplacements', ...gerer, essaye((id, req) => proposerDeplacements(id, req.body?.deplacements, qui(req))));
-r.put('/:id/examens/deplacement', ...gerer, essaye((id, req) => deciderDeplacement(id, req.body || {}, qui(req), 'IIP')));
+r.put('/:id/examens/deplacement', ...gerer, essaye((id, req) => deciderDeplacement(id, req.body || {}, qui(req), req.user?.lien_salles ? null : 'IIP')));   // le lien « accès complet » décide pour les deux écoles
 r.put('/:id/examens/renfort', ...gerer, essaye((id, req) => poserRenfort(id, req.body || {}, qui(req))));
 r.post('/:id/examens/surveillants/lot', ...gerer, essaye((id, req) => poserSurveillances(id, req.body?.surveillances, qui(req), poserSurveillant)));
 r.post('/:id/examens/valider', ...gerer, essaye((id, req) => validerJanvier(id, qui(req))));
@@ -365,15 +365,15 @@ r.post('/:id/lien', ...gerer, (req, res) => {
   const id = Number(req.params.id);
   if (!db.prepare('SELECT 1 FROM salles_simulation WHERE id = ?').get(id)) return res.status(404).json({ error: 'Simulation introuvable.' });
   const code = String(req.body?.code || '').trim();
-  const droit = req.body?.droit === 'ecriture' ? 'ecriture' : 'lecture';
+  const droit = ['ecriture', 'complet'].includes(req.body?.droit) ? req.body.droit : 'lecture';
   if (code && code.replace(/[\s./\-_]/g, '').length < 4) return res.status(400).json({ error: 'Le code d’accès doit compter au moins 4 caractères.' });
   // Le lien qui MODIFIE l'horaire (l'ASBL) porte toujours un code.
-  if (droit === 'ecriture' && !code) return res.status(400).json({ error: 'Un lien qui permet de modifier l’horaire demande un code d’accès.' });
+  if (droit !== 'lecture' && !code) return res.status(400).json({ error: 'Un lien qui permet de modifier l’horaire demande un code d’accès.' });
   const jeton = nouveauLienSalles(id, qui(req), code, droit);
   res.json({ ok: true, url: `${base()}/salles/${jeton}`, code: !!code });
 });
 
-r.delete('/:id/lien', ...gerer, (req, res) => res.json({ ok: true, coupes: revoquerLienSalles(Number(req.params.id), req.query.droit === 'ecriture' ? 'ecriture' : 'lecture') }));
+r.delete('/:id/lien', ...gerer, (req, res) => res.json({ ok: true, coupes: revoquerLienSalles(Number(req.params.id), ['ecriture', 'complet'].includes(req.query.droit) ? req.query.droit : 'lecture') }));
 
 r.delete('/:id', ...gerer, (req, res) => {
   const id = Number(req.params.id);

@@ -1,5 +1,6 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS)
+import { estLienComplet } from '../lib/lienComplet.js';
 import { createContext, Fragment, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 const CentreImpressionCentral = lazy(() => import('./CentreImpressionCentral.jsx'));
@@ -1622,6 +1623,7 @@ export function BoutonEditions({ onClick, titre = 'Imprimer ou envoyer — centr
 
 export function OuvrirEditions({ titre, taille, disabled, sombre, ...contexte }) {
   const [ouvert, setOuvert] = useState(false);
+  if (estLienComplet()) return null;   // sur la page d'un lien, pas d'Éditions : la vue « Imprimer » du module en tient lieu
   return (
     <>
       <BoutonEditions titre={titre} taille={taille} disabled={disabled} sombre={sombre}

@@ -20,6 +20,8 @@ import HoraireCampus from '../components/HoraireCampus.jsx';
 import OutilLocaux from '../components/OutilLocaux.jsx';
 import PlansCampus from '../components/PlansCampus.jsx';
 import { poserCorrections } from '../lib/plansCampus.js';
+import { installerLienComplet } from '../lib/lienComplet.js';
+import { saisir } from '../lib/dialogue.jsx';
 import '../components/campus.css';
 import { poser as poserCouleurs, COULEURS_CAMPUS } from '../lib/couleurs.js';
 
@@ -61,16 +63,25 @@ export default function SallesPubliques() {
   // Les fiches des locaux (rapprochements avec les plans), pour que le lien de la HELB voie les plans comme Lucie.
   const [fichesLocaux, setFichesLocaux] = useState([]);
   useEffect(() => {
-    if (!d || d.droit === 'ecriture') return;
+    if (!d || d.droit === 'ecriture' || d.droit === 'complet') return;
     fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/locaux`, { headers: codeOk ? { 'X-Code-Acces': codeOk } : {} })
       .then(r => (r.ok ? r.json() : null)).then(j => { if (j?.locaux) { poserCorrections(j.plan_locaux); setFichesLocaux(j.locaux); } }).catch(() => {});
   }, [d?.droit, jeton, codeOk]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [etape, setEtape] = useState('libre');   // le lien de l'ASBL : le module, sans sa Configuration (réservée à Lucie)
   // LE RAIL DU MODULE se pose sous l'en-tête de cette page (pas de barre de Lucie ici) ; il est rendu dans le corps du document.
   useEffect(() => {
-    if (d?.droit !== 'ecriture') return undefined;
+    if (d?.droit !== 'ecriture' && d?.droit !== 'complet') return undefined;
     const r = document.documentElement; r.style.setProperty('--barre-h', '6.75rem');
     return () => r.style.removeProperty('--barre-h');
+  }, [d?.droit]);
+  // LE LIEN « ACCÈS COMPLET » : les écrans de Lucie passent par la porte du lien (lib/lienComplet.js) ; le nom signe chaque changement.
+  if (d?.droit === 'complet') installerLienComplet({ jeton, code: codeOk });
+  useEffect(() => {
+    if (d?.droit !== 'complet') return;
+    let n = ''; try { n = sessionStorage.getItem('salles.auteur') || ''; } catch { /* */ }
+    if (n) return;
+    saisir({ message: 'Votre nom : il signe chaque changement que vous posez.', indice: 'Prénom Nom', obligatoire: true })
+      .then(v => { if (v?.trim()) try { sessionStorage.setItem('salles.auteur', v.trim()); } catch { /* */ } });
   }, [d?.droit]);
   const envoyer = async corps => {
     const r = await fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/commentaire`, {
@@ -121,15 +132,17 @@ export default function SallesPubliques() {
             </div>
           </form>)}
         {!erreur && !d && !demandeCode && <div className="text-second text-slate-500">Chargement…</div>}
-        {d && d.droit === 'ecriture' && (<div className="gouttiere-rail space-y-4">
+        {d && (d.droit === 'ecriture' || d.droit === 'complet') && (<div className="gouttiere-rail space-y-4">
           <div id="rail-telephone" className="rail-telephone-place" />
           <div className="space-y-1">
             <h1 className="text-[22px] font-bold" style={{ color: C.marine }}>L’horaire des locaux du campus</h1>
-            <p className="text-sm text-slate-600 max-w-3xl">Le rail à gauche : l’Horaire (besoins des cours, contrôle, proposition, retouches, validation et fichier pour Hyperplanning), les Locaux et les Statistiques. Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.</p>
+            <p className="text-sm text-slate-600 max-w-3xl">{d.droit === 'complet'
+              ? 'Accès complet : l’Horaire, les Locaux, les Statistiques et les Examens (session, gestionnaire, horaire sur mesure, personnes, charge de chacun, impression des pièces). Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.'
+              : 'Le rail à gauche : l’Horaire (besoins des cours, contrôle, proposition, retouches, validation et fichier pour Hyperplanning), les Locaux et les Statistiques. Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.'}</p>
           </div>
-          <OutilLocaux jeton={jeton} code={codeOk} donnees={d.donnees} onDonnees={x => setD(y => ({ ...y, donnees: x }))} etape={etape} setEtape={setEtape} />
+          <OutilLocaux jeton={jeton} code={codeOk} complet={d.droit === 'complet'} donnees={d.donnees} onDonnees={x => setD(y => ({ ...y, donnees: x }))} etape={etape} setEtape={setEtape} />
         </div>)}
-        {d && d.droit !== 'ecriture' && (() => { const vueVue = vue === 'proposition' && !(d.attribution?.lignes?.length > 0) ? 'impact' : vue; return (<>
+        {d && d.droit !== 'ecriture' && d.droit !== 'complet' && (() => { const vueVue = vue === 'proposition' && !(d.attribution?.lignes?.length > 0) ? 'impact' : vue; return (<>
           <div className="space-y-1">
             <h1 className="text-[22px] font-bold" style={{ color: C.marine }}>Les salles du campus : qui occupe quoi, et comment mieux répartir</h1>
             <p className="text-sm text-slate-600 max-w-3xl">Choisissez un créneau : chaque salle de cours montre le cours qui l’occupe et son remplissage. Cliquez un cours, puis une
