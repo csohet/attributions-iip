@@ -14,7 +14,7 @@ import { demander, saisir } from '../lib/dialogue.jsx';
 import { Fenetre, EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide, RailLateral } from './ui.jsx';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { reglageComplet, effectifsAvecPertes, bilanPertes, placesPerdues, uesPourExceptions, BLOCS_ABANDON, TAUX_DEFAUT, MOIS_Q2, reste } from '../lib/pertesLocaux.js';
-import { IconChevronRight, IconChevronDown, IconGripVertical, IconLink, IconSchool, IconCalendarWeek, IconUsers, IconArrowsShuffle, IconUserCheck, IconScale } from '@tabler/icons-react';
+import { IconChevronRight, IconChevronDown, IconGripVertical, IconLink, IconSchool, IconCalendarWeek, IconUsers, IconArrowsShuffle, IconUserCheck, IconScale, IconPrinter } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 import StatsSalles from './StatsSalles.jsx';
@@ -23,6 +23,8 @@ import GestionExamens from './GestionExamens.jsx';
 import HoraireSurMesure from './HoraireSurMesure.jsx';
 import PersonnesExamens from './PersonnesExamens.jsx';
 import ChargeExamens from './ChargeExamens.jsx';
+import ImpressionSalles from './ImpressionSalles.jsx';
+import { ID_LIEN } from '../lib/lienComplet.js';
 import { ImpactQ1 } from './AttributionSalles.jsx';
 import PlansCampus from './PlansCampus.jsx';
 import { locauxDesPlans, propositionDuPlan, poserCorrections, codeLocal } from '../lib/plansCampus.js';
@@ -90,14 +92,14 @@ const PARTIES = [
   // LES EXAMENS (Charles, 14/12 : « un onglet spécial examens », avec Vanessa) : la session de janvier, que Hyperplanning ne gère pas.
   { cle: 'examens', libelle: 'Examens', icone: IconSchool, vues: [['janvier', 'La session de janvier', IconSchool], ['gestion', 'Le gestionnaire', IconUsers], ['mesure', 'L’horaire sur mesure', IconArrowsShuffle], ['personnes', 'Les personnes', IconUserCheck], ['charge', 'La charge de chacun', IconScale]] },
 ];
-const PARTIE_DE = Object.fromEntries(PARTIES.flatMap(p => p.vues.map(([v]) => [v, p.cle])));
+const PARTIE_DE = { ...Object.fromEntries(PARTIES.flatMap(p => p.vues.map(([v]) => [v, p.cle]))), imprimer: 'examens' };   // « imprimer » : le lien « accès complet » seul
 /** Les vues qui lisent l'horaire d'Hyperplanning : sans export déposé, elles l'attendent. */
 const AVEC_HORAIRE = new Set(['classe', 'controler', 'placer', 'retoucher', 'valider', 'occupation', 'perdues', 'bilan', 'impact']);
 /** Une ancienne étape (lien gardé, sessionStorage) retrouve sa vue. */
 const ANCIENNES = { locaux: 'libre', horaire: 'retoucher' };
 export const vueLocaux = v => (PARTIE_DE[v] ? v : ANCIENNES[v] || null);
 
-export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonnees, etapePeriode = null, etape, setEtape, onTitreVue = null }) {
+export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonnees, etapePeriode = null, etape, setEtape, onTitreVue = null, complet = false }) {
   const pub = !!jeton;
   const B = '/api/simulateur-salles';
   const url = q => (pub ? `${B}/public/${encodeURIComponent(jeton || '')}/${q}` : /^(horaire|pertes)/.test(q) ? `${B}/${simulationId}/${q}` : `${B}/campus/${q}${q === 'locaux' ? `?sim=${simulationId}` : ''}`);
@@ -166,7 +168,9 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const sallesARapprocher = (loc?.locaux || []).filter(x => x.dans_horaire && !x.rapproche_le && !x.hors_campus).length;
 
   // LE RAIL : les parties visibles pour cette porte, leurs rubriques sous la partie ouverte, puis les actions de la vue.
-  const parties = PARTIES.filter(p => !(p.lucie && pub));
+  // Le lien « accès complet » : les examens comme dans Lucie, et une vue pour imprimer leurs pièces (pas d'Éditions hors de Lucie).
+  const parties = PARTIES.filter(p => !(p.lucie && pub)).map(p => (complet && p.cle === 'examens' ? { ...p, vues: [...p.vues, ['imprimer', 'Imprimer les pièces', IconPrinter]] } : p));
+  const exSim = complet ? ID_LIEN : simulationId, exJeton = complet ? null : jeton;
   const partie = PARTIE_DE[vue] || parties[0].cle;
   const compte = { periode: null, sections: aRanger, rapprocher: sallesARapprocher, registre: incomplets, controler: seancesEnDefaut, valider: actifs };
   const libelle = (v, l) => (compte[v] ? `${l} · ${compte[v]}` : l);
@@ -234,11 +238,12 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {/* 4 STATISTIQUES */}
       {h && vue === 'classe' && <HoraireCampus key={`c${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face="section" sansChoix />}
-      {vue === 'charge' && <ChargeExamens key={`c${simulationId}`} donnees={donnees} simulationId={simulationId} />}
-      {vue === 'personnes' && <PersonnesExamens key={`p${simulationId}`} donnees={donnees} simulationId={simulationId} onDonnees={onDonnees} />}
-      {vue === 'mesure' && <HoraireSurMesure key={`m${simulationId || jeton}`} donnees={donnees} simulationId={simulationId} jeton={jeton} code={code} onDonnees={onDonnees} />}
-      {vue === 'gestion' && <GestionExamens key={simulationId || jeton} donnees={donnees} simulationId={simulationId} />}
-      {vue === 'janvier' && (donnees?.examens ? <SessionJanvier key={simulationId || jeton} donnees={donnees} simulationId={simulationId} />
+      {vue === 'imprimer' && complet && <ImpressionSalles simulationInitiale={ID_LIEN} familleInitiale="examens" />}
+      {vue === 'charge' && <ChargeExamens key={`c${simulationId}`} donnees={donnees} simulationId={exSim} />}
+      {vue === 'personnes' && <PersonnesExamens key={`p${simulationId}`} donnees={donnees} simulationId={exSim} onDonnees={onDonnees} />}
+      {vue === 'mesure' && <HoraireSurMesure key={`m${simulationId || jeton}`} donnees={donnees} simulationId={exSim} jeton={exJeton} code={code} onDonnees={onDonnees} />}
+      {vue === 'gestion' && <GestionExamens key={simulationId || jeton} donnees={donnees} simulationId={exSim} />}
+      {vue === 'janvier' && (donnees?.examens ? <SessionJanvier key={simulationId || jeton} donnees={donnees} simulationId={exSim} />
         : <Encadre etat="neutre"><div className="flex items-center gap-3 flex-wrap"><span className="flex-1 min-w-[16rem]">L’horaire des examens n’est pas encore déposé pour cette période.{pub ? ' Demandez-le à la direction de l’IIP.' : ''}</span>
             {!pub && simulationId && <DepotExamens simulationId={simulationId} />}</div></Encadre>)}
       {h && vue === 'occupation' && <StatsSalles donnees={donnees} />}
@@ -1157,16 +1162,18 @@ function EtapeAcces({ simulationId }) {
   const charger = () => api('').then(l => setS((Array.isArray(l) ? l : []).find(x => x.id === simulationId) || null)).catch(e => setErreur(e.message));
   useEffect(() => { charger(); }, [simulationId]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!simulationId) return <Encadre etat="neutre">Un accès se donne sur une période : déposez d’abord l’export d’Hyperplanning (1.1).</Encadre>;
+  const nomLien = d => (d === 'complet' ? 'd’accès complet' : d === 'ecriture' ? 'de l’ASBL' : 'de la HELB');
   const creer = async droit => {
-    const ecr = droit === 'ecriture', actif = ecr ? s.lien_ecriture : s.lien;
-    if (actif && !(await demander(`Créer un nouveau lien ${ecr ? 'de l’ASBL' : 'de la HELB'} ? L’ancien cessera de fonctionner pour tous ceux qui l’ont reçu.`))) return;
-    const c = await saisir({ message: ecr ? 'Ce lien permet de MODIFIER l’horaire du campus. Code d’accès à demander en plus du lien (au moins 4 caractères, obligatoire).'
+    const ecr = droit !== 'lecture', actif = droit === 'complet' ? s.lien_complet : droit === 'ecriture' ? s.lien_ecriture : s.lien;
+    if (actif && !(await demander(`Créer un nouveau lien ${nomLien(droit)} ? L’ancien cessera de fonctionner pour tous ceux qui l’ont reçu.`))) return;
+    const c = await saisir({ message: droit === 'complet' ? 'Ce lien ouvre TOUT le module, examens compris, et permet de modifier. Code d’accès à demander en plus du lien (au moins 4 caractères, obligatoire).'
+      : ecr ? 'Ce lien permet de MODIFIER l’horaire du campus. Code d’accès à demander en plus du lien (au moins 4 caractères, obligatoire).'
       : 'Code d’accès à demander en plus du lien (au moins 4 caractères ; vide = pas de code).', indice: 'par exemple 01/09/1995' });
     if (c === null || (ecr && !c.trim())) return;
     api(`/${simulationId}/lien`, { method: 'POST', body: JSON.stringify({ code: c, droit }) }).then(r => { setLien({ url: r.url, code: r.code ? c : '', droit }); charger(); }).catch(e => setErreur(e.message));
   };
   const couper = async droit => {
-    if (!(await demander(`Couper le lien ${droit === 'ecriture' ? 'de l’ASBL' : 'de la HELB'} ? Personne ne pourra plus l’ouvrir.`))) return;
+    if (!(await demander(`Couper le lien ${nomLien(droit)} ? Personne ne pourra plus l’ouvrir.`))) return;
     api(`/${simulationId}/lien?droit=${droit}`, { method: 'DELETE' }).then(() => { setLien(null); charger(); }).catch(e => setErreur(e.message));
   };
   const fr = d => (d ? new Date(String(d).replace(' ', 'T') + 'Z').toLocaleDateString('fr-BE') : '');
@@ -1191,6 +1198,8 @@ function EtapeAcces({ simulationId }) {
           quoi="Horaire, Locaux et Statistiques, sans la Configuration. Chaque changement porte le nom donné à l’entrée ; le code est obligatoire." />
         <Carte droit="lecture" titre="La HELB — lire" actif={s.lien}
           quoi="Les plans, ce qui est libre, les statistiques et la proposition de salles, en lecture ; on peut commenter." />
+        <Carte droit="complet" titre="Accès complet — tout le module" actif={s.lien_complet}
+          quoi="Horaire, Locaux, Statistiques et Examens (session, gestionnaire, horaire sur mesure, personnes, charge de chacun, impression des pièces), en écriture, sans la Configuration. Chaque changement porte le nom donné à l’entrée ; le code est obligatoire." />
       </div>}
       {lien && <Encadre etat="disponible" titre="Le lien à envoyer">
         <div className="flex gap-2 items-center">
@@ -1201,7 +1210,7 @@ function EtapeAcces({ simulationId }) {
         {lien.code && <p className="mt-1">Code d’accès : <b>{lien.code}</b> — à donner à part, de vive voix ou dans un autre message.</p>}
         <p className="mt-1">Il ne s’affiche qu’une fois.</p>
       </Encadre>}
-      <p className="text-second text-slate-500">Aucune donnée personnelle d’étudiant ne passe par ces liens : seulement des effectifs par cours.</p>
+      <p className="text-second text-slate-500">Aucune donnée personnelle d’étudiant ne passe par ces liens : seulement des effectifs par cours. Le lien d’accès complet montre en plus les noms des enseignants et des surveillants, leur charge et leurs examens : ne le donnez qu’à une personne qui organise la session.</p>
     </div>);
 }
 

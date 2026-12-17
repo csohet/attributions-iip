@@ -9,6 +9,7 @@ import { proposerSessionJanvier, surveillanceSession } from '../lib/sessionJanvi
 import { chercherDeplacements, proposerSurveillants, duEnMinutes, dateC, heure } from '../lib/horaireSurMesure.js';
 import { authHeaders } from '../lib/api.js';
 import { saisir } from '../lib/dialogue.jsx';
+import { estLienComplet } from '../lib/lienComplet.js';
 import { TuileEtat, EnteteCarte, Encadre, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat } from './ui.jsx';
 
 const hm = min => { const m = Math.round(min || 0); return `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
@@ -105,7 +106,7 @@ export default function HoraireSurMesure({ donnees: D0, simulationId, jeton = nu
     const [date0, h0] = d.cle.split('|');
     const de = calculee ? d.de : { date: date0, h1: Number(h0), h2: Number(h0) + ((l?.deplace ? l.h2 - l.h1 : (l?.h2 ?? 0) - (l?.h1 ?? 0)) || 120) };
     const quoi = calculee ? d : l || { section: '', annee: '', intitule: d.cle.split('|').slice(2).join('|') };
-    const peutDecider = !valide && d.statut && (pub ? d.ecole === 'HELB' : d.ecole === 'IIP');
+    const peutDecider = !valide && d.statut && (pub ? d.ecole === 'HELB' : estLienComplet() || d.ecole === 'IIP');
     return (
       <Tr key={d.cle}>
         <Td><PastilleEtat etat="neutre">{d.ecole || quoi.ecole || '—'}</PastilleEtat></Td>
