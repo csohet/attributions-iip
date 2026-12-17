@@ -273,7 +273,7 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
                 <text x={etage.terrasse[0] + etage.terrasse[2] / 2} y={etage.terrasse[1] + 31} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 10 * k, fontWeight: 800, letterSpacing: '.06em' }}>TERRASSE</text></g>}
               <rect x={etage.contour[0]} y={etage.contour[1]} width={etage.contour[2]} height={etage.contour[3]} style={{ fill: 'var(--cp-pale)' }} />
               {(etage.annexes || []).map(a => <rect key={a.nom} x={a.contour[0]} y={a.contour[1]} width={a.contour[2]} height={a.contour[3]} style={{ fill: 'var(--cp-pale)' }} />)}
-              {etage.coeur.map((c, i) => <g key={i}><rect x={c.x} y={c.y} width={c.l} height={c.h} style={{ fill: '#E6EBF2', stroke: '#5b6c86', strokeWidth: 1.5 * k }} />
+              {etage.coeur.filter(c => !(etage.sanitaires && c.t.some(t => /^sanitaires$/i.test(t)) && Math.abs(c.x - etage.sanitaires[0]) < 5 && Math.abs(c.y - etage.sanitaires[1]) < 5)).map((c, i) => <g key={i}><rect x={c.x} y={c.y} width={c.l} height={c.h} style={{ fill: '#E6EBF2', stroke: '#5b6c86', strokeWidth: 1.5 * k }} />
                 {c.t.filter(t => !/sans code|\?/i.test(t)).slice(0, Math.max(0, Math.floor(c.h / (15 * k)))).map((t, n, tt) => { const x = tient(t.toUpperCase(), 10, c.l - 8 * k); return x && <text key={n} x={c.x + c.l / 2} y={c.y + c.h / 2 + (n - (tt.length - 1) / 2) * 14 * k + 4 * k} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 10 * k, fontWeight: 800, letterSpacing: '.06em' }}>{x}</text>; })}</g>)}
               {(etage.escaliers || []).map((e, i) => <Escalier key={i} e={e} />)}
               {etage.ascenseur && <g><rect x={etage.ascenseur[0]} y={etage.ascenseur[1]} width={etage.ascenseur[2]} height={etage.ascenseur[3]} style={{ fill: '#fff', stroke: '#5b6c86', strokeWidth: 2 }} />
@@ -428,7 +428,7 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
   const cours = new Map(); grille.forEach((r, jj) => r.forEach((o, bb) => { if (o) { const k = `${D.noms[o[1]]}|${D.noms[o[2]]}`; if (!cours.has(k)) cours.set(k, { nom: D.noms[o[1]], form: D.noms[o[2]], eff: o[3], quand: `${JOURS[jj].toLowerCase()} ${PLAGES[bb].split(' – ')[0]}` }); } }));
   const ici = occupant(i, w, j, b);
   return (
-    <aside className="carte p-3 space-y-2.5 xl:sticky xl:top-3">
+    <aside className="carte p-3 space-y-2.5">
       {/* PLUS COMPACTE (Charles, 14/12 : « j'aime cette tuile, mais on peut un peu réduire ») : titre et bouton sur une ligne, chiffres plus petits. */}
       <div><div className="flex items-start gap-2"><div className="text-xl font-black leading-tight flex-1 min-w-0">{l[0]}</div>
         {onRenommer && !edite && <button type="button" className="bouton h-7 px-2 text-mention flex-none" onClick={() => setEdite({ nom: l[1] || '', type: l[3] || 'autre', places: l[8] || '' })}>Corriger</button>}</div>
