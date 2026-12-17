@@ -144,7 +144,22 @@ export function useOrbite() {
       <button type="button" className="bouton controle h-8" onClick={() => setCam(VUE_DEPART)}>Vue de départ</button>
       <span className="text-mention ml-1" style={{ color: 'var(--cp-gris)' }}>ou glissez sur le dessin</span>
     </div>);
-  return { cam, surface, boutons };
+  /* En colonne (Charles, 17/12 : « gagner en hauteur, en vertical, dont le zoom ») : les quatre flèches en carré, la vue de départ dessous. */
+  const tourner = [
+    ['Tourner vers la gauche', IconRotate, c => ({ ...c, t: c.t + Math.PI / 6 })],
+    ['Tourner vers la droite', IconRotateClockwise, c => ({ ...c, t: c.t - Math.PI / 6 })],
+    ['Voir de plus haut', IconChevronUp, c => ({ ...c, p: borne(c.p + 0.17) })],
+    ['Voir de plus bas', IconChevronDown, c => ({ ...c, p: borne(c.p - 0.17) })],
+  ];
+  const boutonsColonne = (
+    <div className="flex flex-col gap-1" role="group" aria-label="Tourner le modèle">
+      <div className="grid grid-cols-4 gap-1">
+        {tourner.map(([t, I, f]) => <button key={t} type="button" className="bouton controle h-8 px-0 justify-center" title={t} aria-label={t} onClick={() => setCam(f)}><I size={16} /></button>)}
+      </div>
+      <button type="button" className="bouton controle h-8 justify-center" onClick={() => setCam(VUE_DEPART)}>Vue de départ</button>
+      <span className="text-mention" style={{ color: 'var(--cp-gris)' }}>ou glissez sur le dessin</span>
+    </div>);
+  return { cam, surface, boutons, boutonsColonne };
 }
 const pts = a => a.map(p => p.join(',')).join(' ');
 /** Les unités du dessin par pixel affiché : un texte de 12 * k fait 12 px à l'écran, quelle que soit la taille du dessin (les polices de Lucie). */
@@ -163,7 +178,7 @@ export function useResteFenetre(ref, marge = 70, min = 260, cle = null) {
   return h;
 }
 
-export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage = null, emprise = null, gauche = null }) {
+export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage = null, emprise = null, gauche = null, legende = null }) {
   const orbite = useOrbite(); regler(orbite.cam);
   const [ecartCible, setEcart] = useState(0);
   useEffect(() => { const t = setTimeout(() => setEcart(34), 120); return () => clearTimeout(t); }, [plan]);   // à l'ouverture, les étages s'écartent comme des couches
@@ -188,13 +203,16 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
     const d0 = dd ? dd[0] * f : (W - cw * f) / 2, d1 = dd ? dd[1] * f : (P - ch * f) / 2;
     const ref = emprise?.[n] && plan.etages[emprise[n]] ? emprise[n] : null;   // toit plat : la dalle prend l'emprise de l'étage de référence
     const dalle = ref ? (() => { const [, , rw, rh] = plan.etages[ref].contour, rd = decalage?.[ref] || [0, 0]; return [rd[0] * f, rd[1] * f, rd[0] * f + rw * f, rd[1] * f + rh * f]; })() : [d0, d1, d0 + cw * f, d1 + ch * f];
-    return { n, z, dalle, loc };
+    // Le Nile sur le P3 (nileSurLeP) : sa dalle et la passerelle, dans le même repère que l'étage.
+    const r4 = ([x, y, w, h]) => [(x - cx) * f, (y - cy) * f, (x + w - cx) * f, (y + h - cy) * f];
+    const annexes = (e.annexes || []).map(a => ({ nom: a.nom, dalle: r4(a.contour), passerelle: r4(a.passerelle) }));
+    return { n, z, dalle, loc, annexes };
   }); }, [plan, niveaux.join(','), ecart, indexDe, decalage, emprise]);   // eslint-disable-line react-hooks/exhaustive-deps
   const cibles = {}; const rs = {};
   etages.forEach(e => e.loc.forEach(o => { if (!o.cours) return; const k = `${e.n}|${o.l[0]}`; const r = remplir(o.l); rs[k] = r; cibles[k] = r.occupe ? (r.taux == null ? 1 : Math.min(r.taux, 1)) : 0; }));
   const eau = useLisse(cibles);
   // Le cadre : tous les coins projetés.
-  const tous = etages.flatMap(e => [[e.dalle[0], e.dalle[1]], [e.dalle[2], e.dalle[1]], [e.dalle[0], e.dalle[3]], [e.dalle[2], e.dalle[3]]].flatMap(([x, y]) => [iso(x, y, e.z - 2), iso(x, y, e.z + HS + 2)]));
+  const tous = etages.flatMap(e => [e.dalle, ...e.annexes.map(a => a.dalle)].flatMap(d => [[d[0], d[1]], [d[2], d[1]], [d[0], d[3]], [d[2], d[3]]]).flatMap(([x, y]) => [iso(x, y, e.z - 2), iso(x, y, e.z + HS + 2)]));
   const xs = tous.map(p => p[0]), ys = tous.map(p => p[1]);
   const vb = tous.length ? [Math.min(...xs) - 6, Math.min(...ys) - 6, Math.max(...xs) - Math.min(...xs) + 12, Math.max(...ys) - Math.min(...ys) + 12] : [0, 0, 100, 100];
   const [refE, kE] = useEchelle(vb);
@@ -213,11 +231,12 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
       {/* À gauche (Charles, 14/12) : le bâtiment, ses étages, puis la façon de regarder ; la 3D prend le reste. */}
       <div className={gauche ? 'flex flex-col gap-3 text-second' : 'flex flex-wrap items-center gap-3 mb-2 text-second'} style={{ color: 'var(--cp-gris)' }}>
         {gauche}
-        <div className={gauche ? '[&>div]:flex-wrap [&_span]:basis-full [&_span]:ml-0' : 'contents'}>{orbite.boutons}</div>
+        {gauche ? orbite.boutonsColonne : <div className="contents">{orbite.boutons}</div>}
         <label className={gauche ? 'flex flex-col gap-1' : 'inline-flex items-center gap-2'}>Écarter les étages
           <input type="range" min="0" max="60" step="1" value={ecartCible} onChange={ev => setEcart(Number(ev.target.value))} aria-label="Écart entre les étages" /></label>
         <label className="inline-flex items-center gap-2"><input type="checkbox" checked={seul} onChange={ev => setSeul(ev.target.checked)} /> Seulement le niveau {niv}</label>
         {plan.niveaux.some(n => !plan.etages[n]) && <span>Les niveaux {plan.niveaux.filter(n => !plan.etages[n]).join(', ')} ne sont pas encore redessinés.</span>}
+        {legende}
       </div>
       <div className="min-w-0">
       {!etages.length ? <p className="p-8 text-center" style={{ color: 'var(--cp-gris)' }}>Aucun étage de ce bâtiment n’est encore redessiné.</p> :
@@ -225,6 +244,8 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
         {etages.map(e => <g key={e.n}>
           {/* la dalle, en verre : on voit les étages du dessous à travers */}
           {prisme(e.dalle, e.z - 1.2, e.z, '#C9D2DE', 0.35, TRAIT)}
+          {e.annexes.map(a => <g key={a.nom}>{prisme(a.passerelle, e.z - 1.2, e.z, '#9FB0C4', 0.8, TRAIT)}{prisme(a.dalle, e.z - 1.2, e.z, '#1B2430', 0.3, TRAIT)}
+            {(() => { const [x, y] = iso((a.dalle[0] + a.dalle[2]) / 2, a.dalle[3], e.z); return <text x={x} y={y + 22 * kE} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 12 * kE, fontWeight: 800, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 * kE }}>{a.nom}</text>; })()}</g>)}
           {/* le plan de l'étage, au sol : tous les locaux, pour s'y retrouver */}
           {e.loc.filter(o => !o.cours).map(o => { const [x0, y0, x1, y1] = o.b; return <polygon key={`p${o.l[0]}`} points={pts([iso(x0, y0, e.z), iso(x1, y0, e.z), iso(x1, y1, e.z), iso(x0, y1, e.z)])}
             style={{ fill: '#EEF1F5', opacity: 0.85, stroke: '#9AA7B8', strokeWidth: 0.25 }}><title>{`${o.l[0]} · ${o.l[1]}`}</title></polygon>; })}
@@ -349,7 +370,7 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
     const versPlus = apres >= avant, e0 = versPlus ? b3[3] : b3[1], e1 = versPlus ? b2[3] : b2[1], prof = Math.abs(e1 - e0), sens = versPlus ? 1 : -1;
     const zBloc = zDe(3) - 0.8, zHaut = P.p.niveaux.includes(5) ? zDe(5) + HS : zBloc + 2 * HS, socle = 0.35 * HS;
     const L = b2[2] - b2[0], uc = b2[0] + L * 0.5, demi = Math.max(L * 0.17, 22 / 2);   // ~1/3 de la longueur du P
-    const vA = e0 + sens * 1, vB = e0 + sens * prof * 0.78;
+    const gap = Math.max(5, prof * 0.16), vA = e0 + sens * gap, vB = e0 + sens * prof * 0.82;   // un pas de côté : la passerelle du P3 y mène
     const bout0 = [uc - demi, uc + demi, zBloc + socle * 0.6, zHaut];                    // contre la barre du P : haut et large
     const bout1 = [uc - demi * 0.82, uc + demi * 0.82, zBloc + socle, zBloc + socle + (zHaut - zBloc - socle) * 0.4];   // vers le N : bas
     const c0 = [[bout0[0], vA, bout0[2]], [bout0[1], vA, bout0[2]], [bout0[1], vA, bout0[3]], [bout0[0], vA, bout0[3]]];
@@ -364,6 +385,8 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
     const sx0 = uc - demi * 0.7, sx1 = uc + demi * 0.7, sy0 = sv0 + (sv1 - sv0) * 0.2, sy1 = sv1 - (sv1 - sv0) * 0.15;
     const [lx, ly] = iso(uc, (vA + vB) / 2, zHaut + 4);
     return <>
+      {/* la passerelle couverte : on entre au Nile en sortant du hall du niveau 3 du P (Charles, 17/12) */}
+      {face(uc - demi * 0.22, Math.min(e0, vA), uc + demi * 0.22, Math.max(e0, vA), zBloc, zBloc + 0.55 * HS, '#7E93A8', 1, '#3A4656')}
       {/* les caissons de verre dépoli sur l'esplanade */}
       {[[uc + demi * 1.4, sy0, 4, (sy1 - sy0) * 0.35], [uc - demi * 1.4 - 4, sy0, 4, (sy1 - sy0) * 0.35], [uc + demi * 1.4, sy1 - (sy1 - sy0) * 0.3, 4, (sy1 - sy0) * 0.3]].map(([a2, b2_, da, db], i) =>
         <g key={`c${i}`}>{face(a2, b2_, a2 + da, b2_ + db, zBloc, zBloc + 0.3 * HS, '#CDE7E4', 0.9, '#9DBDB9')}</g>)}
