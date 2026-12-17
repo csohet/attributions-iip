@@ -86,6 +86,9 @@ export function donneesServies(s) {
       const r = retouchesJanvier(s.id);
       d.examens.retouches = Object.fromEntries(Object.entries(r.retouches).map(([k, v]) => [k, v]));
       d.examens.statut = r.statut; d.examens.valide_par = r.valide_par || null; d.examens.valide_le = r.valide_le || null;
+      // LES AUDITOIRES DU REGISTRE (1.3 Les salles) : leurs damiers gardent des rangs libres pour passer (Charles, 17/12/2026).
+      try { const l = db.prepare("SELECT nom, type FROM campus_local WHERE COALESCE(actif, 1) = 1").all();
+        d.examens.auditoires = l.filter(x => x.type === 'auditoire').map(x => x.nom); d.examens.locaux_connus = l.filter(x => x.type).map(x => x.nom); } catch { /* registre absent */ }
       try { d.examens.bancs = bancsExamens(); d.examens.surveillances = surveillancesPosees(s.id); d.examens.modeles = modelesExamens(); } catch { /* tables pas encore là */ }
       // LES NOMS RÉUNIS : une personne écrite de plusieurs façons n'en fait plus qu'une, partout.
       try { canoniserNoms(d.examens); const p = personnesExamens(); d.examens.alias = p.alias; d.examens.personnes = p.personnes; } catch { /* tables pas encore là */ }
