@@ -101,8 +101,15 @@ export default function SimulerSession({ donnees: D, simulationId, onDonnees = n
           </div>
           <div>
             <div className="intertitre mt-0">Pour qui</div>
-            <div className="segments" role="group" aria-label="Pour qui">
-              {PORTEES.map(([k, t]) => <button key={k} type="button" aria-pressed={portee === k} onClick={() => setPortee(k)}>{t}</button>)}
+            {/* La ligne de progression a la largeur des boutons « Pour qui » (Charles, 17/12/2026). */}
+            <div className="inline-flex flex-col gap-1.5 align-top">
+              <div className="segments" role="group" aria-label="Pour qui">
+                {PORTEES.map(([k, t]) => <button key={k} type="button" aria-pressed={portee === k} disabled={avance != null} onClick={() => setPortee(k)}>{t}</button>)}
+              </div>
+              <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgb(var(--gris-200, 226 232 240))', visibility: avance != null ? 'visible' : 'hidden' }}
+                role="progressbar" aria-label="Avancement du calcul" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((avance || 0) * 100)}>
+                <div className="h-full rounded-full" style={{ width: `${Math.round((avance || 0) * 100)}%`, background: 'var(--c-principal, #16406A)', transition: 'width .3s ease' }} />
+              </div>
             </div>
             <button type="button" className="bouton-fort controle mt-3 inline-flex items-center gap-1.5" disabled={avance != null} onClick={lancer}>
               <IconPlayerPlay size={16} aria-hidden="true" />{avance != null ? `Calcul… ${Math.round(avance * 100)} %` : res ? 'Relancer la simulation' : 'Lancer la simulation'}</button>
