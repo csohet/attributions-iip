@@ -210,7 +210,9 @@ export function nomsProches(x, y) {
   for (const m of P.longs) { const k = reste.findIndex(r => unePres(m, r)); if (k < 0) return false; reste.splice(k, 1); }
   // Le prénom : ce que l'un en dit (initiales, ou mots en plus du nom de famille) ne doit pas contredire l'autre. Qui n'en dit rien
   // ne contredit personne (« Mme MARTIN » ~ « MARTIN C. »).
-  const prenomDe = (Z, W) => [...Z.inits, ...Z.longs.filter(m => !W.longs.some(r => unePres(m, r))).map(m => m[0])];
+  // Un prénom composé donne une initiale par partie : « Jean-Christophe » répond à « J. » comme à « C. ».
+  const prenomDe = (Z, W) => [...Z.inits.flatMap(i => i.split(/[-']/).filter(Boolean).map(x => x[0])),
+    ...Z.longs.filter(m => !W.longs.some(r => unePres(m, r))).flatMap(m => m.split('-').filter(Boolean).map(x => x[0]))];
   const pa = prenomDe(A, B), pb = prenomDe(B, A);
   return !pa.length || !pb.length || pa.some(i => pb.includes(i));
 }
