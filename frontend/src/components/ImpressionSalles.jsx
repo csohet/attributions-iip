@@ -29,16 +29,21 @@ const PARTIES = [
 /* LES EXAMENS ET LES SURVEILLANTS (Charles, 16/12/2026 : « ce doit être dans Éditions ») : les pièces du gestionnaire des examens,
  * une à la fois — chacune a sa mise en page (paysage, ou portrait pour les personnes). Elles suivent l'entité et les jours choisis. */
 const PIECES_EXAMENS = [
-  ['examens', 'La liste des examens (une ligne par examen)', 'une page par jour, par heure : l’examen, son titulaire (qui surveille d’office), ses locaux et leurs surveillants — un jour ou toute la session', 'paysage'],
-  ['jours', 'Les locaux et les surveillants (une ligne par local)', 'une page par jour : chaque local, ses épreuves, ses surveillants', 'paysage'],
-  ['affiches', 'Le plan ou l’affiche de chaque examen', 'une page par local et par créneau, selon un modèle de la Configuration (Documents et envois → Plans et affiches d’examen)', null],
+  ['examens', 'La liste des examens', 'une page par jour, par heure : l’examen, son titulaire (qui surveille d’office), ses locaux et leurs surveillants — un jour ou toute la session', 'paysage'],
+  ['jours', 'Les locaux et leurs surveillants', 'une page par jour : chaque local, ses épreuves, ses surveillants', 'paysage'],
+  ['affiches', 'L’affiche de chaque examen', 'une page par local et par créneau, selon un modèle de la Configuration (Documents et envois → Plans et affiches d’examen)', null],
   ['cursus', 'Par cursus', 'une page par cursus : ses écrits et leurs locaux', 'paysage'],
-  ['locaux', 'Par local, avec le plan des bancs', 'une page par local : ses créneaux et le damier — à afficher sur la porte', 'paysage'],
-  ['heures', 'La charge d’examen : surveiller, interroger, corriger', 'par personne : surveillance, oraux, correction (4 h par écrit dont on est titulaire), total face au dû (4 h par dixième de charge) ; puis le détail de chacun', 'portrait'],
-  ['statsCharge', 'Les statistiques de la charge d’examen', 'pour les collègues : étudiants par titulaire, surveillances par personne, qui dépasse son dû, qui est en deçà, qui n’a rien ; puis, personne par personne, ce qu’elle fait et ce qu’elle devrait faire au regard de sa charge', 'portrait'],
-  ['fichesCharge', 'Une fiche par personne : sa charge d’examen', 'une page par professeur — ses surveillances, ses oraux, ses écrits à corriger, jour par jour, et son total face au dû ; à lui remettre', 'portrait'],
-  ['personnes', 'Par personne : la liste des surveillances', 'toutes les surveillances, personne par personne', 'portrait'],
-  ['convocations', 'Par personne : les convocations', 'une convocation par surveillant', 'portrait'],
+  ['locaux', 'Par local, avec les bancs', 'une page par local : ses créneaux et le damier — à afficher sur la porte', 'paysage'],
+  ['heures', 'La charge de chacun', 'par personne : surveillance, oraux, correction (4 h par écrit dont on est titulaire), total face au dû (4 h par dixième de charge) ; puis le détail de chacun', 'portrait'],
+  ['statsCharge', 'Les statistiques de la charge', 'pour les collègues : étudiants par titulaire, surveillances par personne, qui dépasse son dû, qui est en deçà, qui n’a rien ; puis, personne par personne, ce qu’elle fait et ce qu’elle devrait faire au regard de sa charge', 'portrait'],
+  ['fichesCharge', 'Une fiche par personne', 'une page par professeur — ses surveillances, ses oraux, ses écrits à corriger, jour par jour, et son total face au dû ; à lui remettre', 'portrait'],
+  ['personnes', 'La liste des surveillances', 'toutes les surveillances, personne par personne', 'portrait'],
+  ['convocations', 'Les convocations', 'une convocation par surveillant', 'portrait'],
+];
+const GROUPES_EXAMENS = [
+  ['Le jour de l’examen', ['examens', 'jours', 'cursus']],
+  ['Sur les portes', ['affiches', 'locaux']],
+  ['Les personnes', ['convocations', 'personnes', 'fichesCharge', 'heures', 'statsCharge']],
 ];
 const JANVIER_SEUL = new Set(['couverture', 'journee', 'liste', 'parLocal']);
 const J = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
@@ -214,18 +219,27 @@ export default function ImpressionSalles({ simulationInitiale = null, familleIni
               <button type="button" className={famille === 'examens' ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'} onClick={() => setFamille('examens')}>Les examens et les surveillants</button>
             </div>)}
           {examens ? (
-            <div className="space-y-1">
-              {PIECES_EXAMENS.map(([k, t, sous]) => (
-                <label key={k} className="flex items-start gap-2 py-1 text-sm cursor-pointer">
-                  <input type="radio" name="piece-examens" className="mt-1 flex-none" checked={pieceEx === k} onChange={() => setPieceEx(k)} />
-                  <span className="min-w-0">{t}<span className="block text-mention text-slate-500">{sous}</span>
-                    {k === 'affiches' && pieceEx === 'affiches' && modeles.length > 0 && (
-                      <select className="controle mt-1 block" aria-label="Modèle" value={modeleId || D.examens?.modeles?.defaut || modeles[0].id} onChange={e => setModeleId(e.target.value)}>
-                        {modeles.map(m => <option key={m.id} value={m.id}>{m.nom}{m.id === D.examens?.modeles?.defaut ? ' (par défaut)' : ''}</option>)}
-                      </select>)}
-                    {(k === 'locaux' || k === 'affiches') && pieceEx === k && LOCAUX}</span>
-                </label>))}
-              <p className="text-mention text-slate-500 m-0">Une pièce à la fois ; elle suit la section et les jours choisis plus haut.</p>
+            <div className="space-y-3">
+              {/* TROIS GROUPES COURTS (Charles, 17/12 : « ce menu est trop long ») : le titre seul, la description sous la pièce choisie. */}
+              <div className="grid gap-3 md:grid-cols-3">
+                {GROUPES_EXAMENS.map(([g, cles]) => (
+                  <div key={g} className="bg-white border rounded-champ p-2" style={{ borderColor: 'var(--cp-filet, #DCE2EA)' }}>
+                    <div className="text-mention font-semibold uppercase tracking-wide text-slate-500 px-1 pb-1">{g}</div>
+                    {cles.map(k => { const [, t] = PIECES_EXAMENS.find(x => x[0] === k); return (
+                      <label key={k} className={`flex items-center gap-2 px-1 py-1 text-sm cursor-pointer rounded ${pieceEx === k ? 'font-semibold' : ''}`}>
+                        <input type="radio" name="piece-examens" className="flex-none" checked={pieceEx === k} onChange={() => setPieceEx(k)} />
+                        <span className="min-w-0">{t}</span></label>); })}
+                  </div>))}
+              </div>
+              {(() => { const x = PIECES_EXAMENS.find(([k]) => k === pieceEx); return x && (
+                <div className="text-second">
+                  <span className="text-slate-600">{x[2]}.</span> <span className="text-slate-500">Elle suit la section et les jours choisis plus haut.</span>
+                  {pieceEx === 'affiches' && modeles.length > 0 && (
+                    <select className="controle mt-1 block" aria-label="Modèle" value={modeleId || D.examens?.modeles?.defaut || modeles[0].id} onChange={e => setModeleId(e.target.value)}>
+                      {modeles.map(m => <option key={m.id} value={m.id}>{m.nom}{m.id === D.examens?.modeles?.defaut ? ' (par défaut)' : ''}</option>)}
+                    </select>)}
+                  {(pieceEx === 'locaux' || pieceEx === 'affiches') && LOCAUX}
+                </div>); })()}
             </div>
           ) : (
           <div className="grid gap-x-6 sm:grid-cols-2">
