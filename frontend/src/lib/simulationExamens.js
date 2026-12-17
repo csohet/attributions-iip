@@ -19,12 +19,14 @@ const memeEcrit = (a, b) => cohorte(a) === cohorte(b) && String(a.intitule || ''
 const lundi = d => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
 const nrm = x => String(x).replace(/\*/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
 
-export const LEVIERS = [
-  ['locaux', 'Les locaux, le damier, les écrits réunis en A/B'],
-  ['heure', 'L’heure, le même jour'],
-  ['jour', 'Le jour'],
-  ['groupes', 'Réunir les groupes d’un même écrit'],
+/** LES NIVEAUX (Charles, 17/12/2026 : « plusieurs niveaux… revoir juste les locaux, revoir… ») : jusqu'où Lucie peut aller. */
+export const NIVEAUX = [
+  { n: 1, nom: 'Les locaux', court: 'Locaux', sous: 'L’horaire ne bouge pas : les locaux, les damiers, les écrits réunis en A/B.', leviers: ['locaux'] },
+  { n: 2, nom: 'Les heures', court: 'Heures', sous: 'Plus l’heure, le même jour : aucun étudiant ne change de jour d’examen. Les groupes d’un même écrit peuvent se réunir ce jour-là.', leviers: ['locaux', 'heure', 'groupes'] },
+  { n: 3, nom: 'Les jours de la semaine', court: 'Jours', sous: 'Plus le jour, dans la même semaine : les semaines annoncées restent.', leviers: ['locaux', 'heure', 'jour', 'groupes'] },
+  { n: 4, nom: 'Repartir de zéro', court: 'Tout', sous: 'Toute la session recomposée : chaque écrit reprend sa place, n’importe quel jour ; trois ordres de placement essayés, le meilleur gardé. Les oraux restent.', leviers: ['locaux', 'heure', 'jour', 'groupes'] },
 ];
+export const LEVIERS = NIVEAUX[3].leviers;
 export const PORTEES = [['tous', 'Tout le campus'], ['IIP', 'IIP seul'], ['HELB', 'HELB seule']];
 
 /** Les trois scénarios : ce qu'ils pèsent. `changement` freine les gestes qui ne rapportent presque rien. */
@@ -124,8 +126,11 @@ function permis(l, c, lignes) {
  * groupes }] }.
  */
 export async function simulerScenario(D, scenario, options = {}) {
-  const { leviers = new Set(['locaux', 'heure', 'jour', 'groupes']), portee = 'tous', limite = 6000, auPas = null } = options;
-  const t0 = Date.now(), p = scenario.poids, avecLocaux = leviers.has('locaux');
+  const { niveau = 3, portee = 'tous', limite = 6000, auPas = null } = options;
+  const leviers = new Set(NIVEAUX.find(n => n.n === niveau)?.leviers || ['locaux']);
+  const t0 = Date.now(), avecLocaux = leviers.has('locaux');
+  // Repartir de zéro : tout change, un « changement » ne coûte presque rien.
+  const p = niveau >= 4 ? { ...scenario.poids, changement: 0.02 } : scenario.poids;
   const lignes = D.examens.lignes.map(l => ({ ...l, h2Origine: l.h2 }));
   const origine = new Map(lignes.map(l => [l, { date: l.date, h1: l.h1, h2: l.h2 }]));
   const retouches = D.examens.retouches || {};
@@ -135,7 +140,7 @@ export async function simulerScenario(D, scenario, options = {}) {
   const bouges = () => lignes.filter(l => { const o = origine.get(l); return o.date !== l.date || o.h1 !== l.h1; }).length;
   const avant = mesurer(D, D.examens.lignes, false, null);
   let courant = mesure(), coutCourant = cout(courant, p, 0);
-  const mobiles = lignes.filter(l => l.nature === 'ecrit' && l.date && !retouches[cleActivite(l)] && !l.deplace && !decides.has(cleActivite(l))
+  const mobiles = lignes.filter(l => l.nature === 'ecrit' && l.date && (niveau >= 4 || !retouches[cleActivite(l)]) && !l.deplace && !decides.has(cleActivite(l))
     && (portee === 'tous' || (l.ecole || 'IIP') === portee));
   const dates = [...new Set(lignes.filter(l => l.date).map(l => l.date))].sort();
   const departs = d => [...new Set(lignes.filter(o => o.date === d && o.nature === 'ecrit').map(o => o.h1))];
@@ -146,8 +151,8 @@ export async function simulerScenario(D, scenario, options = {}) {
     const ajoute = (date, h1, frere = false) => { if (date === l.date && h1 === l.h1) return; if (h1 + dur > 21 * 60 + 30) return; C.set(`${date}|${h1}`, { date, h1, h2: h1 + dur, frere }); };
     if (leviers.has('heure')) for (const h of departs(l.date)) ajoute(l.date, h);
     // Un autre jour : la même semaine (B : toute la session, pour vider des jours).
-    if (leviers.has('jour')) for (const d of dates) if (d !== l.date && (scenario.cle === 'B' || lundi(d) === lundi(l.date))) for (const h of departs(d)) ajoute(d, h);
-    if (leviers.has('groupes')) for (const o of lignes) if (o !== l && o.date && memeEcrit(o, l) && (o.date !== l.date || o.h1 !== l.h1)) ajoute(o.date, o.h1, true);
+    if (leviers.has('jour')) for (const d of dates) if (d !== l.date && (niveau >= 4 || lundi(d) === lundi(l.date))) for (const h of departs(d)) ajoute(d, h);
+    if (leviers.has('groupes')) for (const o of lignes) if (o !== l && o.date && memeEcrit(o, l) && (o.date !== l.date || o.h1 !== l.h1) && (niveau >= 4 || (niveau >= 3 ? lundi(o.date) === lundi(l.date) : o.date === l.date))) ajoute(o.date, o.h1, true);
     return [...C.values()];
   };
 
@@ -172,6 +177,50 @@ export async function simulerScenario(D, scenario, options = {}) {
     // Vider les jours les moins chargés : leurs écrits d'abord.
     ? (() => { const charge = d => lignes.filter(o => o.date === d).reduce((t, o) => t + (Number(o.eff) || 30), 0); return [...mobiles].sort((a, b) => charge(a.date) - charge(b.date) || (a.eff ?? 30) - (b.eff ?? 30)); })()
     : [...mobiles].sort((a, b) => (a.eff ?? 30) - (b.eff ?? 30));
+  // NIVEAU 4 — REPARTIR DE ZÉRO : tous les écrits mobiles sont retirés puis replacés un à un, selon trois ordres ; on garde le meilleur.
+  if (niveau >= 4 && mobiles.length) {
+    const starts = (() => { const n = new Map(); for (const l of lignes) if (l.nature === 'ecrit' && l.date) n.set(l.h1, (n.get(l.h1) || 0) + 1); return [...new Set([480, 780, ...[...n].filter(([, k]) => k >= 3).map(([h]) => h)])].sort((a, b) => a - b); })();
+    const capacite = Object.values(D.examens.places || {}).reduce((t, x) => t + (Number(x?.[1]) || 0), 0) || 1e9;
+    const effDe = l => Number(l.eff) || 30;
+    const ordres = [
+      [...mobiles].sort((a, b) => effDe(b) - effDe(a)),
+      [...mobiles].sort((a, b) => cohorte(a).localeCompare(cohorte(b)) || effDe(b) - effDe(a)),
+      [...mobiles].sort((a, b) => (a.h2 - a.h1) - (b.h2 - b.h1) || effDe(b) - effDe(a)),
+    ];
+    const garde0 = mobiles.map(l => [l, l.date, l.h1, l.h2]);
+    // L'horaire d'aujourd'hui concourt aussi : repartir de zéro ne rend jamais pire que ce qu'on a.
+    let meilleur = { k: coutCourant, m: courant, pos: garde0 };
+    for (const [io, ordre] of ordres.entries()) {
+      for (const l of mobiles) l.date = null;   // retirés de la session
+      for (const l of ordre) {
+        const dur = l.h2Origine - (origine.get(l).h1) || 120;
+        let best = null;
+        for (const [di, d] of dates.entries()) for (const h1 of starts) {
+          const c = { date: d, h1, h2: h1 + dur };
+          if (c.h2 > 21 * 60 + 30 || !permis(l, c, lignes)) continue;
+          const meme = lignes.filter(o => o !== l && o.date === d && o.nature === 'ecrit' && chevauche(o, c));
+          const assis = meme.reduce((t, o) => t + effDe(o), 0);
+          if (assis + effDe(l) > capacite * 0.9) continue;
+          const jourPris = lignes.some(o => o !== l && o.date === d && o.nature === 'ecrit');
+          const demiPrise = lignes.some(o => o !== l && o.date === d && o.nature === 'ecrit' && demiJournee(o.h1) === demiJournee(h1));
+          const partenaire = meme.some(o => o.h1 === h1) ? 1 : 0;
+          const proche = lignes.some(o => o !== l && o.date && cohorte(o) === cohorte(l) && Math.abs(dates.indexOf(o.date) - di) === 1);
+          const k = scenario.cle === 'A' ? -8 * partenaire + assis / 60 + (jourPris ? 0 : 2) + (proche ? 4 : 0) + di * 0.05
+            : scenario.cle === 'B' ? (jourPris ? 0 : 60) + (demiPrise ? 0 : 6) + di * 1 - 2 * partenaire + (proche ? 1 : 0)
+              : (jourPris ? 0 : 18) + (demiPrise ? 0 : 3) - 5 * partenaire + assis / 50 + (proche ? 6 : 0) + di * 0.3;
+          if (!best || k < best.k) best = { ...c, k };
+        }
+        if (best) Object.assign(l, { date: best.date, h1: best.h1, h2: best.h2 });
+        else { const g = garde0.find(x => x[0] === l); Object.assign(l, { date: g[1], h1: g[2], h2: g[3] }); }   // pas de place : il garde la sienne
+      }
+      memo.clear(); const m = mesure(), k = cout(m, p, bouges());
+      if (!meilleur || k < meilleur.k) meilleur = { k, m, pos: mobiles.map(l => [l, l.date, l.h1, l.h2]) };
+      if (auPas) { auPas((io + 1) / 6); await new Promise(r => setTimeout(r, 0)); }
+      if (Date.now() - t0 > limite * 2) break;
+    }
+    for (const [l, d, h1, h2] of meilleur.pos) Object.assign(l, { date: d, h1, h2 });
+    memo.clear(); courant = mesure(); coutCourant = cout(courant, p, bouges());
+  }
   // B : un jour qui ne garde qu'un ou deux écrits, on tente de le vider d'un coup (le gain d'un jour ne se voit qu'au dernier écrit).
   if (scenario.cle === 'B' && leviers.has('jour')) {
     for (const d of [...dates].sort((a, b) => lignes.filter(o => o.date === a && o.nature === 'ecrit').length - lignes.filter(o => o.date === b && o.nature === 'ecrit').length)) {
@@ -226,7 +275,7 @@ export async function simulerScenario(D, scenario, options = {}) {
       genre: frere ? 'groupes' : bouge ? (o.date !== l.date ? 'jour' : 'heure') : 'local',
     });
   }
-  return { scenario, avant, apres: courant, changements: changements.sort((a, b) => a.a.date.localeCompare(b.a.date) || a.a.h1 - b.a.h1) };
+  return { scenario, niveau, avant, apres: courant, lignes: lignes.map(({ h2Origine, ...l }) => l), changements: changements.sort((a, b) => a.a.date.localeCompare(b.a.date) || a.a.h1 - b.a.h1) };
 }
 
 /** Les trois scénarios, l'un après l'autre (le temps de calcul est partagé). */

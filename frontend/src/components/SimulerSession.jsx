@@ -8,7 +8,9 @@
  */
 import { useMemo, useState } from 'react';
 import { IconArrowLeft, IconPlayerPlay } from '@tabler/icons-react';
-import { simulerTout, LEVIERS, PORTEES, demiJournee } from '../lib/simulationExamens.js';
+import { simulerTout, NIVEAUX, PORTEES, demiJournee } from '../lib/simulationExamens.js';
+import { proposerSessionJanvier, surveillanceSession } from '../lib/sessionJanvier.js';
+import { proposerSurveillants } from '../lib/horaireSurMesure.js';
 import { authHeaders } from '../lib/api.js';
 import { demander } from '../lib/dialogue.jsx';
 import { EnteteCarte, Encadre, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat } from './ui.jsx';
@@ -32,12 +34,15 @@ const LIGNES = [
   ['Surveillants nécessaires (local × créneau)', 'surv', -1, fmt],
   ['Heures de surveillance', 'heures', -1, hh],
   ['Au plus fort d’un créneau', 'pic', -1, fmt],
+  ['Surveillances encore à trouver, après proposition', 'aTrouver', -1, fmt],
   ['L’espace'],
   ['Locaux ouverts (local × créneau)', 'locaux', -1, fmt],
 ];
 
 export default function SimulerSession({ donnees: D, simulationId, onDonnees = null }) {
-  const [leviers, setLeviers] = useState(new Set(LEVIERS.map(([k]) => k)));
+  const [niveau, setNiveau] = useState(3);
+  const [avecSurv, setAvecSurv] = useState(true);
+  const leviers = new Set(NIVEAUX.find(x => x.n === niveau).leviers);
   const [portee, setPortee] = useState('tous');
   const [res, setRes] = useState(null);
   const [avance, setAvance] = useState(null);
@@ -52,7 +57,20 @@ export default function SimulerSession({ donnees: D, simulationId, onDonnees = n
 
   const lancer = async () => {
     setErr(null); setFait(null); setOuvert(null); setAvance(0);
-    try { setRes(await simulerTout(D, { leviers, portee, limite: 5000, auPas: setAvance })); } catch (e) { setErr(e.message); } finally { setAvance(null); }
+    try {
+      const R = await simulerTout(D, { niveau, portee, limite: niveau >= 4 ? 9000 : 5000, auPas: x => setAvance(avecSurv ? x * 0.9 : x) });
+      // LE DERNIER NIVEAU : les surveillants. Lucie propose qui surveille (disponibilités, charge) sur chaque horaire, et compte ce qui reste à trouver.
+      if (avecSurv && simulationId) {
+        const jours = [...new Set(D.examens.lignes.map(l => l.date).filter(Boolean))].sort();
+        const dispo = await fetch(`/api/simulateur-salles/${simulationId}/examens/disponibilites?du=${jours[0]}&au=${jours[jours.length - 1]}`, { headers: authHeaders() }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+        if (dispo) {
+          const aTrouver = Dx => { const P = proposerSessionJanvier(Dx); const S0 = surveillanceSession(Dx, P); return { besoin: S0.reduce((t, g) => t + g.manque, 0), reste: proposerSurveillants(S0, dispo, { D: Dx }).restent }; };
+          const a0 = aTrouver(D);
+          for (const r of R) { r.avant.aTrouver = a0.reste; r.avant.manque = a0.besoin; const x = aTrouver({ ...D, examens: { ...D.examens, lignes: r.lignes } }); r.apres.aTrouver = x.reste; r.apres.manque = x.besoin; await new Promise(z => setTimeout(z, 0)); }
+        }
+      }
+      setAvance(1); setRes(R);
+    } catch (e) { setErr(e.message); } finally { setAvance(null); }
   };
   const sc = res?.find(r => r.scenario.cle === ouvert);
   const ouvrir = r => { setOuvert(r.scenario.cle); setGenre('tous'); setCoches(new Set(r.changements.map(c => c.ri))); };
@@ -90,9 +108,13 @@ export default function SimulerSession({ donnees: D, simulationId, onDonnees = n
         <EnteteCarte titre="Simuler la session" sous="Lucie cherche d’autres façons de tenir la même session, compare, et vous adoptez celle qui convient — tout ou ligne par ligne. Rien ne s’écrit avant l’adoption." />
         <div className="grid gap-5 md:grid-cols-3 px-4 py-3 text-sm">
           <div>
-            <div className="intertitre mt-0">Ce que Lucie peut changer</div>
-            {LEVIERS.map(([k, t]) => <label key={k} className="flex items-center gap-2 py-0.5 cursor-pointer"><input type="checkbox" checked={leviers.has(k)}
-              onChange={() => setLeviers(s => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; })} />{t}</label>)}
+            <div className="intertitre mt-0">Jusqu’où Lucie peut aller</div>
+            <div className="segments" role="group" aria-label="Niveau">
+              {NIVEAUX.map(x => <button key={x.n} type="button" aria-pressed={niveau === x.n} disabled={avance != null} onClick={() => setNiveau(x.n)} title={`${x.nom} — ${x.sous}`}>{x.n} · {x.court}</button>)}
+            </div>
+            <p className="m-0 mt-1.5 text-second"><b>{NIVEAUX.find(x => x.n === niveau).nom}</b> — {NIVEAUX.find(x => x.n === niveau).sous}</p>
+            <label className="flex items-center gap-2 mt-2 cursor-pointer"><input type="checkbox" checked={avecSurv} disabled={avance != null} onChange={e => setAvecSurv(e.target.checked)} />
+              Et les surveillants : Lucie propose qui surveille (disponibilités, charge) et compte ce qui reste à trouver</label>
           </div>
           <div>
             <div className="intertitre mt-0">Ce qui ne bouge jamais</div>
@@ -125,10 +147,10 @@ export default function SimulerSession({ donnees: D, simulationId, onDonnees = n
           <Tableau className="!border-0 !rounded-none" dense>
             <TableauEntete>
               <Th>Toute la session</Th><Th align="droite">Aujourd’hui</Th>
-              {res.map(r => <Th key={r.scenario.cle} align="droite"><span style={{ color: r.scenario.teinte }}>Scénario {r.scenario.cle}</span><span className="block normal-case">{r.scenario.nom}</span></Th>)}
+              {res.map(r => <Th key={r.scenario.cle} align="droite"><span style={{ color: r.scenario.teinte }}>Scénario {r.scenario.cle} · niveau {r.niveau}</span><span className="block normal-case">{r.scenario.nom}</span></Th>)}
             </TableauEntete>
             <tbody>
-              {LIGNES.map(([t, k, , f], i) => !k
+              {LIGNES.filter(([, k]) => !k || res[0].avant[k] != null).map(([t, k, , f], i) => !k
                 ? <tr key={i} className="tab-repere"><Td colSpan={2 + res.length} className="font-semibold">{t}</Td></tr>
                 : <Tr key={k}><Td>{t}</Td><Td align="droite" className="tabular-nums">{f(res[0].avant[k])}</Td>
                   {res.map(r => { const v = r.apres[k], e = v - r.avant[k], best = Math.abs(v - meilleur(k)) < 1e-9 && e < 0;
