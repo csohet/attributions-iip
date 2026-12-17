@@ -14,6 +14,7 @@ import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
 import { completerJanvier } from '../lib/completerJanvier.js';
 import { migrerSurveillancesJanvier, bancsExamens, poserBancs, poserDamier, modelesExamens, poserModelesExamens, poserRegleSurveillants, modelesDeDepart, chargesEnseignants, poserSurveillant, defaireSurveillant, surveillancesPosees } from '../lib/surveillancesJanvier.js';
+import { migrerConfigExamens, configurationExamens, poserConfig, adopterComposition, retirerComposition } from '../lib/configExamens.js';
 import { migrerHoraireSurMesure, migrerPersonnesExamens, personnesExamens, reunirNoms, separerNom, poserPersonne, chargesSaisies, proposerDeplacements, deciderDeplacement, adopterSimulation, poserRenfort, disponibilitesExamens, poserSurveillances, deplacementsDe } from '../lib/horaireSurMesure.js';
 import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier, viderJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
@@ -24,6 +25,7 @@ import { migrerHoraireCampus, changementsActifs, appliquerChangements, horaireSe
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
 try { migrerRetouchesJanvier(); } catch (e) { console.error('[migration] session de janvier :', e.message); }
 try { migrerHoraireSurMesure(); migrerPersonnesExamens(); } catch (e) { console.error('[migration] horaire sur mesure :', e.message); }
+try { migrerConfigExamens(); } catch (e) { console.error("[migration] configurateur d’examens :", e.message); }
 try { migrerSurveillancesJanvier(); } catch (e) { console.error('[migration] surveillances de janvier :', e.message); }
 try { migrerAttributionSalles(); } catch (e) { console.error('[migration] attribution des salles :', e.message); }
 try { migrerHoraireCampus(); } catch (e) { console.error('[migration] horaire du campus :', e.message); }
@@ -262,6 +264,11 @@ r.delete('/:id/examens/surveillants/:sid', ...gerer, essaye((id, req) => defaire
 r.get('/:id/examens/disponibilites', ...gerer, essaye((id, req) => disponibilitesExamens(id, { du: req.query.du, au: req.query.au })));
 r.put('/:id/examens/deplacements', ...gerer, essaye((id, req) => proposerDeplacements(id, req.body?.deplacements, qui(req))));
 r.put('/:id/examens/deplacement', ...gerer, essaye((id, req) => deciderDeplacement(id, req.body || {}, qui(req), req.user?.lien_salles ? null : 'IIP')));   // le lien « accès complet » décide pour les deux écoles
+/* LE CONFIGURATEUR D'EXAMENS ET LA COMPOSITION DE LA SESSION (`lib/configExamens.js`). */
+r.get('/:id/examens/config', ...gerer, essaye(id => configurationExamens(id)));
+r.put('/:id/examens/config', ...gerer, essaye((id, req) => poserConfig(id, req.body || {}, qui(req))));
+r.post('/:id/examens/composition', ...gerer, essaye((id, req) => adopterComposition(id, req.body || {}, qui(req))));
+r.delete('/:id/examens/composition', ...gerer, essaye((id, req) => retirerComposition(id, qui(req))));
 r.post('/:id/examens/simulation/adopter', ...gerer, essaye((id, req) => adopterSimulation(id, req.body || {}, qui(req), retoucher, req.user?.lien_salles ? '*' : 'IIP')));
 r.put('/:id/examens/renfort', ...gerer, essaye((id, req) => poserRenfort(id, req.body || {}, qui(req))));
 r.post('/:id/examens/surveillants/lot', ...gerer, essaye((id, req) => poserSurveillances(id, req.body?.surveillances, qui(req), poserSurveillant)));

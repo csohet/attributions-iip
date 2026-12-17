@@ -14,13 +14,14 @@ import { demander, saisir } from '../lib/dialogue.jsx';
 import { Fenetre, EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide, RailLateral } from './ui.jsx';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { reglageComplet, effectifsAvecPertes, bilanPertes, placesPerdues, uesPourExceptions, BLOCS_ABANDON, TAUX_DEFAUT, MOIS_Q2, reste } from '../lib/pertesLocaux.js';
-import { IconChevronRight, IconChevronDown, IconGripVertical, IconLink, IconSchool, IconCalendarWeek, IconUsers, IconArrowsShuffle, IconUserCheck, IconScale, IconPrinter, IconFlask } from '@tabler/icons-react';
+import { IconChevronRight, IconChevronDown, IconGripVertical, IconLink, IconSchool, IconCalendarWeek, IconUsers, IconArrowsShuffle, IconUserCheck, IconScale, IconPrinter, IconFlask, IconAdjustments } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 import StatsSalles from './StatsSalles.jsx';
 import SessionJanvier, { DepotExamens } from './SessionJanvier.jsx';
 import GestionExamens from './GestionExamens.jsx';
 import SimulerSession from './SimulerSession.jsx';
+import ConfigurerExamens from './ConfigurerExamens.jsx';
 import HoraireSurMesure from './HoraireSurMesure.jsx';
 import PersonnesExamens from './PersonnesExamens.jsx';
 import ChargeExamens from './ChargeExamens.jsx';
@@ -93,7 +94,7 @@ const PARTIES = [
     ['retoucher', 'Retoucher', IconPencil], ['valider', 'Valider', IconLock]] },
   // LES EXAMENS (Charles, 14/12 : « un onglet spécial examens », avec Vanessa) : la session de janvier, que Hyperplanning ne gère pas.
   { cle: 'examens', libelle: 'Les examens', icone: IconSchool, examens: true, vues: [
-    ['janvier', 'La session', IconSchool], ['gestion', 'Les locaux et les bancs', IconUsers], ['surveillants', 'Les surveillants', IconUserCheck], ['simuler', 'Simuler', IconFlask],
+    ['configurer', 'Configurer', IconAdjustments], ['janvier', 'La session', IconSchool], ['gestion', 'Les locaux et les bancs', IconUsers], ['surveillants', 'Les surveillants', IconUserCheck], ['simuler', 'Simuler', IconFlask],
     ['imprimer', 'Imprimer', IconPrinter, 'imprimer'], ['exvalider', 'Valider', IconLock]] },
   { cle: 'regarder', libelle: 'Regarder', icone: IconMap, vues: [['maintenant', 'Le campus maintenant', IconDoor], ['stats', 'Les statistiques', IconChartBar]] },
 ];
@@ -102,6 +103,7 @@ const ONGLETS = {
   salles: [['registre', 'Le registre'], ['rapprocher', 'Rapprocher les salles', 'lucie']],
   maintenant: [['libre', 'Libre maintenant'], ['plans', 'Plans, élévation, 3D']],
   stats: [['occupation', 'L’occupation'], ['perdues', 'Les places perdues'], ['bilan', 'Les pertes d’effectifs'], ['impact', 'Ce que la proposition aurait changé'], ['pertes', 'Le réglage des pertes', 'lucie']],
+  configurer: [['epreuves', 'Les épreuves'], ['composer', 'Composer l’horaire']],
   surveillants: [['mesure', 'Déplacer et répartir'], ['personnes', 'Les personnes'], ['charge', 'La charge de chacun']],
 };
 const ONGLET_DE = Object.fromEntries(Object.entries(ONGLETS).flatMap(([v, l]) => l.map(([o]) => [o, v])));
@@ -262,6 +264,8 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {h && vue === 'valider' && <HoraireCampus key={`v${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face="changements" />}
       {/* 3 LES EXAMENS */}
+      {vue === 'configurer' && barreOnglets('configurer')}
+      {vue === 'configurer' && <ConfigurerExamens key={`k${simulationId || jeton}${onglet('configurer')}`} donnees={donnees} simulationId={exSim} onDonnees={onDonnees} face={onglet('configurer') === 'composer' ? 'composer' : 'epreuves'} />}
       {vue === 'janvier' && (donnees?.examens ? <SessionJanvier key={simulationId || jeton} donnees={donnees} simulationId={exSim} />
         : <Encadre etat="neutre"><div className="flex items-center gap-3 flex-wrap"><span className="flex-1 min-w-[16rem]">L’horaire des examens n’est pas encore déposé pour cette période.{pub ? ' Demandez-le à la direction de l’IIP.' : ''}</span>
             {!pub && simulationId && <DepotExamens simulationId={simulationId} />}</div></Encadre>)}
