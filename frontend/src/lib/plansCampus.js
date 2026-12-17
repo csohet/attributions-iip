@@ -128,3 +128,38 @@ export function poserCorrections(liste = []) {
 }
 /** Le relevé d'origine d'un local des plans, avant correction. */
 export function releveDOrigine(l) { const o = ORIGINAUX.get(l); return o ? { usage: o[0], type: o[1], places: o[2] } : { usage: l[1], type: l[3], places: l[8] }; }
+
+/** LE NILE RELIÉ AU P (Charles, 17/12/2026 : « le Nile doit être lié au P car on y accède ») : on entre au Nile en sortant du hall du
+   niveau 3 du P, par l'esplanade. Son étage est donc posé SUR LE PLAN DU P3, au-delà de la barre, du côté de l'esplanade, à l'échelle du
+   P (l'implantation donne la taille relative), le foyer face au P, relié par une passerelle. Un seul calcul, lu par les plans, l'élévation
+   et la 3D d'un bâtiment. Le plan du Nile n'est pas modifié : les locaux sont des copies placées. */
+const PORTE_TOURNEE = { g: 'h', d: 'b', h: 'g', b: 'd' };
+export function nileSurLeP() {
+  const P = PLANS.P, N = PLANS.Nile; const e3 = P?.etages?.[3], en = N?.etages?.[3];
+  if (!e3 || !en) return null;
+  const Lmax = Math.max(...Object.values(P.etages).filter(x => x?.contour).map(x => x.contour[2]));
+  const [nx0, ny0, nw, nh] = en.contour;
+  const r = (IMPLANTATION.batiments.Nile[2] / IMPLANTATION.batiments.P[3]) * Lmax / Math.max(nw, nh);
+  const [px, py, pw, ph] = e3.contour;
+  const ecart = 70, Y0 = py + ph + ecart, cX = px + pw / 2, nyc = ny0 + nh / 2;
+  // Le plan du Nile est tourné d'un quart de tour : sa largeur (le foyer à gauche) court du P vers le N.
+  const rect = (x, y, w, h) => [cX + (y - nyc) * r, Y0 + (x - nx0) * r, h * r, w * r];
+  const locaux = en.locaux.map(l => { const [x, y, w, h] = rect(l[4], l[5], l[6], l[7]);
+    return [l[0], l[1], l[2], l[3], x, y, w, h, l[8], l[9] ? [PORTE_TOURNEE[l[9][0]] || l[9][0], l[9][1]] : null]; });
+  const coeur = en.coeur.map(c => { const [x, y, l, h] = rect(c.x, c.y, c.l, c.h); return { ...c, x, y, l, h }; });
+  const passerelle = { x: cX - 75, y: py + ph, l: 150, h: ecart, t: ['Passerelle'] };
+  const contour = rect(nx0, ny0, nw, nh);
+  const [vx, vy, vw] = String(e3.vue).split(' ').map(Number);
+  return {
+    ...e3,
+    vue: `${vx} ${vy} ${vw} ${Math.round(contour[1] + contour[3] + 55 - vy)}`,
+    coeur: [...e3.coeur, passerelle, ...coeur],
+    escaliers: [...(e3.escaliers || []), ...(en.escaliers || []).map(([x, y, w, h]) => rect(x, y, w, h))],
+    locaux: [...e3.locaux, ...locaux],
+    annexes: [{ nom: N.nom, contour, passerelle: [passerelle.x, passerelle.y, passerelle.l, passerelle.h] }],
+  };
+}
+/** Le P tel qu'on le montre : son niveau 3 porte le Nile. */
+export function pAvecLeNile() {
+  const e = nileSurLeP(); return e ? { ...PLANS.P, etages: { ...PLANS.P.etages, 3: e } } : PLANS.P;
+}

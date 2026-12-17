@@ -7,7 +7,7 @@
 // LE REMPLISSAGE (13/12/2026) : un troisième mode colore chaque salle selon étudiants ÷ places, l'eau monte dans la salle comme une
 // jauge (au créneau, sur la journée ou sur la semaine) ; deux vues de plus : le bâtiment en élévation, et en 3D (PlansVolumes.jsx).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { releveDOrigine, PLANS, TYPES_LOCAL, COULEUR_TYPE, TYPE_FONCE, IMPLANTATION, codeLocal, codeDeLaSalle } from '../lib/plansCampus';
+import { releveDOrigine, PLANS, TYPES_LOCAL, COULEUR_TYPE, TYPE_FONCE, IMPLANTATION, codeLocal, codeDeLaSalle, pAvecLeNile } from '../lib/plansCampus';
 import { remplissageCreneau, remplissageCumule, remplissageSemaine, couleurRemplissage, pctRemplissage, surcharge, COULEURS_REMPLISSAGE, LIBELLES_REMPLISSAGE } from '../lib/remplissage';
 import { Elevation, Vue3D, Campus3D, PlanCampus, useLisse, useResteFenetre } from './PlansVolumes.jsx';
 import { sectionBlocDe } from '../lib/statsSalles.js';
@@ -138,7 +138,11 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
   const indexDe = code => parCode.get(codeLocal(code));
   const occupant = (i, ww, jj, bb) => (i == null ? null : (D?.slots?.[`${ww}-${jj}-${bb}`] || []).find(x => x[0] === i) || null);
 
-  const plan = PLANS[bat], etage = plan?.etages?.[niv];
+  // Le Nile s'ouvre avec le P (on y entre par le niveau 3 du P) : choisir « Nile » ouvre le P3, où il est dessiné, relié par la passerelle.
+  useEffect(() => { if (bat === 'Nile') { setBat('P'); setNiv(3); } }, [bat]);
+  const cleNile = (PLANS.Nile?.etages?.[3]?.locaux || []).map(l => `${l[1]}|${l[3]}|${l[8]}`).join(';');
+  const planP = useMemo(() => pAvecLeNile(), [cleNile]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const plan = bat === 'P' || bat === 'Nile' ? planP : PLANS[bat], etage = plan?.etages?.[niv];
   const locaux = etage?.locaux || [];
   // L'ÉCHELLE À L'ÉCRAN : k = unités du plan par pixel affiché ; un texte de 14 * k fait 14 px quelle que soit la forme de l'étage.
   const refSvg = useRef(null);
@@ -192,7 +196,7 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
   /** Le choix du bâtiment et de l'étage : en ligne dans la barre, ou en colonne à gauche de la 3D (les étages empilés, le plus haut en haut). */
   const choixBatNiv = colonne => <>
     <div className={colonne ? 'grid grid-cols-2 gap-1' : 'flex gap-1.5'} role="group" aria-label="Bâtiment">
-      {ORDRE_BATIMENTS.filter(k => PLANS[k]).map(k => <button key={k} type="button" aria-pressed={bat === k} onClick={() => { setBat(k); const n = Object.keys(PLANS[k].etages)[0]; setNiv(Number(n ?? PLANS[k].niveaux[0])); setChoisi(null); }}
+      {ORDRE_BATIMENTS.filter(k => PLANS[k] && k !== 'Nile').map(k => <button key={k} type="button" aria-pressed={bat === k} onClick={() => { setBat(k); const n = Object.keys(PLANS[k].etages)[0]; setNiv(Number(n ?? PLANS[k].niveaux[0])); setChoisi(null); }}
         className={`${colonne ? 'h-8 text-second' : 'min-w-9 px-2 h-9 text-sm font-semibold'} ${colonne ? 'font-black' : ''} border`} style={bat === k ? { background: 'var(--cp-marine)', color: '#fff', borderColor: 'var(--cp-marine)' } : { background: '#fff', borderColor: 'var(--cp-filet)', color: 'var(--cp-encre)' }}>{k}</button>)}
     </div>
     <div className={colonne ? 'flex flex-col-reverse gap-1 items-stretch' : 'flex gap-1'} role="group" aria-label="Niveau">
@@ -268,6 +272,7 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
               {etage.terrasse && <g><rect x={etage.terrasse[0]} y={etage.terrasse[1]} width={etage.terrasse[2]} height={etage.terrasse[3]} style={{ fill: 'var(--cp-pale)', stroke: '#5b6c86', strokeWidth: 2 }} />
                 <text x={etage.terrasse[0] + etage.terrasse[2] / 2} y={etage.terrasse[1] + 31} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 10 * k, fontWeight: 800, letterSpacing: '.06em' }}>TERRASSE</text></g>}
               <rect x={etage.contour[0]} y={etage.contour[1]} width={etage.contour[2]} height={etage.contour[3]} style={{ fill: 'var(--cp-pale)' }} />
+              {(etage.annexes || []).map(a => <rect key={a.nom} x={a.contour[0]} y={a.contour[1]} width={a.contour[2]} height={a.contour[3]} style={{ fill: 'var(--cp-pale)' }} />)}
               {etage.coeur.map((c, i) => <g key={i}><rect x={c.x} y={c.y} width={c.l} height={c.h} style={{ fill: '#E6EBF2', stroke: '#5b6c86', strokeWidth: 1.5 * k }} />
                 {c.t.filter(t => !/sans code|\?/i.test(t)).slice(0, Math.max(0, Math.floor(c.h / (15 * k)))).map((t, n, tt) => { const x = tient(t.toUpperCase(), 10, c.l - 8 * k); return x && <text key={n} x={c.x + c.l / 2} y={c.y + c.h / 2 + (n - (tt.length - 1) / 2) * 14 * k + 4 * k} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 10 * k, fontWeight: 800, letterSpacing: '.06em' }}>{x}</text>; })}</g>)}
               {(etage.escaliers || []).map((e, i) => <Escalier key={i} e={e} />)}
@@ -300,6 +305,10 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
                   </g>);
               })}
               <rect x={etage.contour[0]} y={etage.contour[1]} width={etage.contour[2]} height={etage.contour[3]} style={{ fill: 'none', stroke: 'var(--cp-encre)', strokeWidth: 6 * k }} />
+              {(etage.annexes || []).map(a => <g key={a.nom}>
+                <rect x={a.contour[0]} y={a.contour[1]} width={a.contour[2]} height={a.contour[3]} style={{ fill: 'none', stroke: 'var(--cp-encre)', strokeWidth: 6 * k }} />
+                <rect x={a.passerelle[0]} y={a.passerelle[1]} width={a.passerelle[2]} height={a.passerelle[3]} style={{ fill: 'none', stroke: 'var(--cp-encre)', strokeWidth: 3 * k }} />
+                <text x={a.contour[0] + a.contour[2] / 2} y={a.contour[1] + a.contour[3] + 22 * k} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 13 * k, fontWeight: 900 }}>{a.nom}</text></g>)}
               {[etage.contour[1], etage.contour[1] + etage.contour[3]].flatMap(y => Array.from({ length: Math.floor((etage.contour[2] - 40 * k) / (58 * k)) }, (_, i) =>
                 <line key={`h${y}-${i}`} x1={etage.contour[0] + (20 + i * 58) * k} x2={etage.contour[0] + (58 + i * 58) * k} y1={y} y2={y} style={{ stroke: 'var(--cp-ciel)', strokeWidth: 2.5 * k }} />))}
               {[etage.contour[0], etage.contour[0] + etage.contour[2]].flatMap(x => Array.from({ length: Math.floor((etage.contour[3] - 40 * k) / (58 * k)) }, (_, i) =>
@@ -331,13 +340,17 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
               <span className="text-second" style={{ color: 'var(--cp-gris)' }}>{vue === '3d' && vue3d !== 'batiment' ? 'Chaque bâtiment prend la couleur de son remplissage ; touchez-en un pour l’ouvrir en couches.' : 'Chaque salle se remplit comme une cuve : étudiants ÷ places.'}</span>
             </div>
             {vue === 'elevation' && <Elevation plan={plan} indexDe={indexDe} remplir={remplir} choisi={choisi} onChoisir={choisirDansVolume} />}
-            {vue === '3d' && vue3d === 'batiment' && <Vue3D gauche={choixBatNiv(true)} plan={plan} decalage={IMPLANTATION.decalages?.[bat]} emprise={IMPLANTATION.emprises?.[bat]} indexDe={indexDe} remplir={remplir} choisi={choisi} niv={niv} onChoisir={choisirDansVolume} />}
+            {vue === '3d' && vue3d === 'batiment' && <Vue3D gauche={choixBatNiv(true)} legende={
+              <div className="flex flex-col gap-1 text-mention" role="list" aria-label="Couleurs du remplissage">
+                {Object.keys(COULEURS_REMPLISSAGE).map(t => <span key={t} role="listitem" className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 flex-none" style={{ background: COULEURS_REMPLISSAGE[t], border: '1px solid #5b6c86' }} />{LIBELLES_REMPLISSAGE[t]}</span>)}
+                <span className="mt-1">{portee === 'semaine' ? `Semaine${lundi ? ` du ${new Date(lundi).toLocaleDateString('fr-BE')}` : ''}` : portee === 'jour' ? `${JOURS[j]}, toute la journée` : `${JOURS[j]}, ${PLAGES[b]}`}</span>
+              </div>} plan={plan} decalage={IMPLANTATION.decalages?.[bat]} emprise={IMPLANTATION.emprises?.[bat]} indexDe={indexDe} remplir={remplir} choisi={choisi} niv={niv} onChoisir={choisirDansVolume} />}
             {vue === '3d' && vue3d === 'plan' && <PlanCampus plans={PLANS} implantation={IMPLANTATION} indexDe={indexDe} remplir={remplir} bat={bat} onChoisirBat={k => { setBat(k); const n = Object.keys(PLANS[k].etages)[0]; setNiv(Number(n ?? PLANS[k].niveaux[0])); setChoisi(null); setVue3d('batiment'); }} />}
             {vue === '3d' && vue3d === 'campus' && <Campus3D plans={PLANS} implantation={IMPLANTATION} indexDe={indexDe} remplir={remplir} bat={bat} onChoisirBat={k => { setBat(k); const n = Object.keys(PLANS[k].etages)[0]; setNiv(Number(n ?? PLANS[k].niveaux[0])); setChoisi(null); setVue3d('batiment'); }} />}
-            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-mention" style={{ color: 'var(--cp-gris)' }}>
+            {!(vue === '3d' && vue3d === 'batiment') && <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-mention" style={{ color: 'var(--cp-gris)' }}>
               {Object.keys(COULEURS_REMPLISSAGE).map(t => <span key={t} className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5" style={{ background: COULEURS_REMPLISSAGE[t], border: '1px solid #5b6c86' }} />{LIBELLES_REMPLISSAGE[t]}</span>)}
               <span>{portee === 'semaine' ? `Semaine${lundi ? ` du ${new Date(lundi).toLocaleDateString('fr-BE')}` : ''}` : portee === 'jour' ? `${JOURS[j]}, toute la journée` : `${JOURS[j]}, ${PLAGES[b]}`}</span>
-            </div>
+            </div>}
           </div>
           {!(vue === '3d' && vue3d !== 'batiment') && choisi && etage && locaux.find(l => l[0] === choisi) &&
             <FicheLocal key={choisi} onRenommer={onRenommer} l={locaux.find(l => l[0] === choisi)} i={indexDe(choisi)} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage />}
@@ -526,7 +539,7 @@ function APlat({ D, locaux, codeDe, w, j, b, occupant, choisi, onChoisir, onAgen
           // COMME SUR LE TERRAIN : P à gauche, le Nile (un carré) au milieu, N à droite ; les étages du plus haut au plus bas.
           const niveau = g => (
           <div key={g.bat + g.niv} className="flex items-start gap-2">
-            <span className="w-12 flex-none pt-1 text-mention font-black" style={{ color: 'var(--cp-gris)' }}>{g.bat === 'Autres' ? 'Autres' : `${g.bat}${g.niv}`}</span>
+            <span className="w-12 flex-none pt-1 text-mention font-black" style={{ color: 'var(--cp-gris)' }}>{g.bat === 'Autres' ? 'Autres' : g.bat === 'Nile' ? '↳ Nile' : `${g.bat}${g.niv}`}</span>
             <div className="flex flex-wrap gap-1">
               {g.l.map(s => {
                 const o = s.i != null ? occupant(s.i, w, j, b) : null;
@@ -541,12 +554,16 @@ function APlat({ D, locaux, codeDe, w, j, b, occupant, choisi, onChoisir, onAgen
             </div>
           </div>);
           const NOMS = { P: 'Bâtiment P', Nile: 'Auditoire J. Nile', N: 'Bâtiment N', R: 'Bâtiment R', Tc: 'Wybran (Tc)', HUB: 'HUB', Autres: 'Autres' };
-          const colonne = (bat, cote = false) => { const gs = salles.filter(g => g.bat === bat); return gs.length ? (
+          // Le Nile se range sous le P, juste après le P3 : on y entre par le niveau 3 du P (Charles, 17/12).
+          const groupes = bat => { const gs = salles.filter(g => g.bat === bat); if (bat !== 'P') return gs;
+            const nile = salles.filter(g => g.bat === 'Nile'); const i = gs.findIndex(g => String(g.niv) === '3');
+            return i < 0 ? [...gs, ...nile] : [...gs.slice(0, i + 1), ...nile, ...gs.slice(i + 1)]; };
+          const colonne = (bat, cote = false) => { const gs = groupes(bat); return gs.length ? (
             <div key={bat} className={`p-2 space-y-1.5 border border-slate-200 bg-white ${bat === 'Nile' ? 'flex-none' : cote ? 'w-full' : 'flex-1 min-w-0'}`}>
-              <div className="text-mention font-black uppercase tracking-wide" style={{ color: 'var(--cp-marine)' }}>{NOMS[bat] || bat}</div>
+              <div className="text-mention font-black uppercase tracking-wide" style={{ color: 'var(--cp-marine)' }}>{bat === 'P' && salles.some(g => g.bat === 'Nile') ? 'Bâtiment P et Auditoire J. Nile' : NOMS[bat] || bat}</div>
               {gs.map(niveau)}
             </div>) : null; };
-          const centre = ['P', 'Nile', 'N'].map(b0 => colonne(b0)).filter(Boolean);
+          const centre = ['P', 'N'].map(b0 => colonne(b0)).filter(Boolean);
           const autres = [...new Set(salles.map(g => g.bat))].filter(b => !['P', 'Nile', 'N'].includes(b));
           // Sur le côté (Charles, 14/12) : R, le Wybran et les autres en une colonne à droite de l'esplanade, pour tenir sur une page.
           return <div className="flex flex-wrap items-start gap-3 pb-1">
