@@ -94,6 +94,35 @@ export function proposerDeplacements(id, liste, qui) {
   return { enregistres: n, deplacements: deplacementsDe(id) };
 }
 
+/** ADOPTER UN SCÉNARIO DE LA SIMULATION (Charles, 17/12/2026) : les déplacements de l'IIP sont acceptés d'emblée (au nom de qui adopte),
+ *  ceux de la HELB partent en proposition sur son lien ; un déplacement déjà décidé ne change pas ; les autres propositions restent.
+ *  `retoucher` est passé par la route (les locaux, sous la clé de l'écrit APRÈS son déplacement). Tout ou rien. */
+export function adopterSimulation(id, { deplacements = [], locaux = [] } = {}, qui, retoucher, ecoleDecide = 'IIP') {
+  if (gelee(id)) throw erreur(409, 'La session de janvier est validée : rouvrez-la d’abord.');
+  if (!Array.isArray(deplacements) || !Array.isArray(locaux)) throw erreur(400, 'Listes attendues.');
+  const lignes = new Map(lignesDe(id).map(l => [cleActivite(l), l]));
+  const decides = new Set(db.prepare("SELECT cle FROM salles_examens_deplacement WHERE simulation_id = ? AND statut <> 'propose'").all(id).map(x => x.cle));
+  const up = db.prepare(`INSERT INTO salles_examens_deplacement (simulation_id, cle, ecole, date, h1, h2, gain, raison, statut, propose_par, decide_par, decide_le)
+    VALUES (?,?,?,?,?,?,NULL,?,?,?,?,${"CASE WHEN ? = 'accepte' THEN datetime('now') ELSE NULL END"})
+    ON CONFLICT(simulation_id, cle) DO UPDATE SET date = excluded.date, h1 = excluded.h1, h2 = excluded.h2, raison = excluded.raison, statut = excluded.statut,
+      propose_par = excluded.propose_par, propose_le = datetime('now'), decide_par = excluded.decide_par, decide_le = excluded.decide_le, motif = NULL`);
+  let acceptes = 0, proposes = 0, poses = 0; const ignores = [];
+  db.transaction(() => {
+    for (const d of deplacements.slice(0, 500)) {
+      const l = lignes.get(String(d.cle || ''));
+      if (!l || decides.has(d.cle)) { ignores.push(d.cle); continue; }
+      const date = String(d.date || ''), h1 = Math.round(Number(d.h1)), h2 = Math.round(Number(d.h2));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !(h1 >= 0 && h2 > h1 && h2 <= 24 * 60)) throw erreur(400, 'Déplacement invalide.');
+      const ecole = ecoleDe(l), statut = ecoleDecide === '*' || ecole === ecoleDecide ? 'accepte' : 'propose';
+      up.run(id, d.cle, ecole, date, h1, h2, String(d.raison || 'Simulation de la session').slice(0, 300), statut, qui, statut === 'accepte' ? qui : null, statut);
+      if (statut === 'accepte') acceptes++; else proposes++;
+    }
+    for (const x of locaux.slice(0, 500)) { retoucher(id, { cle: String(x.cle || ''), locaux: x.locaux }, qui, { lignesAvecDeplacements: true }); poses++; }
+    journal(id, qui, `Simulation adoptée : ${acceptes} déplacement${acceptes > 1 ? 's' : ''} accepté${acceptes > 1 ? 's' : ''}, ${proposes} proposé${proposes > 1 ? 's' : ''} à l’autre école, ${poses} écrit${poses > 1 ? 's' : ''} aux locaux fixés`);
+  })();
+  return { acceptes, proposes, locaux: poses, ignores, deplacements: deplacementsDe(id) };
+}
+
 /** Accepter ou refuser un déplacement (un refus se motive) ; `statut` « propose » le remet à décider. `ecole` borne qui décide quoi. */
 export function deciderDeplacement(id, { cle, statut, motif }, qui, ecole = null) {
   if (gelee(id)) throw erreur(409, 'La session de janvier est validée : rouvrez-la d’abord.');

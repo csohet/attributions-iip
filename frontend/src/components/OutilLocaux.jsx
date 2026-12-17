@@ -14,12 +14,13 @@ import { demander, saisir } from '../lib/dialogue.jsx';
 import { Fenetre, EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide, RailLateral } from './ui.jsx';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { reglageComplet, effectifsAvecPertes, bilanPertes, placesPerdues, uesPourExceptions, BLOCS_ABANDON, TAUX_DEFAUT, MOIS_Q2, reste } from '../lib/pertesLocaux.js';
-import { IconChevronRight, IconChevronDown, IconGripVertical, IconLink, IconSchool, IconCalendarWeek, IconUsers, IconArrowsShuffle, IconUserCheck, IconScale, IconPrinter } from '@tabler/icons-react';
+import { IconChevronRight, IconChevronDown, IconGripVertical, IconLink, IconSchool, IconCalendarWeek, IconUsers, IconArrowsShuffle, IconUserCheck, IconScale, IconPrinter, IconFlask } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 import StatsSalles from './StatsSalles.jsx';
 import SessionJanvier, { DepotExamens } from './SessionJanvier.jsx';
 import GestionExamens from './GestionExamens.jsx';
+import SimulerSession from './SimulerSession.jsx';
 import HoraireSurMesure from './HoraireSurMesure.jsx';
 import PersonnesExamens from './PersonnesExamens.jsx';
 import ChargeExamens from './ChargeExamens.jsx';
@@ -92,7 +93,7 @@ const PARTIES = [
     ['retoucher', 'Retoucher', IconPencil], ['valider', 'Valider', IconLock]] },
   // LES EXAMENS (Charles, 14/12 : « un onglet spécial examens », avec Vanessa) : la session de janvier, que Hyperplanning ne gère pas.
   { cle: 'examens', libelle: 'Les examens', icone: IconSchool, examens: true, vues: [
-    ['janvier', 'La session', IconSchool], ['gestion', 'Les locaux et les bancs', IconUsers], ['surveillants', 'Les surveillants', IconUserCheck],
+    ['janvier', 'La session', IconSchool], ['gestion', 'Les locaux et les bancs', IconUsers], ['surveillants', 'Les surveillants', IconUserCheck], ['simuler', 'Simuler', IconFlask],
     ['imprimer', 'Imprimer', IconPrinter, 'imprimer'], ['exvalider', 'Valider', IconLock]] },
   { cle: 'regarder', libelle: 'Regarder', icone: IconMap, vues: [['maintenant', 'Le campus maintenant', IconDoor], ['stats', 'Les statistiques', IconChartBar]] },
 ];
@@ -269,6 +270,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {vue === 'surveillants' && onglet('surveillants') === 'mesure' && <HoraireSurMesure key={`m${simulationId || jeton}`} donnees={donnees} simulationId={exSim} jeton={exJeton} code={code} onDonnees={onDonnees} />}
       {vue === 'surveillants' && onglet('surveillants') === 'personnes' && <PersonnesExamens key={`p${simulationId}`} donnees={donnees} simulationId={exSim} onDonnees={onDonnees} />}
       {vue === 'surveillants' && onglet('surveillants') === 'charge' && <ChargeExamens key={`c${simulationId}`} donnees={donnees} simulationId={exSim} />}
+      {vue === 'simuler' && <SimulerSession key={`s${simulationId || jeton}`} donnees={donnees} simulationId={exSim} onDonnees={onDonnees} />}
       {vue === 'imprimer' && complet && <ImpressionSalles simulationInitiale={ID_LIEN} familleInitiale="examens" />}
       {vue === 'exvalider' && <ValiderExamens donnees={donnees} simulationId={exSim} onDonnees={onDonnees} aller={aller} />}
       {/* 4 REGARDER */}

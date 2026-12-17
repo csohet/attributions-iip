@@ -54,6 +54,11 @@ export function retoucher(id, { cle, locaux }, qui) {
   const s = db.prepare('SELECT examens FROM salles_simulation WHERE id = ?').get(id);
   if (!s?.examens) throw erreur(404, 'Aucun horaire des examens déposé sur cette simulation.');
   const x = JSON.parse(s.examens);
+  // Les écrits déplacés (déplacement accepté) portent leur nouvelle date et heure à l'écran : leur clé se lit après le déplacement.
+  try {
+    const acc = new Map(db.prepare("SELECT cle, date, h1, h2 FROM salles_examens_deplacement WHERE simulation_id = ? AND statut = 'accepte'").all(id).map(d => [d.cle, d]));
+    for (const y of x.lignes) { const d = acc.get(cleActivite(y)); if (d) Object.assign(y, { date: d.date, h1: d.h1, h2: d.h2 }); }
+  } catch { /* table pas encore là */ }
   const l = x.lignes.find(y => cleActivite(y) === cle);
   if (!l) throw erreur(404, 'Activité introuvable dans l’horaire déposé.');
   const quoi = `${l.date} ${heure(l.h1)} · ${l.section} ${l.annee || ''} · ${String(l.intitule).slice(0, 80)}`;
