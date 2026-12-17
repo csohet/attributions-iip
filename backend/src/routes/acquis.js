@@ -23,6 +23,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { sansNonAdmis, nonAdmisDe, aDeliberer, valorisesDeLUE, toutDispenses } from '../lib/nonAdmis.js';
+import { dispensesDeLUE } from '../lib/dispenses.js';
 import { delaisSessions } from '../lib/delaisSessions.js';
 import { niveauxEffectifs } from './capitalisation.js';
 import { Router } from 'express';
@@ -6059,8 +6060,14 @@ r.get('/deliberation/ue/:ueNum', authRequired, (req, res) => {
     groupesUE = [...new Set(grpRows.map(g0 => g0.groupe_code))].sort();
   } catch { /* pas encore de répartition par cours : pas de filtre */ }
 
+  /* LE COURS DISPENSÉ SE DIT (Charles, 17 décembre 2026, délibérations de psychomotricité du 14/12 : « deux étudiants qui avaient
+     des VA ne voyaient pas leur note ») : un cours couvert par une VA partielle ou un report restait vide dans la feuille. Chaque
+     étudiant porte ses dispenses, cours par cours ; l'écran y écrit la mention. Le calcul ne change pas. */
+  const dispUE = (() => { try { return dispensesDeLUE(ueNum, annee); } catch { return new Map(); } })();
   const lignes = etudiants.map(e => {
     const d = delibererUE(e.id, ueNum, annee, session);
+    const dsp = dispUE.get(e.id);
+    d.dispenses = dsp ? Object.fromEntries([...dsp.cours]) : {};
     const ailleurs = (dejaFaveur[e.id] || []).sort((a, b) => a - b)
       .map(n => ({ ue_num: n, ue_nom: nomUE[n] || null }));
     return { ...e, ...d,
