@@ -204,7 +204,7 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
                 })}
               </div>)}
             <div className="flex justify-end">
-              <button type="button" className="bouton-fort" disabled={occupe} onClick={() => {
+              <button type="button" className="bouton bouton-fort" disabled={occupe} onClick={() => {
                 const choixDe = a => (a.nom in choixAmbigu ? choixAmbigu[a.nom] : (a.suggere || ''));
                 const tapes = P.ambigus.filter(a => (ecritAmbigu[a.nom] || '').trim()).map(a => ({ complet: ecritAmbigu[a.nom].replace(/\s+/g, ' ').trim(), ecole: null, variantes: [a.nom] }));
                 const choisis = [...tapes, ...P.ambigus.filter(a => !(ecritAmbigu[a.nom] || '').trim() && choixDe(a)).map(a => {
@@ -239,7 +239,7 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
                 <input className="controle w-56" value={libre[g.signature] || ''} onChange={e => setLibre(s => ({ ...s, [g.signature]: e.target.value }))}
                   placeholder="ou écrire le nom complet" aria-label="Nom complet à garder" />
                 <div className="flex gap-2">
-                  <button type="button" className="bouton-fort" disabled={occupe} onClick={() => reunir(g)}>Réunir</button>
+                  <button type="button" className="bouton bouton-fort" disabled={occupe} onClick={() => reunir(g)}>Réunir</button>
                   <button type="button" className="bouton" onClick={() => ecarter(g)}>Ce ne sont pas les mêmes</button>
                 </div>
               </div>);

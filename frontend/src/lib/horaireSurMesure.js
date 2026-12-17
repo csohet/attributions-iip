@@ -215,6 +215,7 @@ export function nomsProches(x, y) {
   return !pa.length || !pb.length || pa.some(i => pb.includes(i));
 }
 /** Un nom qui ne dit rien du prénom (« DUPONT », « Mme DUPONT ») : il ne se rattache qu'à un seul groupe, jamais il n'en réunit deux. */
+const EQUIPE = /^\s*[ée]quipe\b/i;
 const sansPrenom = n => { const a = analyserNom(n); return !a.inits.length && a.longs.length <= 1; };
 /** Toutes les personnes que nomme la session (titulaires, surveillants du fichier, surveillances posées), avec leur nombre d'apparitions,
  *  et les groupes de noms proches encore à confirmer. `ecartes` : les groupes déjà jugés « pas les mêmes » (leurs signatures). */
@@ -231,7 +232,8 @@ export function personnesDeLaSession(D, nomsDe, ecartes = new Set()) {
   for (const n of noms) for (const m of analyserNom(n).longs) { const t = m.slice(0, 2); (parTete.get(t) || parTete.set(t, []).get(t)).push(n); }
   const paires = [];
   for (const L of parTete.values()) for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) {
-    if (L[i] !== L[k] && nomsProches(L[i], L[k])) paires.push([L[i], L[k]]);
+    // « Équipe SI », « Équipe sage-femme » : des équipes, pas des personnes — jamais réunies entre elles.
+    if (L[i] !== L[k] && !EQUIPE.test(L[i]) && !EQUIPE.test(L[k]) && nomsProches(L[i], L[k])) paires.push([L[i], L[k]]);
   }
   for (const [a, b] of paires) if (!sansPrenom(a) && !sansPrenom(b)) pere.set(racine(a), racine(b));
   for (const n of noms.filter(sansPrenom)) {

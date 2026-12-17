@@ -166,7 +166,7 @@ export default function HoraireSurMesure({ donnees: D0, simulationId, jeton = nu
               <tbody>{retenus.map(d => ligneDepl(d, true))}</tbody>
             </Tableau>}
             <div className="flex items-center gap-2 flex-wrap">
-              <button type="button" className="bouton-fort" disabled={occupe || !retenus.length} onClick={enregistrer}>Proposer ces {retenus.length} déplacements aux écoles</button>
+              <button type="button" className="bouton bouton-fort" disabled={occupe || !retenus.length} onClick={enregistrer}>Proposer ces {retenus.length} déplacements aux écoles</button>
               <button type="button" className="bouton" onClick={() => setCalcul(null)}>Laisser</button>
               <span className="text-second text-slate-500">Les déplacements encore « à décider » sont remplacés ; ceux déjà acceptés ou refusés restent.</span>
             </div>
@@ -231,7 +231,7 @@ export default function HoraireSurMesure({ donnees: D0, simulationId, jeton = nu
                 <Td className="font-semibold whitespace-nowrap">{p.local}</Td><Td>{p.nom}</Td><Td className="text-second text-slate-500">{p.raison}</Td></Tr>)}</tbody>
             </Tableau>
             <div className="flex items-center gap-2 flex-wrap">
-              <button type="button" className="bouton-fort" disabled={occupe || !prop.propositions.length} onClick={poser}>Poser ces {prop.propositions.length} surveillances</button>
+              <button type="button" className="bouton bouton-fort" disabled={occupe || !prop.propositions.length} onClick={poser}>Poser ces {prop.propositions.length} surveillances</button>
               <button type="button" className="bouton" onClick={() => setProp(null)}>Laisser</button>
               <span className="text-second text-slate-500">Posées, elles se retirent une à une dans le gestionnaire. Les heures de chacun : Éditions → « Les surveillants : heures et charge ».</span>
             </div>
