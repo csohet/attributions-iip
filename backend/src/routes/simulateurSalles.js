@@ -14,7 +14,7 @@ import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
 import { completerJanvier } from '../lib/completerJanvier.js';
 import { migrerSurveillancesJanvier, bancsExamens, poserBancs, poserDamier, modelesExamens, poserModelesExamens, poserRegleSurveillants, modelesDeDepart, chargesEnseignants, poserSurveillant, defaireSurveillant, surveillancesPosees } from '../lib/surveillancesJanvier.js';
-import { migrerHoraireSurMesure, migrerPersonnesExamens, personnesExamens, reunirNoms, separerNom, poserPersonne, chargesSaisies, proposerDeplacements, deciderDeplacement, poserRenfort, disponibilitesExamens, poserSurveillances, deplacementsDe } from '../lib/horaireSurMesure.js';
+import { migrerHoraireSurMesure, migrerPersonnesExamens, personnesExamens, reunirNoms, separerNom, poserPersonne, chargesSaisies, proposerDeplacements, deciderDeplacement, adopterSimulation, poserRenfort, disponibilitesExamens, poserSurveillances, deplacementsDe } from '../lib/horaireSurMesure.js';
 import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier, viderJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
 import { migrerLocauxCampus, listeLocaux, poserLocal, poserRapprochement, poserLocalPlan, locauxDesPlansCorriges, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
@@ -262,6 +262,7 @@ r.delete('/:id/examens/surveillants/:sid', ...gerer, essaye((id, req) => defaire
 r.get('/:id/examens/disponibilites', ...gerer, essaye((id, req) => disponibilitesExamens(id, { du: req.query.du, au: req.query.au })));
 r.put('/:id/examens/deplacements', ...gerer, essaye((id, req) => proposerDeplacements(id, req.body?.deplacements, qui(req))));
 r.put('/:id/examens/deplacement', ...gerer, essaye((id, req) => deciderDeplacement(id, req.body || {}, qui(req), req.user?.lien_salles ? null : 'IIP')));   // le lien « accès complet » décide pour les deux écoles
+r.post('/:id/examens/simulation/adopter', ...gerer, essaye((id, req) => adopterSimulation(id, req.body || {}, qui(req), retoucher, req.user?.lien_salles ? '*' : 'IIP')));
 r.put('/:id/examens/renfort', ...gerer, essaye((id, req) => poserRenfort(id, req.body || {}, qui(req))));
 r.post('/:id/examens/surveillants/lot', ...gerer, essaye((id, req) => poserSurveillances(id, req.body?.surveillances, qui(req), poserSurveillant)));
 r.post('/:id/examens/valider', ...gerer, essaye((id, req) => validerJanvier(id, qui(req))));
