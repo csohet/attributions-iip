@@ -27,6 +27,7 @@ export default function HoraireSurMesure({ donnees: D0, simulationId, jeton = nu
   const [prop, setProp] = useState(null);             // la proposition de surveillants
   const [renfort, setRenfort] = useState('');
   const [maxRenfort, setMaxRenfort] = useState(16);
+  const [plafond, setPlafond] = useState(() => Number(typeof localStorage !== 'undefined' && localStorage.getItem('lucie.examens.plafond')) || 3);
   const [auteur, setAuteur] = useState(() => (typeof localStorage !== 'undefined' && localStorage.getItem('lucie.salles.auteur')) || '');
   const [occupe, setOccupe] = useState(false);
 
@@ -85,7 +86,7 @@ export default function HoraireSurMesure({ donnees: D0, simulationId, jeton = nu
   const compte = st => enregistres.filter(d => d.statut === st && (ecole === 'tous' || d.ecole === ecole)).length;
 
   /* 2. Les surveillants */
-  const proposer = () => setProp(proposerSurveillants(S, dispo, { maxRenfort: Math.max(0, Number(maxRenfort) || 0) * 60 }));
+  const proposer = () => setProp(proposerSurveillants(S, dispo, { maxRenfort: Math.max(0, Number(maxRenfort) || 0) * 60, D, plafond: Math.max(1, Number(plafond) || 3) }));
   const poser = async () => {
     setOccupe(true);
     try {
@@ -202,13 +203,17 @@ export default function HoraireSurMesure({ donnees: D0, simulationId, jeton = nu
             <span className="text-second text-slate-500 ml-2">au plus</span>
             <input className="controle w-16" type="number" min="0" max="200" value={maxRenfort} onChange={e => { setMaxRenfort(e.target.value); setProp(null); }} aria-label="Heures au plus par renfort" />
             <span className="text-second text-slate-500">h chacun</span>
+            <span className="text-second text-slate-500 ml-4">qui corrige : au plus</span>
+            <input className="controle w-16" type="number" min="1" max="10" value={plafond} onChange={e => { setPlafond(e.target.value); setProp(null); try { localStorage.setItem('lucie.examens.plafond', e.target.value); } catch { /* */ } }} aria-label="Demi-journées de surveillance par semaine pour qui corrige" />
+            <span className="text-second text-slate-500">demi-journées de surveillance par semaine</span>
           </div>
+          <p className="text-second text-slate-500">Interroger et corriger comptent dans le dû : une demi-journée (4 h) de correction par écrit dont il est titulaire, et le temps de ses oraux.</p>
           {sansCharge && <Encadre etat="surveiller">Lucie ne connaît la charge d’aucun enseignant pour l’année de cette période (aucune attribution) : seuls les renforts peuvent être proposés.</Encadre>}
           {prop && <>
             <p className="text-sm"><b>{prop.propositions.length}</b> surveillance{prop.propositions.length > 1 ? 's' : ''} proposée{prop.propositions.length > 1 ? 's' : ''}
               {' '}({prop.propositions.filter(p => p.renfort).length} par des renforts) ; <b>{prop.restent}</b> encore à trouver.</p>
             {(prop.enseignants.some(e => e.ajoute > 0 || e.fait > 0) || prop.renforts.some(r => r.ajoute > 0)) && <Tableau className="!border-0 !rounded-none" dense>
-              <TableauEntete><Th>Enseignant</Th><Th align="droite">Charge</Th><Th align="droite">Dû</Th><Th align="droite">Déjà</Th><Th align="droite">Proposé</Th><Th align="droite">Reste</Th></TableauEntete>
+              <TableauEntete><Th>Enseignant</Th><Th align="droite">Charge</Th><Th align="droite">Dû</Th><Th align="droite">Oraux</Th><Th align="droite">Correction</Th><Th align="droite">Déjà (tout)</Th><Th align="droite">Proposé</Th><Th align="droite">Reste</Th></TableauEntete>
               <tbody>
                 {prop.enseignants.filter(e => e.ajoute > 0 || e.fait > 0).map(e => {
                   const reste = e.du - e.fait - e.ajoute;
@@ -216,13 +221,15 @@ export default function HoraireSurMesure({ donnees: D0, simulationId, jeton = nu
                     <Td>{String(e.nom).toUpperCase()} {e.prenom}</Td>
                     <Td align="droite" className="tabular-nums">{String(e.etp).replace('.', ',')} ETP</Td>
                     <Td align="droite" className="tabular-nums">{hm(e.du)}</Td>
+                    <Td align="droite" className="tabular-nums">{e.oral ? hm(e.oral) : '—'}</Td>
+                    <Td align="droite" className="tabular-nums">{e.correction ? `${hm(e.correction)} (${e.ecrits})` : '—'}</Td>
                     <Td align="droite" className="tabular-nums">{hm(e.fait)}</Td>
                     <Td align="droite" className="tabular-nums">{e.ajoute ? hm(e.ajoute) : '—'}</Td>
                     <Td align="droite" className="tabular-nums" style={reste < 0 ? { color: 'var(--c-attente)' } : undefined}>{reste < 0 ? `+${hm(-reste)}` : hm(reste)}</Td>
                   </Tr>);
                 })}
                 {prop.renforts.filter(r => r.ajoute > 0).map(r => <Tr key={`r${r.nom}`}><Td>{r.nom} <span className="text-second text-slate-500">· renfort</span></Td>
-                  <Td align="droite">—</Td><Td align="droite">—</Td><Td align="droite">—</Td><Td align="droite" className="tabular-nums">{hm(r.ajoute)}</Td><Td align="droite">—</Td></Tr>)}
+                  <Td align="droite">—</Td><Td align="droite">—</Td><Td align="droite">—</Td><Td align="droite">—</Td><Td align="droite">—</Td><Td align="droite" className="tabular-nums">{hm(r.ajoute)}</Td><Td align="droite">—</Td></Tr>)}
               </tbody>
             </Tableau>}
             <Tableau className="!border-0 !rounded-none" dense>

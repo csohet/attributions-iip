@@ -126,7 +126,7 @@ export function affectationPourLeFichier(P) {
 export const estNombreSurv = x => /^\d+(\s+surveillants?\b.*)?$/i.test(String(x).trim());
 /** Deux personnes dans une même case, séparées par un tiret (« A.Dupont - B.Martin », « A.Dupont-B.Martin ») ; un nom composé
  *  (« Van-Damme ») reste entier : le tiret ne sépare que devant une initiale suivie d'un point, ou entouré d'espaces. */
-export const SEP_PERSONNES = /\s+-\s+|-(?=[A-Za-zÀ-ÿ]\.)/;
+export const SEP_PERSONNES = /\s*[+&]\s*|\s+-\s+|-(?=[A-Za-zÀ-ÿ]\.)/;
 const couperNoms = x => String(x).split(SEP_PERSONNES).map(y => y.trim()).filter(Boolean);
 export const nomsSurveillants = l => (l.surveillants || []).filter(x => !estNombreSurv(x)).flatMap(couperNoms);
 export const besoinSurveillants = l => (l.surv_besoin || 0) + (l.surveillants || []).filter(estNombreSurv).reduce((t, x) => t + Number(/^\d+/.exec(String(x).trim())[0]), 0);
@@ -377,4 +377,32 @@ export function placerDansLesBancs(plan, effectifs, disposition = plan.dispositi
     if (!mieux || p.sansBanc < mieux.sansBanc) mieux = p;
   }
   return { ...mieux, auto: true };
+}
+
+/* ─── LE TRAVAIL D'EXAMEN DE CHACUN, HORS SURVEILLANCE (Charles, 17/12/2026 : « un prof qui interroge doit aussi corriger ; s'il surveille
+ * toute la semaine, quand corrige-t-il ? » ; tranché : une demi-journée de correction par écrit dont il est titulaire ; interroger et
+ * corriger diminuent le dû de surveillance ; plafond de demi-journées de surveillance par semaine pour qui a des copies). ─── */
+export const CORRECTION_PAR_ECRIT = 240;   // minutes : une demi-journée (4 h) par écrit
+/** Par nom (tel qu'écrit, noms gardés) : { oral (minutes à interroger), ecrits [{ date, h1, intitule }] }. Un écrit en plusieurs locaux
+ *  ou plusieurs groupes à la même heure ne compte qu'une fois ; un oral, une fois par créneau. */
+export function travauxExamens(D) {
+  const par = new Map();
+  const de = n => par.get(n) || par.set(n, { oral: 0, ecrits: [], oraux: [] }).get(n);
+  const vu = new Set();
+  for (const l of D?.examens?.lignes || []) {
+    if (!l.date || l.h1 == null || l.h2 == null) continue;
+    if (l.nature === 'ecrit') for (const t of titulairesDe(l)) {
+      const k = `e|${t}|${l.date}|${l.h1}|${String(l.intitule || '').trim()}`; if (vu.has(k)) continue; vu.add(k);
+      de(t).ecrits.push({ date: l.date, h1: l.h1, h2: l.h2, intitule: l.intitule, section: l.section });
+    } else if (l.nature === 'oral') for (const t of titulairesDe(l)) {
+      const k = `o|${t}|${l.date}|${l.h1}|${l.h2}`; if (vu.has(k)) continue; vu.add(k);
+      const p = de(t); p.oral += l.h2 - l.h1; p.oraux.push({ date: l.date, h1: l.h1, h2: l.h2, intitule: l.intitule, section: l.section });
+    }
+  }
+  return par;
+}
+/** La semaine (lundi) d'une date « AAAA-MM-JJ ». */
+export function lundiDe(date) {
+  const d = new Date(`${date}T12:00:00`); const j = (d.getDay() + 6) % 7; d.setDate(d.getDate() - j);
+  return d.toISOString().slice(0, 10);
 }

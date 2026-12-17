@@ -245,8 +245,8 @@ export function poserPersonne({ nom, ecole, etp }, qui) {
 }
 
 /** Récrire les noms d'un horaire servi avec les noms gardés (titulaires, surveillants du fichier, surveillances posées). */
-const SEP_TIT = /[,;\/\n]|\s+et\s+|\s+-\s+|-(?=[A-Za-zÀ-ÿ]\.)/;
-const couper = x => String(x).split(/\s+-\s+|-(?=[A-Za-zÀ-ÿ]\.)/).map(y => y.trim()).filter(Boolean);
+const SEP_TIT = /[,;\/\n+&]|\s+et\s+|\s+-\s+|-(?=[A-Za-zÀ-ÿ]\.)/;
+const couper = x => String(x).split(/[+&]|\s+-\s+|-(?=[A-Za-zÀ-ÿ]\.)/).map(y => y.trim()).filter(Boolean);
 export function canoniserNoms(ex) {
   const { alias, personnes } = personnesExamens();
   if (!Object.keys(alias).length && !personnes.length) return;
@@ -261,11 +261,18 @@ export function canoniserNoms(ex) {
     if (!nomFam) continue;
     const k = sa(nomFam); (parNom.get(k) || parNom.set(k, new Set()).get(k)).add(full);
   }
+  // Collés par des traits d'union (« BENI-BOULENGIER-LAMBERT-LAROCK-TAHRI », « BENI-VAN DER HEYDEN ») : séparés quand au moins un
+  // morceau désigne une seule personne connue, ou dès trois morceaux (personne n'a trois noms de famille) ; un morceau inconnu
+  // reste un nom à lui. Un vrai nom double inconnu (« SOMOANO-TARNO ») reste entier (Charles, 17/12/2026 : « ce sont 5 personnes »).
   const deplier = n => {
     const t = String(n).trim();
-    if (alias[cleNom(t)] || connus.has(t) || !/^[^\s-]{3,}(-[^\s-]{3,})+$/.test(t)) return [t];
-    const parts = t.split('-').map(m => alias[cleNom(m)] || (parNom.get(sa(m))?.size === 1 ? [...parNom.get(sa(m))][0] : null));
-    return parts.every(Boolean) ? parts : [t];
+    if (alias[cleNom(t)] || connus.has(t) || !t.includes('-') || /\p{Ll}/u.test(t)) return [t];
+    const morceaux = t.split('-').map(m => m.trim());
+    if (morceaux.some(m => m.replace(/[^\p{L}]/gu, '').length < 2)) return [t];
+    const trouve = morceaux.map(m => alias[cleNom(m)] || (parNom.get(sa(m))?.size === 1 ? [...parNom.get(sa(m))][0] : null));
+    const n2 = trouve.filter(Boolean).length;
+    if (n2 < 1 && morceaux.length < 3) return [t];
+    return morceaux.map((m, i) => trouve[i] || m);
   };
   for (const l of ex.lignes || []) {
     if (l.titulaire) l.titulaire = [...new Set(String(l.titulaire).split(SEP_TIT).map(x => x.trim()).filter(Boolean).flatMap(deplier).map(c))].join(', ');
