@@ -58,7 +58,7 @@ export default function SimulerSession({ donnees: D, simulationId, onDonnees = n
   const lancer = async () => {
     setErr(null); setFait(null); setOuvert(null); setAvance(0);
     try {
-      const R = await simulerTout(D, { niveau, portee, limite: niveau >= 4 ? 9000 : 5000, auPas: x => setAvance(avecSurv ? x * 0.9 : x) });
+      const R = await simulerTout(D, { niveau, portee, limite: niveau >= 4 ? 5000 : 5000, auPas: x => setAvance(avecSurv ? x * 0.9 : x) });
       // LE DERNIER NIVEAU : les surveillants. Lucie propose qui surveille (disponibilités, charge) sur chaque horaire, et compte ce qui reste à trouver.
       if (avecSurv && simulationId) {
         const jours = [...new Set(D.examens.lignes.map(l => l.date).filter(Boolean))].sort();
