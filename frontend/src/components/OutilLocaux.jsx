@@ -192,8 +192,8 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const partie = PARTIE_DE[vue] || parties[0].cle;
   const compte = { sections: aRanger, salles: incomplets + (pub ? 0 : sallesARapprocher), controler: seancesEnDefaut, valider: actifs };
   const libelle = (v, l) => (compte[v] ? `${l} · ${compte[v]}` : l);
-  const sections = [{ items: parties.map(p => ({
-    key: `p-${p.cle}`, label: p.libelle, icon: p.icone, actif: partie === p.cle,
+  const sections = [{ items: parties.map((p, k) => ({
+    key: `p-${p.cle}`, numero: k, label: p.libelle, icon: p.icone, actif: partie === p.cle,
     onClick: () => aller(p.vues[0][0]),
     sous: partie === p.cle && p.vues.length > 1 ? p.vues.map(([v, l, ic]) => ({ key: `v-${v}`, label: libelle(v, l), icon: ic, actif: vue === v, onClick: () => aller(v) })) : undefined,
   })) }];

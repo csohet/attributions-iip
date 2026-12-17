@@ -710,7 +710,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
           numeros.clear(); let n = 0;
           for (const sec of sections) for (const it of sec.items || []) {
             if (String(it.key).startsWith('__')) continue;
-            n += 1; numeros.set(it.key, String(n));
+            n = it.numero != null ? it.numero : n + 1; numeros.set(it.key, String(n));   // un écran peut imposer son numéro (Locaux : l'entrée est 0)
             (it.sous || []).filter(x => !String(x.key).startsWith('__')).forEach((x, m) => { if (!numeros.has(x.key)) numeros.set(x.key, `${n}.${m + 1}`); });
           }
           return null;
