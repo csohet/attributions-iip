@@ -305,19 +305,22 @@ function FicheLocal({ x, D, P, places, peut, noms, simulationId, onFermer, onPos
             {!peut && essai && <div className="text-mention mt-1" style={{ color: 'var(--cp-gris)' }}>Aperçu seulement : la session est en lecture.</div>}
           </div>
           <svg viewBox={`-2 -2 ${largeur + 4} ${hauteur + 14}`} className="w-full" style={{ maxHeight: '20rem' }} role="img" aria-label={`Plan des bancs de ${x.local}`}>
-            {bancs.map(([r, c, e, libre]) => <rect key={`${r}-${c}`} x={c * (T + G)} y={yDe(r)} width={T} height={T} rx="2"
-              style={{ fill: e == null ? (libre ? '#fff' : '#EEF1F5') : couleurCursus(x.epreuves[e].l.section), opacity: e == null ? 1 : (e % 2 ? 0.7 : 1), stroke: libre ? '#B4BECB' : '#D5DAE1', strokeWidth: 0.5, strokeDasharray: libre ? '2 1.5' : undefined }} />)}
+            {bancs.map(([r, c, e, libre, v]) => <g key={`${r}-${c}`}><rect x={c * (T + G)} y={yDe(r)} width={T} height={T} rx="2"
+              style={{ fill: e == null ? (libre ? '#fff' : '#EEF1F5') : couleurCursus(x.epreuves[e].l.section), opacity: e == null ? 1 : (e % 2 ? 0.7 : 1), stroke: libre ? '#B4BECB' : '#D5DAE1', strokeWidth: 0.5, strokeDasharray: libre ? '2 1.5' : undefined }} />
+              {v && <text x={c * (T + G) + T / 2} y={yDe(r) + T * 0.72} textAnchor="middle" style={{ fill: '#fff', fontSize: T * 0.62, fontWeight: 700 }}>{v}</text>}</g>)}
             <rect x="0" y={hauteur + 6} width={largeur - G} height="5" rx="1" style={{ fill: '#C9D0D9' }} />
             <text x={largeur / 2} y={hauteur + 13.5} textAnchor="middle" style={{ fill: '#64748B', fontSize: 4 }}>tableau</text>
           </svg>
           {sansBanc > 0 && <div className="text-mention font-semibold" style={{ color: 'var(--c-refuse)' }}>{sansBanc} étudiant{sansBanc > 1 ? 's' : ''} sans banc sur ce plan</div>}
+          {place.versions?.length > 0 && <div className="text-mention font-semibold" style={{ color: 'var(--c-attente)' }}>
+            Deux questionnaires (a et b) à préparer pour : {place.versions.map(k => `${String.fromCharCode(65 + k)} · ${x.epreuves[k]?.l?.intitule || ''}`).join(' ; ')} — des étudiants de cette épreuve sont voisins ; a et b alternent, deux voisins n’ont jamais le même.</div>}
           {p && <div className="text-mention" style={{ color: 'var(--cp-gris)' }}>{nomDisposition(place.disposition)} : les bancs en pointillé restent vides. Grille des places : {p.p1} seul (une place entre){p.p2 ? `, ${p.p2} par épreuve à deux (A/B)` : ''}.</div>}
         </div>
 
         <div>
           <div className="flex items-center gap-2 mb-1">
             <b className="text-second">Surveillants</b>
-            <span className="text-mention" style={{ color: x.manque ? 'var(--c-refuse)' : 'var(--c-reussi)' }}>{Math.min(x.personnes.length, x.faut)} / {x.faut} nécessaires{x.manque ? ` · ${x.manque} à trouver` : ''}</span>
+            <span className="text-mention" style={{ color: x.manque ? 'var(--c-refuse)' : 'var(--c-reussi)' }}>{Math.min(x.personnes.length, x.faut)} / {x.faut} nécessaires{x.coteACote ? ' (côte à côte : un de plus)' : ''}{x.manque ? ` · ${x.manque} à trouver` : ''}</span>
           </div>
           {x.personnes.map(pp => <div key={pp.nom} className="flex items-center gap-2 text-second py-0.5">
             <span className="font-semibold">{pp.nom}</span><span className="text-mention" style={{ color: 'var(--cp-gris)' }}>{pp.titulaire ? 'titulaire' : 'surveillant'}{pp.pose ? ' · ajouté' : ' · du fichier'}</span>
@@ -349,16 +352,16 @@ function RegleSurveillants({ D, local, peut, onRegle, etudiants = null, compacte
   const champs = (
     <span className="inline-flex items-center gap-1 text-second">
       <input className="controle w-14" type="number" min="1" max="10" value={b.base} disabled={!peut} aria-label="Surveillants d’office" onChange={e => setBrouillon({ ...b, base: e.target.value })} />
-      <span>d’office, +1 par</span>
+      <span>d’office, au-delà de 50 étudiants +1 par</span>
       <input className="controle w-16" type="number" min="5" max="300" value={b.par} placeholder="—" disabled={!peut} aria-label="Étudiants par surveillant en plus" onChange={e => setBrouillon({ ...b, par: e.target.value })} />
       <span>étudiants</span>
       {brouillon && <button type="button" className="bouton-fort controle" onClick={enregistrer}>OK</button>}
     </span>);
   if (compacte) return (
-    <span className="inline-flex items-center gap-1 text-second" title="Surveillants par local : tant d’office, plus un par tranche d’étudiants. La règle de la session vaut pour tous les locaux qui n’ont pas la leur.">
+    <span className="inline-flex items-center gap-1 text-second" title="Surveillants par local : tant d’office, puis au-delà de 50 étudiants un de plus par tranche ; un de plus quand les étudiants sont côte à côte. La règle de la session vaut pour tous les locaux qui n’ont pas la leur.">
       <span>Surveillants</span>
       <input className="controle w-12" type="number" min="1" max="10" value={b.base} disabled={!peut} aria-label="Surveillants d’office" onChange={e => setBrouillon({ ...b, base: e.target.value })} />
-      <span>+1 par</span>
+      <span>+1 / </span>
       <input className="controle w-14" type="number" min="5" max="300" value={b.par} placeholder="—" disabled={!peut} aria-label="Étudiants par surveillant en plus" onChange={e => setBrouillon({ ...b, par: e.target.value })} />
       {brouillon && <button type="button" className="bouton-fort controle" onClick={enregistrer}>OK</button>}
     </span>);
