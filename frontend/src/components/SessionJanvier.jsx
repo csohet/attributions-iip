@@ -4,6 +4,7 @@
  * Onglet de la simulation (Lucie et lien de la HELB). La règle : `lib/sessionJanvier.js`.
  */
 import { useMemo, useRef, useState } from 'react';
+import { estLienComplet } from '../lib/lienComplet.js';
 import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite, surveillantsSession, nomsSurveillants, besoinSurveillants, surveillantsDe, surveillanceDuJour, optimiserEcrits } from '../lib/sessionJanvier.js';
 import { saisir, demander, informer } from '../lib/dialogue.jsx';
 import { COUL } from './AttributionSalles.jsx';
@@ -75,10 +76,11 @@ export function DepotExamens({ simulationId, present = false }) {
   return (
     <span className="inline-flex items-center gap-2 flex-wrap">
       <input ref={ref} type="file" accept=".xlsx" className="hidden" onChange={e => { deposer(e.target.files?.[0]); e.target.value = ''; }} />
-      <button type="button" className={`${present ? 'bouton' : 'bouton-fort'} controle`} disabled={envoi} onClick={() => ref.current?.click()}>
-        {envoi ? 'Lecture du fichier…' : present ? 'Déposer un nouvel horaire' : 'Déposer l’horaire des examens (.xlsx)'}</button>
+      {/* Remplacer ou vider l'horaire de toute la session reste à Lucie : le lien « accès complet » complète, il ne remplace pas. */}
+      {!estLienComplet() && <button type="button" className={`${present ? 'bouton' : 'bouton-fort'} controle`} disabled={envoi} onClick={() => ref.current?.click()}>
+        {envoi ? 'Lecture du fichier…' : present ? 'Déposer un nouvel horaire' : 'Déposer l’horaire des examens (.xlsx)'}</button>}
       {present && <Completer simulationId={simulationId} />}
-      {present && <button type="button" className="bouton bouton-detruire controle" disabled={envoi} onClick={vider}>Vider l’horaire</button>}
+      {present && !estLienComplet() && <button type="button" className="bouton bouton-detruire controle" disabled={envoi} onClick={vider}>Vider l’horaire</button>}
       {err && <span className="text-second" style={{ color: 'var(--c-refuse)' }}>{err}</span>}
     </span>);
 }

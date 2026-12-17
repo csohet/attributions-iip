@@ -67,7 +67,7 @@ export default function SallesPubliques() {
     fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/locaux`, { headers: codeOk ? { 'X-Code-Acces': codeOk } : {} })
       .then(r => (r.ok ? r.json() : null)).then(j => { if (j?.locaux) { poserCorrections(j.plan_locaux); setFichesLocaux(j.locaux); } }).catch(() => {});
   }, [d?.droit, jeton, codeOk]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const [etape, setEtape] = useState('libre');   // le lien de l'ASBL : le module, sans sa Configuration (réservée à Lucie)
+  const [etape, setEtape] = useState('accueil');   // le lien de l'ASBL : le module, sans ce qui se règle dans Lucie
   // LE RAIL DU MODULE se pose sous l'en-tête de cette page (pas de barre de Lucie ici) ; il est rendu dans le corps du document.
   useEffect(() => {
     if (d?.droit !== 'ecriture' && d?.droit !== 'complet') return undefined;
@@ -137,8 +137,8 @@ export default function SallesPubliques() {
           <div className="space-y-1">
             <h1 className="text-[22px] font-bold" style={{ color: C.marine }}>L’horaire des locaux du campus</h1>
             <p className="text-sm text-slate-600 max-w-3xl">{d.droit === 'complet'
-              ? 'Accès complet : l’Horaire, les Locaux, les Statistiques et les Examens (session, gestionnaire, horaire sur mesure, personnes, charge de chacun, impression des pièces). Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.'
-              : 'Le rail à gauche : l’Horaire (besoins des cours, contrôle, proposition, retouches, validation et fichier pour Hyperplanning), les Locaux et les Statistiques. Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.'}</p>
+              ? 'Accès complet : où en est la période, les salles et les besoins des cours, l’horaire des cours, les examens (session, locaux et bancs, surveillants, impression, validation) et Regarder. Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.'
+              : 'Le rail à gauche : où en est la période, les salles et les besoins des cours, l’horaire des cours (contrôle, proposition, retouches, validation et fichier pour Hyperplanning) et Regarder. Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.'}</p>
           </div>
           <OutilLocaux jeton={jeton} code={codeOk} complet={d.droit === 'complet'} donnees={d.donnees} onDonnees={x => setD(y => ({ ...y, donnees: x }))} etape={etape} setEtape={setEtape} />
         </div>)}
