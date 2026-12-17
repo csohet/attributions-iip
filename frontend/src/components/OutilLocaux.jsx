@@ -7,7 +7,7 @@
  * (`pages/SallesPubliques.jsx`, `jeton` + `code`). Tout changement passe par le registre de l'horaire (`HoraireCampus`).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { IconUpload, IconPlus, IconBuilding, IconSettings, IconCalendarTime, IconChartBar, IconShare, IconLock, IconLockOpen, IconFileSpreadsheet,
+import { IconUpload, IconPlus, IconBuilding, IconGauge, IconSettings, IconCalendarTime, IconChartBar, IconShare, IconLock, IconLockOpen, IconFileSpreadsheet,
   IconCalendar, IconMapPin, IconTrendingDown, IconListDetails, IconAlertTriangle, IconArrowsExchange, IconPencil, IconList, IconMap, IconDoor, IconArmchair, IconArrowsDiff } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { demander, saisir } from '../lib/dialogue.jsx';
@@ -28,6 +28,7 @@ import { ID_LIEN } from '../lib/lienComplet.js';
 import { ImpactQ1 } from './AttributionSalles.jsx';
 import PlansCampus from './PlansCampus.jsx';
 import { locauxDesPlans, propositionDuPlan, poserCorrections, codeLocal } from '../lib/plansCampus.js';
+import { proposerSessionJanvier, chiffresSession, nomsSurveillants } from '../lib/sessionJanvier.js';
 import { formationsParLigne, cleCours, effectifsParLigne, controler, proposer, besoinDe, NATURES } from '../lib/locauxCampus.js';
 
 const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -73,31 +74,42 @@ const sectionDe = dip => String(dip || 'Sans formation').replace(/[\s-]*\b(bloc|
 const enBase64 = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(new Error('Fichier illisible.')); r.readAsDataURL(f); });
 
 /**
- * LES QUATRE PARTIES DU MODULE (proposition IIP/DIR/2026-27/008, 14 décembre 2026), rangées dans le rail comme les autres axes de Lucie :
- *   1 Configuration — ce qu'on règle une fois par période (Lucie seulement) ;
- *   2 Horaire — le parcours validé le 13 décembre : besoins, contrôler, placer, retoucher, valider ;
- *   3 Locaux — le registre, les plans, ce qui est libre ;
- *   4 Statistiques — l'occupation, les places perdues, les pertes d'effectifs, ce que la proposition aurait changé.
- * Le rail numérote tout seul (1, 1.1…). Les actions de l'écran ouvert descendent dans le rail, sous les parties.
+ * UNE ENTRÉE ET QUATRE ESPACES, rangés par moment de l'année (maquette validée le 17 décembre 2026) :
+ *   0 Où en est la période — l'état de l'horaire et de la session, ce qui reste à faire, les alertes ;
+ *   1 Préparer — une fois par période : la période, les sections, les salles, les besoins des cours, les accès ;
+ *   2 L'horaire des cours — classe, contrôler, placer, retoucher, valider ;
+ *   3 Les examens — la session, les locaux et les bancs, les surveillants, imprimer, valider ;
+ *   4 Regarder — le campus maintenant (libre, plans, 3D), les statistiques.
+ * Un lien ouvre des espaces entiers (`partiesDeLaPorte`). Le rail numérote tout seul (0, 1.1…).
  */
 const PARTIES = [
-  { cle: 'config', libelle: 'Configuration', icone: IconSettings, lucie: true, vues: [
-    ['periode', 'La période', IconCalendar], ['sections', 'Les sections', IconLink], ['rapprocher', 'Rapprocher les salles', IconMapPin], ['pertes', 'Effectifs et pertes', IconTrendingDown], ['acces', 'Les accès', IconShare]] },
-  { cle: 'horaire', libelle: 'Horaire', icone: IconCalendarTime, vues: [
-    ['classe', 'L’horaire d’une classe', IconCalendarWeek], ['cours', 'Les besoins des cours', IconListDetails], ['controler', 'Contrôler', IconAlertTriangle], ['placer', 'Placer', IconArrowsExchange], ['retoucher', 'Retoucher', IconPencil], ['valider', 'Valider', IconLock]] },
-  { cle: 'locaux', libelle: 'Locaux', icone: IconBuilding, vues: [
-    ['registre', 'Le registre', IconList], ['plans', 'Plans, élévation, 3D', IconMap], ['libre', 'Libre maintenant', IconDoor]] },
-  { cle: 'stats', libelle: 'Statistiques', icone: IconChartBar, vues: [
-    ['occupation', 'L’occupation', IconChartBar], ['perdues', 'Les places perdues', IconArmchair], ['bilan', 'Les pertes d’effectifs', IconTrendingDown], ['impact', 'Ce que la proposition aurait changé', IconArrowsDiff]] },
+  { cle: 'accueil', libelle: 'Où en est la période', icone: IconGauge, vues: [['accueil', 'Où en est la période', IconGauge]] },
+  { cle: 'preparer', libelle: 'Préparer', icone: IconSettings, vues: [
+    ['periode', 'La période', IconCalendar, 'lucie'], ['sections', 'Les sections', IconLink, 'lucie'], ['salles', 'Les salles', IconBuilding],
+    ['cours', 'Les besoins des cours', IconListDetails], ['acces', 'Les accès', IconShare, 'lucie']] },
+  { cle: 'horaire', libelle: 'L’horaire des cours', icone: IconCalendarTime, vues: [
+    ['classe', 'L’horaire d’une classe', IconCalendarWeek], ['controler', 'Contrôler', IconAlertTriangle], ['placer', 'Placer', IconArrowsExchange],
+    ['retoucher', 'Retoucher', IconPencil], ['valider', 'Valider', IconLock]] },
   // LES EXAMENS (Charles, 14/12 : « un onglet spécial examens », avec Vanessa) : la session de janvier, que Hyperplanning ne gère pas.
-  { cle: 'examens', libelle: 'Examens', icone: IconSchool, vues: [['janvier', 'La session de janvier', IconSchool], ['gestion', 'Le gestionnaire', IconUsers], ['mesure', 'L’horaire sur mesure', IconArrowsShuffle], ['personnes', 'Les personnes', IconUserCheck], ['charge', 'La charge de chacun', IconScale]] },
+  { cle: 'examens', libelle: 'Les examens', icone: IconSchool, examens: true, vues: [
+    ['janvier', 'La session', IconSchool], ['gestion', 'Les locaux et les bancs', IconUsers], ['surveillants', 'Les surveillants', IconUserCheck],
+    ['imprimer', 'Imprimer', IconPrinter, 'imprimer'], ['exvalider', 'Valider', IconLock]] },
+  { cle: 'regarder', libelle: 'Regarder', icone: IconMap, vues: [['maintenant', 'Le campus maintenant', IconDoor], ['stats', 'Les statistiques', IconChartBar]] },
 ];
-const PARTIE_DE = { ...Object.fromEntries(PARTIES.flatMap(p => p.vues.map(([v]) => [v, p.cle]))), imprimer: 'examens' };   // « imprimer » : le lien « accès complet » seul
+/** LES ÉCRANS RÉUNIS EN ONGLETS (maquette validée le 17/12/2026) : chaque ancienne clé retrouve son espace et son onglet. */
+const ONGLETS = {
+  salles: [['registre', 'Le registre'], ['rapprocher', 'Rapprocher les salles', 'lucie']],
+  maintenant: [['libre', 'Libre maintenant'], ['plans', 'Plans, élévation, 3D']],
+  stats: [['occupation', 'L’occupation'], ['perdues', 'Les places perdues'], ['bilan', 'Les pertes d’effectifs'], ['impact', 'Ce que la proposition aurait changé'], ['pertes', 'Le réglage des pertes', 'lucie']],
+  surveillants: [['mesure', 'Déplacer et répartir'], ['personnes', 'Les personnes'], ['charge', 'La charge de chacun']],
+};
+const ONGLET_DE = Object.fromEntries(Object.entries(ONGLETS).flatMap(([v, l]) => l.map(([o]) => [o, v])));
+const PARTIE_DE = Object.fromEntries(PARTIES.flatMap(p => p.vues.map(([v]) => [v, p.cle])));
 /** Les vues qui lisent l'horaire d'Hyperplanning : sans export déposé, elles l'attendent. */
-const AVEC_HORAIRE = new Set(['classe', 'controler', 'placer', 'retoucher', 'valider', 'occupation', 'perdues', 'bilan', 'impact']);
+const AVEC_HORAIRE = new Set(['classe', 'controler', 'placer', 'retoucher', 'valider', 'stats']);
 /** Une ancienne étape (lien gardé, sessionStorage) retrouve sa vue. */
-const ANCIENNES = { locaux: 'libre', horaire: 'retoucher' };
-export const vueLocaux = v => (PARTIE_DE[v] ? v : ANCIENNES[v] || null);
+const ANCIENNES = { locaux: 'maintenant', horaire: 'retoucher' };
+export const vueLocaux = v => (PARTIE_DE[v] ? v : ONGLET_DE[v] || ANCIENNES[v] || null);
 
 export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonnees, etapePeriode = null, etape, setEtape, onTitreVue = null, complet = false }) {
   const pub = !!jeton;
@@ -132,8 +144,10 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   // Les actions du rail qui ouvrent quelque chose DANS une vue (ajouter un local, importer) : un compteur que la vue écoute.
   const [demande, setDemande] = useState({ cle: null, n: 0 });
   const demander2 = cle => setDemande(d => ({ cle, n: d.n + 1 }));
-  const vue = vueLocaux(etape) || (pub ? 'libre' : 'periode');
-  const aller = v => setEtape(v);
+  const vue = vueLocaux(etape) || 'accueil';
+  // L'onglet ouvert de chaque écran réuni ; une ancienne clé (« pertes », « plans »…) ouvre son écran sur le bon onglet.
+  const [onglets, setOnglets] = useState(() => (ONGLET_DE[etape] ? { [ONGLET_DE[etape]]: etape } : {}));
+  const aller = v => { if (ONGLET_DE[v]) setOnglets(o => ({ ...o, [ONGLET_DE[v]]: v })); setEtape(vueLocaux(v) || v); };
   const versAgenda = salle => { setSalleAgenda(salle); setFaceH('agenda'); aller('retoucher'); };
   const chargerLocaux = () => appel('locaux').then(x => { poserCorrections(x?.plan_locaux); setLoc(x); });
   useEffect(() => {
@@ -169,16 +183,26 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
 
   // LE RAIL : les parties visibles pour cette porte, leurs rubriques sous la partie ouverte, puis les actions de la vue.
   // Le lien « accès complet » : les examens comme dans Lucie, et une vue pour imprimer leurs pièces (pas d'Éditions hors de Lucie).
-  const parties = PARTIES.filter(p => !(p.lucie && pub)).map(p => (complet && p.cle === 'examens' ? { ...p, vues: [...p.vues, ['imprimer', 'Imprimer les pièces', IconPrinter]] } : p));
+  // CE QUE CHAQUE PORTE OUVRE : Lucie tout ; le lien de l'ASBL l'entrée, les salles et les besoins, l'horaire, Regarder ; le lien
+  // « accès complet » les examens en plus, avec leur impression (pas d'Éditions hors de Lucie).
+  const parties = PARTIES.filter(p => !pub || !p.examens || complet)
+    .map(p => ({ ...p, vues: p.vues.filter(([, , , q]) => (q === 'lucie' ? !pub : q === 'imprimer' ? complet : true)) }))
+    .filter(p => p.vues.length);
   const exSim = complet ? ID_LIEN : simulationId, exJeton = complet ? null : jeton;
   const partie = PARTIE_DE[vue] || parties[0].cle;
-  const compte = { periode: null, sections: aRanger, rapprocher: sallesARapprocher, registre: incomplets, controler: seancesEnDefaut, valider: actifs };
+  const compte = { sections: aRanger, salles: incomplets + (pub ? 0 : sallesARapprocher), controler: seancesEnDefaut, valider: actifs };
   const libelle = (v, l) => (compte[v] ? `${l} · ${compte[v]}` : l);
   const sections = [{ items: parties.map(p => ({
     key: `p-${p.cle}`, label: p.libelle, icon: p.icone, actif: partie === p.cle,
     onClick: () => aller(p.vues[0][0]),
-    sous: partie === p.cle ? p.vues.map(([v, l, ic]) => ({ key: `v-${v}`, label: libelle(v, l), icon: ic, actif: vue === v, onClick: () => aller(v) })) : undefined,
+    sous: partie === p.cle && p.vues.length > 1 ? p.vues.map(([v, l, ic]) => ({ key: `v-${v}`, label: libelle(v, l), icon: ic, actif: vue === v, onClick: () => aller(v) })) : undefined,
   })) }];
+  const onglet = v => { const l = (ONGLETS[v] || []).filter(([, , q]) => q !== 'lucie' || !pub); return l.find(([o]) => o === onglets[v])?.[0] || l[0]?.[0]; };
+  const barreOnglets = v => { const l = (ONGLETS[v] || []).filter(([, , q]) => q !== 'lucie' || !pub); return l.length > 1 && (
+    <div className="flex items-center gap-1 border-b overflow-x-auto" style={{ borderColor: 'var(--cp-filet, #DCE2EA)' }} role="tablist">
+      {l.map(([o, t]) => <button key={o} type="button" role="tab" aria-selected={onglet(v) === o} className={onglet(v) === o ? 'onglet-page onglet-page-actif' : 'onglet-page'}
+        onClick={() => setOnglets(x => ({ ...x, [v]: o }))}>{t}</button>)}
+    </div>); };
   const telecharger = async () => {
     setErreur(null);
     try {
@@ -190,7 +214,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   };
   const actions = [
     ...(!pub && simulationId ? [{ key: 'acces', label: 'Donner un accès', icon: IconShare, onClick: () => aller('acces') }] : []),
-    ...(ecriture && partie === 'locaux' ? [
+    ...(ecriture && vue === 'salles' ? [
       { key: 'ajouter-local', label: 'Ajouter un local', icon: IconPlus, onClick: () => { aller('registre'); demander2('ajouter-local'); } },
       { key: 'importer-locaux', label: 'Importer des locaux', icon: IconUpload, onClick: () => { aller('registre'); demander2('importer-locaux'); } }] : []),
     ...(ecriture && vue === 'cours' ? [{ key: 'importer-besoins', label: 'Importer des besoins', icon: IconUpload, onClick: () => demander2('importer-besoins') }] : []),
@@ -201,7 +225,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
 
   const majHoraire = j => { if (j.horaire) setH(x => ({ ...j.horaire, ecriture: x?.ecriture ?? j.horaire.ecriture })); if (j.donnees) onDonnees?.(j.donnees); };
   // Le titre de la vue reprend le numéro du rail (« 2.3 Placer ») ; une vue hors des parties de cette porte n'a pas de numéro.
-  const titreVueCalc = PARTIES.flatMap(p => p.vues.map(([v, l], i) => [v, parties.includes(p) ? `${parties.indexOf(p) + 1}.${i + 1} ${l}` : l])).find(([v]) => v === vue)?.[1];
+  const titreVueCalc = parties.flatMap((p, k) => p.vues.map(([v, l], i) => [v, p.vues.length > 1 ? `${k}.${i + 1} ${l}` : `${k} ${l}`])).find(([v]) => v === vue)?.[1];
   const titreVue = titreVueCalc;
   /* LE NUMÉRO DE LA VUE À CÔTÉ DU TITRE DE LA PAGE (Charles, 14/12) quand la page le reçoit ; sinon il reste en intertitre. */
   useEffect(() => { onTitreVue?.(titreVue || null); }, [titreVue]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -216,15 +240,19 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {vue !== 'periode' && !erreur && (avecHoraire ? !h : !loc) && <p className="text-sm text-slate-500">Chargement…</p>}
       {!avecHoraire && loc && AVEC_HORAIRE.has(vue) && <Encadre etat="neutre">
         Cette partie lit l’horaire d’Hyperplanning (qui occupe quelle salle, quand). Il n’est pas encore déposé : déposez son export dans « 1.1 La période ». Les locaux, les plans, les sections et les besoins des cours se règlent sans lui.</Encadre>}
-      {/* 1 CONFIGURATION */}
+      {/* 0 OÙ EN EST LA PÉRIODE */}
+      {vue === 'accueil' && <AccueilLocaux h={h} loc={loc} donnees={donnees} avecHoraire={avecHoraire} pub={pub} parties={parties} aller={aller}
+        chiffres={{ seancesEnDefaut, actifs, valide, aRanger, incomplets, sallesARapprocher: pub ? 0 : sallesARapprocher }} />}
+      {/* 1 PRÉPARER */}
       {loc && vue === 'sections' && <EtapeCours seulementEditeur h={h || { lignes: [] }} sansHoraire={!h} ues={ues} rs={rs} setRs={setRs} formations={formations} bes={bes} setBes={setBes} effectifs={inscrits} attendus={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
-      {loc && vue === 'rapprocher' && <RapprocherSalles loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
-      {vue === 'pertes' && <EtapePertes pertes={pertes} reglage={reglage} donnees={donnees} h={h} inscrits={inscrits} ecriture={!pub && ecriture}
-        enregistrer={async r => { setErreur(null); try { setPertes(await appel('pertes', { method: 'PUT', body: r })); return true; } catch (e) { setErreur(e.message); return false; } }} />}
+      {vue === 'salles' && barreOnglets('salles')}
+      {loc && vue === 'salles' && onglet('salles') === 'rapprocher' && <RapprocherSalles loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
       {vue === 'acces' && !pub && <EtapeAcces simulationId={simulationId} />}
-      {/* 2 HORAIRE */}
       {loc && vue === 'cours' && <EtapeCours h={h || { lignes: [] }} sansHoraire={!h} ues={ues} rs={rs} setRs={setRs} formations={formations} bes={bes} setBes={setBes} effectifs={inscrits} attendus={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types}
         demandeImport={demande.cle === 'importer-besoins' ? demande.n : 0} versSections={() => aller('sections')} />}
+      {/* 2 L'HORAIRE DES COURS */}
+      {h && vue === 'classe' && <HoraireCampus key={`c${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
+        horaire={h} onHoraire={setH} face="section" sansChoix />}
       {h && loc && vue === 'controler' && <EtapeControler defauts={defauts} presents={presents} donnees={donnees} simulationId={simulationId} allerA={aller} />}
       {h && loc && vue === 'placer' && <EtapePlacer h={h} loc={loc} bes={bes} effectifs={effectifs} presents={presents} defauts={defauts} ecriture={ecriture && !valide} valide={valide}
         poser={async l => { setErreur(null); try { majHoraire(await appel('horaire/changements', { method: 'POST', body: { changements: l } })); aller('valider'); } catch (e) { setErreur(e.message); } }} />}
@@ -232,26 +260,141 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
         horaire={h} onHoraire={setH} face={faceH} onFace={setFaceH} />}
       {h && vue === 'valider' && <HoraireCampus key={`v${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face="changements" />}
-      {/* 3 LOCAUX */}
-      {loc && ['registre', 'plans', 'libre'].includes(vue) && <EtapeLocaux vueRail={vue} titreVue={onTitreVue ? null : titreVue} versAgenda={h ? versAgenda : null} donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur}
-        demande={['ajouter-local', 'importer-locaux'].includes(demande.cle) ? demande : null} />}
-      {/* 4 STATISTIQUES */}
-      {h && vue === 'classe' && <HoraireCampus key={`c${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
-        horaire={h} onHoraire={setH} face="section" sansChoix />}
-      {vue === 'imprimer' && complet && <ImpressionSalles simulationInitiale={ID_LIEN} familleInitiale="examens" />}
-      {vue === 'charge' && <ChargeExamens key={`c${simulationId}`} donnees={donnees} simulationId={exSim} />}
-      {vue === 'personnes' && <PersonnesExamens key={`p${simulationId}`} donnees={donnees} simulationId={exSim} onDonnees={onDonnees} />}
-      {vue === 'mesure' && <HoraireSurMesure key={`m${simulationId || jeton}`} donnees={donnees} simulationId={exSim} jeton={exJeton} code={code} onDonnees={onDonnees} />}
-      {vue === 'gestion' && <GestionExamens key={simulationId || jeton} donnees={donnees} simulationId={exSim} />}
+      {/* 3 LES EXAMENS */}
       {vue === 'janvier' && (donnees?.examens ? <SessionJanvier key={simulationId || jeton} donnees={donnees} simulationId={exSim} />
         : <Encadre etat="neutre"><div className="flex items-center gap-3 flex-wrap"><span className="flex-1 min-w-[16rem]">L’horaire des examens n’est pas encore déposé pour cette période.{pub ? ' Demandez-le à la direction de l’IIP.' : ''}</span>
             {!pub && simulationId && <DepotExamens simulationId={simulationId} />}</div></Encadre>)}
-      {h && vue === 'occupation' && <StatsSalles donnees={donnees} />}
-      {h && loc && vue === 'perdues' && <VuePlacesPerdues h={h} loc={loc} bes={bes} effectifs={effectifs} inscrits={inscrits} donnees={donnees} reglage={reglage} />}
-      {h && vue === 'bilan' && <VueBilanPertes h={h} donnees={donnees} inscrits={inscrits} reglage={reglage} versReglage={pub ? null : () => aller('pertes')} />}
-      {h && vue === 'impact' && <ImpactQ1 donnees={donnees} integre />}
+      {vue === 'gestion' && <GestionExamens key={simulationId || jeton} donnees={donnees} simulationId={exSim} />}
+      {vue === 'surveillants' && barreOnglets('surveillants')}
+      {vue === 'surveillants' && onglet('surveillants') === 'mesure' && <HoraireSurMesure key={`m${simulationId || jeton}`} donnees={donnees} simulationId={exSim} jeton={exJeton} code={code} onDonnees={onDonnees} />}
+      {vue === 'surveillants' && onglet('surveillants') === 'personnes' && <PersonnesExamens key={`p${simulationId}`} donnees={donnees} simulationId={exSim} onDonnees={onDonnees} />}
+      {vue === 'surveillants' && onglet('surveillants') === 'charge' && <ChargeExamens key={`c${simulationId}`} donnees={donnees} simulationId={exSim} />}
+      {vue === 'imprimer' && complet && <ImpressionSalles simulationInitiale={ID_LIEN} familleInitiale="examens" />}
+      {vue === 'exvalider' && <ValiderExamens donnees={donnees} simulationId={exSim} onDonnees={onDonnees} aller={aller} />}
+      {/* 4 REGARDER */}
+      {['maintenant', 'stats'].includes(vue) && barreOnglets(vue)}
+      {loc && (vue === 'salles' ? onglet('salles') === 'registre' : vue === 'maintenant') && <EtapeLocaux key={vue === 'salles' ? 'registre' : onglet('maintenant')} vueRail={vue === 'salles' ? 'registre' : onglet('maintenant')} titreVue={onTitreVue ? null : titreVue} versAgenda={h ? versAgenda : null} donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur}
+        demande={['ajouter-local', 'importer-locaux'].includes(demande.cle) ? demande : null} />}
+      {h && vue === 'stats' && onglet('stats') === 'occupation' && <StatsSalles donnees={donnees} />}
+      {h && loc && vue === 'stats' && onglet('stats') === 'perdues' && <VuePlacesPerdues h={h} loc={loc} bes={bes} effectifs={effectifs} inscrits={inscrits} donnees={donnees} reglage={reglage} />}
+      {h && vue === 'stats' && onglet('stats') === 'bilan' && <VueBilanPertes h={h} donnees={donnees} inscrits={inscrits} reglage={reglage} versReglage={pub ? null : () => aller('pertes')} />}
+      {h && vue === 'stats' && onglet('stats') === 'impact' && <ImpactQ1 donnees={donnees} integre />}
+      {vue === 'stats' && onglet('stats') === 'pertes' && <EtapePertes pertes={pertes} reglage={reglage} donnees={donnees} h={h} inscrits={inscrits} ecriture={!pub && ecriture}
+        enregistrer={async r => { setErreur(null); try { setPertes(await appel('pertes', { method: 'PUT', body: r })); return true; } catch (e) { setErreur(e.message); return false; } }} />}
     </div>
   );
+}
+
+/* ─── 0. Où en est la période ───
+   L'ENTRÉE DU MODULE (maquette validée le 17/12/2026) : l'état de l'horaire des cours, de la session d'examens et des locaux, ce qui reste à
+   faire (chaque ligne mène à son écran) et les alertes. Rien ne se calcule ici qui ne se calcule déjà ailleurs ; une ligne dont l'écran
+   n'est pas ouvert à cette porte n'est pas proposée. */
+const S = n => (n > 1 ? 's' : '');
+function AccueilLocaux({ h, loc, donnees, avecHoraire, pub, parties, aller, chiffres }) {
+  const { seancesEnDefaut, actifs, valide, aRanger, incomplets, sallesARapprocher } = chiffres;
+  const ouvertes = new Set(parties.flatMap(p => p.vues.map(([v]) => v)));
+  const ex = donnees?.examens;
+  const sess = useMemo(() => { if (!ex) return null; try { const P = proposerSessionJanvier(donnees); return { c: chiffresSession(donnees, P) }; } catch { return null; } }, [donnees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const sansSurv = ex ? ex.lignes.filter(l => l.nature === 'ecrit' && !nomsSurveillants(l).length).length : 0;
+  const exValide = ex?.statut === 'valide';
+  const nbLocaux = (loc?.locaux || []).length, dansHoraire = (loc?.locaux || []).filter(x => x.dans_horaire).length;
+  const afaire = [
+    !avecHoraire && { v: 'periode', t: 'Déposer l’horaire d’Hyperplanning', d: 'sans lui, l’horaire des cours et les statistiques attendent' },
+    aRanger > 0 && { v: 'sections', t: 'Rattacher les formations', d: `${aRanger} formation${S(aRanger)} de l’export sans section` },
+    sallesARapprocher > 0 && { v: 'salles', o: 'rapprocher', t: 'Rapprocher les salles', d: `${sallesARapprocher} salle${S(sallesARapprocher)} de l’horaire à rapprocher du registre` },
+    incomplets > 0 && { v: 'salles', o: 'registre', t: 'Compléter les places', d: `${incomplets} local${incomplets > 1 ? 'aux' : ''} de l’horaire sans nombre de places` },
+    seancesEnDefaut > 0 && { v: 'controler', t: 'Corriger l’horaire des cours', d: `${seancesEnDefaut} séance${S(seancesEnDefaut)} en défaut (places, type, équipement)` },
+    h && actifs > 0 && !valide && { v: 'valider', t: 'Valider l’horaire des cours', d: `${actifs} changement${S(actifs)} posé${S(actifs)}, pas encore validé${S(actifs)}` },
+    !ex && { v: 'janvier', t: 'Déposer l’horaire des examens', d: 'la session de janvier n’est pas encore là' },
+    sess?.c.sansPlace > 0 && { v: 'gestion', t: 'Loger les examens', d: `${sess.c.sansPlace} activité${S(sess.c.sansPlace)} sans local suffisant` },
+    sansSurv > 0 && { v: 'surveillants', o: 'mesure', t: 'Couvrir les surveillances', d: `${sansSurv} écrit${S(sansSurv)} sans surveillant nommé` },
+    ex && !exValide && { v: 'exvalider', t: 'Valider la session', d: 'une fois les locaux et les surveillants posés' },
+  ].filter(x => x && ouvertes.has(x.v));
+  const alertes = sess ? [
+    sess.c.conflits > 0 && { etat: 'corriger', t: 'Deux examens dans un même local', d: `${sess.c.conflits} activité${S(sess.c.conflits)} en conflit` },
+    sess.c.hors > 0 && { etat: 'surveiller', t: 'Hors de la liste des locaux', d: `${sess.c.hors} activité${S(sess.c.hors)} à loger ailleurs` },
+    sess.c.inconnus > 0 && { etat: 'surveiller', t: 'Effectifs inconnus', d: `${sess.c.inconnus} écrit${S(sess.c.inconnus)} sans nombre d’étudiants` },
+  ].filter(Boolean) : [];
+  const ouvrir = x => aller(x.o || x.v);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <TuileEtat etat={!avecHoraire ? 'neutre' : valide ? 'reussi' : seancesEnDefaut ? 'surveiller' : 'disponible'} libelle="L’horaire des cours"
+          valeur={!avecHoraire ? 'Pas déposé' : valide ? 'Validé' : 'En cours'} precision={avecHoraire ? `${seancesEnDefaut} séances en défaut · ${actifs} changements` : 'déposez l’export d’Hyperplanning'}
+          onClick={ouvertes.has('controler') && avecHoraire ? () => aller('controler') : undefined} />
+        {ouvertes.has('janvier') && <TuileEtat etat={!ex ? 'neutre' : exValide ? 'reussi' : 'surveiller'} libelle="Les examens"
+          valeur={!ex ? 'Pas déposé' : exValide ? 'Validée' : 'En préparation'} precision={sess ? `${sess.c.ecrits} écrits · ${sess.c.etudiants} étudiants à asseoir` : ex ? `${ex.lignes.length} lignes` : 'pas d’horaire des examens'}
+          onClick={() => aller(ex && !exValide ? 'exvalider' : 'janvier')} />}
+        <TuileEtat etat="neutre" libelle="Les locaux" valeur={String(nbLocaux)} precision={`${dansHoraire} dans l’horaire · ${incomplets} sans places`}
+          onClick={() => aller('maintenant')} />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2 items-start">
+        <div className="carte">
+          <EnteteCarte titre="À faire maintenant" sous={afaire.length ? 'Dans l’ordre du travail ; chaque ligne ouvre son écran.' : 'Rien n’attend.'} />
+          {afaire.length > 0 && <ol className="divide-y">{afaire.map((x, i) => (
+            <li key={x.t}><button type="button" className="w-full text-left px-4 py-2.5 flex items-start gap-3 hover:bg-slate-50" onClick={() => ouvrir(x)}>
+              <span className="w-5 flex-none font-bold" style={{ color: 'var(--c-principal, #16406A)' }}>{i + 1}</span>
+              <span className="flex-1 min-w-0"><b>{x.t}</b><span className="block text-second text-slate-500">{x.d}</span></span>
+              <IconChevronRight size={16} className="flex-none mt-1 text-slate-400" aria-hidden="true" /></button></li>))}</ol>}
+        </div>
+        <div className="carte">
+          <EnteteCarte titre="Alertes" sous={alertes.length ? 'De la session d’examens.' : 'Aucune.'} />
+          {alertes.length > 0 && <ul className="px-4 py-2 space-y-2">{alertes.map(x => (
+            <li key={x.t} className="flex items-start gap-2"><PastilleEtat etat={x.etat}>{x.etat === 'corriger' ? 'À corriger' : 'À surveiller'}</PastilleEtat>
+              <span><b>{x.t}</b> — {x.d}</span></li>))}</ul>}
+        </div>
+      </div>
+      {pub && <p className="text-second text-slate-500">Ce lien ouvre : {parties.filter(p => p.cle !== 'accueil').map(p => p.libelle).join(', ')}.</p>}
+    </div>);
+}
+
+/* ─── 3.5 Valider la session d'examens ───
+   La même validation que « La session » (gelée ensuite ; rouvrir demande un motif, direction), au bout du parcours des examens, avec ce
+   qui reste ouvert juste au-dessus. */
+function ValiderExamens({ donnees, simulationId, onDonnees, aller }) {
+  const [err, setErr] = useState(null);
+  const [envoi, setEnvoi] = useState(false);
+  const ex = donnees?.examens;
+  const c = useMemo(() => { if (!ex) return null; try { return chiffresSession(donnees, proposerSessionJanvier(donnees)); } catch { return null; } }, [donnees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ex) return <Encadre etat="neutre">L’horaire des examens n’est pas encore déposé pour cette période.</Encadre>;
+  const sansSurv = ex.lignes.filter(l => l.nature === 'ecrit' && !nomsSurveillants(l).length).length;
+  const valide = ex.statut === 'valide';
+  const api = async (url, corps) => {
+    setErr(null); setEnvoi(true);
+    try {
+      const r = await fetch(`/api/simulateur-salles/${simulationId}/examens/${url}`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
+      onDonnees?.({ ...donnees, examens: { ...ex, statut: j.statut, valide_par: j.valide_par, valide_le: j.valide_le, retouches: j.retouches ?? ex.retouches } });
+    } catch (e) { setErr(e.message); } finally { setEnvoi(false); }
+  };
+  const rouvrir = async () => {
+    const motif = await saisir({ message: 'Pourquoi rouvrir la session ? Le motif reste au journal.', indice: 'par exemple : une épreuve a changé de jour' });
+    if (motif) api('rouvrir', { motif });
+  };
+  const restes = [
+    c?.sansPlace > 0 && [`${c.sansPlace} activité${S(c.sansPlace)} sans local suffisant`, 'gestion'],
+    c?.conflits > 0 && [`${c.conflits} activité${S(c.conflits)} en conflit de local`, 'gestion'],
+    sansSurv > 0 && [`${sansSurv} écrit${S(sansSurv)} sans surveillant nommé`, 'mesure'],
+    c?.inconnus > 0 && [`${c.inconnus} écrit${S(c.inconnus)} sans nombre d’étudiants`, 'janvier'],
+  ].filter(Boolean);
+  return (
+    <div className="carte max-w-3xl">
+      <EnteteCarte titre="Valider la session" sous={valide ? 'Gelée : plus de retouche des locaux ni des surveillants.' : 'Une fois validée, la session est gelée ; la rouvrir demande un motif.'}>
+        {valide ? <PastilleEtat etat="reussi">Validée</PastilleEtat> : <PastilleEtat etat="neutre">Brouillon</PastilleEtat>}
+      </EnteteCarte>
+      <div className="px-4 py-3 space-y-3">
+        {valide ? <p>Validée par <b>{ex.valide_par}</b>{ex.valide_le ? ` le ${new Date(ex.valide_le).toLocaleString('fr-BE', { timeZone: 'Europe/Brussels' })}` : ''}.</p>
+          : restes.length ? <><p>Ce qui reste ouvert :</p><ul className="space-y-1">{restes.map(([t, v]) => <li key={t} className="flex items-center gap-2">
+              <PastilleEtat etat="surveiller">À voir</PastilleEtat><span className="flex-1">{t}</span>
+              <button type="button" className="bouton controle" onClick={() => aller(v)}>Ouvrir</button></li>)}</ul>
+            <p className="text-second text-slate-500">On peut valider quand même : ce qui reste ouvert se voit ensuite sur la session.</p></>
+            : <p>Tout est posé : locaux, effectifs et surveillants.</p>}
+        <div className="flex gap-2">{valide
+          ? <button type="button" className="bouton controle" disabled={envoi} onClick={rouvrir}>Rouvrir (direction)</button>
+          : <button type="button" className="bouton bouton-fort controle" disabled={envoi} onClick={() => api('valider', {})}>Valider la session</button>}</div>
+        {err && <Encadre etat="corriger">{err}</Encadre>}
+      </div>
+    </div>);
 }
 
 /* ─── 2. Les locaux du campus ─── */
