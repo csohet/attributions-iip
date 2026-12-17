@@ -55,15 +55,20 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
   const ex = D?.examens;
   const R = useMemo(() => (ex ? personnesDeLaSession(D, nomsDe, ecartes) : { personnes: [], aConfirmer: [] }), [D, ex, ecartes]);
   const P = useMemo(() => {
-    if (!annuaire) return null;
+    // Les fiches de Lucie (enseignants de l'IIP) servent d'annuaire d'office ; un annuaire déposé s'y ajoute.
+    const fiches = (lucie || []).filter(e => e.prenom && e.nom).map(e => ({ nom: String(e.nom).toUpperCase(), prenom: e.prenom,
+      complet: `${String(e.nom).toUpperCase()} ${e.prenom}`, ecole: 'IIP', sections: new Set(), statut: '', source: 'fiches de Lucie' }));
+    const entrees = reunirAnnuaires(fiches, annuaire?.entrees || []);
+    if (!entrees.length) return null;
     // Les sections des examens où chaque nom paraît : elles départagent deux homonymes de l'annuaire.
     const secs = new Map();
     for (const l of ex.lignes) for (const n of nomsDe(l)) { const k = String(n).replace(/\s+/g, ' ').trim(); (secs.get(k) || secs.set(k, new Set()).get(k)); for (const x of sectionsDe(l.section)) secs.get(k).add(x); }
-    const r = proposerDepuisAnnuaire(R.personnes, annuaire.entrees, secs);
+    const r = proposerDepuisAnnuaire(R.personnes, entrees, secs);
+    r.lus = entrees.length; r.fiches = fiches.length;
     // Un nom rapproché « à une lettre près » part décoché : c'est peut-être quelqu'un d'autre.
     for (const p of r.propositions) p.approxParDefaut = new Set(p.variantes.filter(v => v.approx).map(v => v.nom));
     return r;
-  }, [annuaire, R, ex]);
+  }, [annuaire, R, ex, lucie]);
   if (!ex) return <Encadre etat="neutre">Aucun horaire des examens n’a été déposé sur cette période.</Encadre>;
   if (!simulationId) return <Encadre etat="neutre">Les personnes de la session se règlent dans Lucie.</Encadre>;
 
@@ -146,7 +151,7 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
       </div>
 
       <section className="carte">
-        <EnteteCarte titre="Les noms complets, depuis un annuaire" sous="Déposez une liste de contacts (texte exporté de la messagerie) ou le classeur des coordonnées des enseignants : Lucie propose, pour chaque nom abrégé des examens (« A.Dupont »), le nom et le prénom complets. L’annuaire ne quitte pas votre navigateur ; seuls les noms que vous confirmez s’écrivent.">
+        <EnteteCarte titre="Les noms complets, depuis un annuaire" sous="Les fiches des enseignants de Lucie servent d’office ; déposez en plus une liste de contacts (texte exporté de la messagerie) ou le classeur des coordonnées de la HELB. Lucie propose, pour chaque nom abrégé des examens (« A.Dupont »), le nom et le prénom complets. L’annuaire ne quitte pas votre navigateur ; seuls les noms que vous confirmez s’écrivent.">
           <div className="flex items-center gap-2 flex-nowrap">
             <label className="text-second text-slate-500 whitespace-nowrap">École si l’adresse ne le dit pas
               <select className="controle ml-2" value={ecoleDefaut} onChange={e => setEcoleDefaut(e.target.value)} aria-label="École par défaut">
@@ -157,9 +162,9 @@ export default function PersonnesExamens({ donnees: D0, simulationId, onDonnees 
             {annuaire && <button type="button" className="bouton" onClick={() => { setAnnuaire(null); setCompte(null); }}>Oublier l’annuaire</button>}
           </div>
         </EnteteCarte>
-        {annuaire && P && (
+        {P && (
           <div className="p-4 space-y-3">
-            <p className="text-sm">{annuaire.entrees.length} personnes lues dans {annuaire.fichiers.length} fichier{annuaire.fichiers.length > 1 ? 's' : ''}. {P.propositions.length} nom{P.propositions.length > 1 ? 's' : ''} complet{P.propositions.length > 1 ? 's' : ''} à écrire, {P.ambigus.length} nom{P.ambigus.length > 1 ? 's' : ''} à choisir.</p>
+            <p className="text-sm">{P.lus} personnes connues : {P.fiches} fiches de Lucie{annuaire ? `, et ${annuaire.fichiers.length} fichier${annuaire.fichiers.length > 1 ? 's' : ''} déposé${annuaire.fichiers.length > 1 ? 's' : ''}` : ''}. {P.propositions.length} nom{P.propositions.length > 1 ? 's' : ''} complet{P.propositions.length > 1 ? 's' : ''} à écrire, {P.ambigus.length} nom{P.ambigus.length > 1 ? 's' : ''} à choisir.</p>
             {compte != null && <Encadre etat="reussi">{compte} nom{compte > 1 ? 's' : ''} complet{compte > 1 ? 's' : ''} écrit{compte > 1 ? 's' : ''}.</Encadre>}
             {!!P.propositions.length && (
               <Tableau className="!border-0 !rounded-none" dense>
