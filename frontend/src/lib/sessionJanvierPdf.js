@@ -542,3 +542,68 @@ export function documentHeuresSurveillants(D, P0, S, { enseignants = [], detail 
   const detailHtml = !detail ? '' : `<section class="page"><div class="surtitre" style="margin-bottom:2mm">Le détail, personne par personne</div>${P.map(p => `<div style="page-break-inside:avoid;margin-bottom:5mm">${fichePersonne(p)}</div>`).join('')}</section>`;
   return enveloppe([synthese, detailHtml].filter(Boolean));
 }
+
+/* ─── LES STATISTIQUES DE LA CHARGE D'EXAMEN (Charles, 17/12/2026 : « un document statistique complet pour mes collègues : nombre moyen
+ * d'étudiants par titulaire, de surveillance, ceux qui dépassent, ceux qui n'ont pas ; ce que chacun devrait avoir au regard de sa charge »).
+ * Même calcul que « La charge de chacun » (`heuresSurveillants`) ; « ce qu'il devrait avoir » = le dû (4 h par dixième de charge) et la
+ * part équitable (toutes les heures d'examen des personnes à charge connue, partagées au prorata de leur ETP). ─── */
+export function documentStatsCharge(D, P0, S, { enseignants = [], plafond = PLAFOND_SEMAINE } = {}) {
+  const { P, sEtp } = heuresSurveillants(S, enseignants, D);
+  for (const p of P) { p.sem = semainesDe(p); p.trop = p.ecrits.length > 0 && [...p.sem.values()].some(n => n > plafond); p.etudiants = p.ecrits.reduce((t, e) => t + e.eff, 0) + p.oraux.reduce((t, o) => t + o.eff, 0); }
+  const moy = (L, f) => (L.length ? L.reduce((t, x) => t + f(x), 0) / L.length : 0);
+  const med = (L, f) => { const v = L.map(f).sort((a, b) => a - b); if (!v.length) return 0; const m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+  const un = v => String(Math.round(v * 10) / 10).replace('.', ',');
+  const titulaires = P.filter(p => p.ecrits.length || p.oraux.length);
+  const tE = titulaires.filter(p => p.ecrits.length);
+  const surv = P.filter(p => p.minutes > 0);
+  const connus = P.filter(p => p.etp != null);
+  const auDela = connus.filter(p => p.ecart > 15), enDeca = connus.filter(p => p.ecart < -15), juste = connus.filter(p => Math.abs(p.ecart) <= 15);
+  const sans = connus.filter(p => !p.minutes), inconnus = P.filter(p => p.etp == null);
+  const ecoleDe = p => (p.ens ? (p.ens.ecole || 'IIP') : (p.ecrits[0]?.ecole || p.oraux[0]?.ecole || 'non connue'));
+  const ecoles = [...new Set(P.map(ecoleDe))].sort();
+  const totEcrits = P.reduce((t, p) => t + p.ecrits.length, 0), totEtu = P.reduce((t, p) => t + p.ecrits.reduce((u, e) => u + e.eff, 0), 0);
+  const sMinConnus = connus.reduce((t, p) => t + p.totalMin, 0);
+  const bloc = (titre, lignes) => `<div class="surtitre" style="margin:4mm 0 1.5mm">${titre}</div><table><tbody>${lignes.map(([a, b, c]) => `<tr><td style="width:55%">${a}</td><td class="num" style="font-weight:700">${b}</td><td class="gris">${c || ''}</td></tr>`).join('')}</tbody></table>`;
+  const p1 = `<section class="page">${tete('Campus Erasme · session de janvier · statistiques', 'La charge d’examen : les chiffres', [
+      [C.marine, fmt(P.length), 'personnes'], [C.bleu, fmt(totEcrits), 'écrits'], [C.vert, un(moy(tE, p => p.etudiants)), 'étudiants par titulaire (moyenne)'], [C.violet, fmt(auDela.length), 'au-delà de leur dû'], [C.orange, fmt(enDeca.length), 'en deçà de leur dû']])}
+    ${bloc('Les titulaires', [
+      ['Titulaires d’au moins un examen (écrit ou oral)', fmt(titulaires.length)],
+      ['Titulaires d’au moins un écrit', fmt(tE.length)],
+      ['Écrits par titulaire', `${un(moy(tE, p => p.ecrits.length))}`, `médiane ${un(med(tE, p => p.ecrits.length))} · au plus ${fmt(Math.max(0, ...tE.map(p => p.ecrits.length)))}`],
+      ['Étudiants par titulaire (écrits et oraux)', un(moy(titulaires, p => p.etudiants)), `médiane ${un(med(titulaires, p => p.etudiants))} · au plus ${fmt(Math.max(0, ...titulaires.map(p => p.etudiants)))}`],
+      ['Étudiants par écrit', un(totEcrits ? totEtu / totEcrits : 0)],
+      ['Correction (4 h par écrit)', hhmm(P.reduce((t, p) => t + p.correction, 0)), `${un(moy(tE, p => p.correction / 60))} h par titulaire d’écrit`],
+      ['Oraux (temps d’interrogation)', hhmm(P.reduce((t, p) => t + p.oral, 0)), `${fmt(P.filter(p => p.oral).length)} personnes interrogent`],
+    ])}
+    ${bloc('Les surveillances', [
+      ['Personnes qui surveillent', fmt(surv.length)],
+      ['Heures de surveillance par surveillant', un(moy(surv, p => p.minutes / 60)), `médiane ${un(med(surv, p => p.minutes / 60))} h · au plus ${un(Math.max(0, ...surv.map(p => p.minutes / 60)))} h`],
+      ['Demi-journées par surveillant', un(moy(surv, p => p.demi)), `médiane ${un(med(surv, p => p.demi))}`],
+      [`Plus de ${plafond} demi-journées une semaine où l’on corrige`, fmt(P.filter(p => p.trop).length)],
+    ])}
+    ${bloc('Face à la charge (personnes dont la charge est connue)', [
+      ['Charge connue', fmt(connus.length), `${un(sEtp)} ETP`],
+      ['Dû total (4 h par dixième de charge)', hhmm(sEtp * 40 * 60), `fait : ${hhmm(sMinConnus)} (${sEtp ? Math.round(sMinConnus / (sEtp * 2400) * 100) : 0} % du dû)`],
+      ['Au-delà de leur dû', fmt(auDela.length), auDela.length ? `en tout +${hhmm(auDela.reduce((t, p) => t + p.ecart, 0))}` : ''],
+      ['Juste (à un quart d’heure près)', fmt(juste.length)],
+      ['En deçà de leur dû', fmt(enDeca.length), enDeca.length ? `en tout −${hhmm(-enDeca.reduce((t, p) => t + p.ecart, 0))}` : ''],
+      ['Charge connue mais aucune surveillance', fmt(sans.length)],
+      ['Charge inconnue (à saisir dans « Les personnes »)', fmt(inconnus.length)],
+    ])}
+    ${bloc('Par école', ecoles.map(e => { const L = P.filter(p => ecoleDe(p) === e); return [e, fmt(L.length), `surveillance ${hhmm(L.reduce((t, p) => t + p.minutes, 0))} · oraux ${hhmm(L.reduce((t, p) => t + p.oral, 0))} · correction ${hhmm(L.reduce((t, p) => t + p.correction, 0))} · ${fmt(L.filter(p => p.ecart > 15).length)} au-delà, ${fmt(L.filter(p => p.ecart < -15).length)} en deçà`]; }))}
+    <div class="legende">Total d’une personne = surveillance + oraux + correction (une demi-journée, 4 h, par écrit dont elle est titulaire). Dû = 4 h par dixième de charge (ETP × 40 h). Part équitable = toutes les heures d’examen des personnes à charge connue, partagées au prorata de leur ETP. Étudiants par titulaire : la somme des effectifs de ses écrits et oraux. Charge : celle des attributions de l’année dans Lucie, ou saisie dans « Les personnes ».</div></section>`;
+  const ligne = p => `<tr><td style="font-weight:700;color:${C.marine}">${esc(p.nom)}</td><td>${esc(ecoleDe(p))}</td><td class="num">${p.etp == null ? '—' : un(p.etp)}</td>
+    <td class="num">${p.du == null ? '—' : hhmm(p.du)}</td><td class="num">${p.partMin == null ? '—' : hhmm(p.partMin)}</td><td class="num">${hhmm(p.minutes)}</td><td class="num">${p.oral ? hhmm(p.oral) : '—'}</td><td class="num">${p.correction ? hhmm(p.correction) : '—'}</td>
+    <td class="num" style="font-weight:800">${hhmm(p.totalMin)}</td><td class="num">${p.ecart == null ? '<span class="gris">inconnue</span>' : Math.abs(p.ecart) <= 15 ? 'juste' : p.ecart > 0 ? `<b class="rouge">+${hhmm(p.ecart)}</b>` : `<b style="color:${C.bleu}">−${hhmm(-p.ecart)}</b>`}</td><td class="num">${p.etudiants || '—'}</td></tr>`;
+  const tete2 = `<thead><tr><th>Personne</th><th>École</th><th style="text-align:right">ETP</th><th style="text-align:right">Dû</th><th style="text-align:right">Part équitable</th><th style="text-align:right">Surveillance</th><th style="text-align:right">Oraux</th><th style="text-align:right">Correction</th><th style="text-align:right">Total</th><th style="text-align:right">Écart au dû</th><th style="text-align:right">Étudiants</th></tr></thead>`;
+  const groupe = (titre, L) => (L.length ? `<tr><td colspan="11" style="background:${C.pale};font-weight:800;color:${C.marine}">${titre} · ${L.length}</td></tr>${L.map(ligne).join('')}` : '');
+  const p2 = `<section class="page">${tete('Campus Erasme · session de janvier · statistiques', 'Ce que chacun fait, et ce qu’il devrait faire', [])}
+    <table>${tete2}<tbody>
+    ${groupe('Au-delà de leur dû', [...auDela].sort((a, b) => b.ecart - a.ecart))}
+    ${groupe('Justes', juste)}
+    ${groupe('En deçà de leur dû', [...enDeca].sort((a, b) => a.ecart - b.ecart))}
+    ${groupe('Charge inconnue', inconnus)}
+    </tbody></table>
+    <div class="legende">« Dû » : ce que la règle demande (4 h par dixième de charge). « Part équitable » : ce que chacun ferait si toutes les heures d’examen étaient partagées au prorata de la charge. Écart = total − dû.</div></section>`;
+  return enveloppe([p1, p2], 'portrait');
+}

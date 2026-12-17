@@ -393,10 +393,10 @@ export function travauxExamens(D) {
     if (!l.date || l.h1 == null || l.h2 == null) continue;
     if (l.nature === 'ecrit') for (const t of titulairesDe(l)) {
       const k = `e|${t}|${l.date}|${l.h1}|${String(l.intitule || '').trim()}`; if (vu.has(k)) continue; vu.add(k);
-      de(t).ecrits.push({ date: l.date, h1: l.h1, h2: l.h2, intitule: l.intitule, section: l.section });
+      de(t).ecrits.push({ date: l.date, h1: l.h1, h2: l.h2, intitule: l.intitule, section: l.section, eff: Number(l.eff) || 0, ecole: l.ecole || null });
     } else if (l.nature === 'oral') for (const t of titulairesDe(l)) {
       const k = `o|${t}|${l.date}|${l.h1}|${l.h2}`; if (vu.has(k)) continue; vu.add(k);
-      const p = de(t); p.oral += l.h2 - l.h1; p.oraux.push({ date: l.date, h1: l.h1, h2: l.h2, intitule: l.intitule, section: l.section });
+      const p = de(t); p.oral += l.h2 - l.h1; p.oraux.push({ date: l.date, h1: l.h1, h2: l.h2, intitule: l.intitule, section: l.section, eff: Number(l.eff) || 0, ecole: l.ecole || null });
     }
   }
   return par;

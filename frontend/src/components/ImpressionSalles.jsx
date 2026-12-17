@@ -15,7 +15,7 @@ import { IconSend } from '@tabler/icons-react';
 import { PlaceOutils, IconeBarre } from './CentreImpressionCentral.jsx';
 import { authHeaders } from '../lib/api.js';
 import { proposerSessionJanvier, surveillanceSession, locauxExamen } from '../lib/sessionJanvier.js';
-import { documentSalles, documentHeuresSurveillants, documentListeExamens, documentAffichesExamens, documentSurveillance, documentExamensCursus, documentExamensLocaux, documentExamensPersonnes, documentConvocations } from '../lib/sessionJanvierPdf.js';
+import { documentSalles, documentHeuresSurveillants, documentStatsCharge, documentListeExamens, documentAffichesExamens, documentSurveillance, documentExamensCursus, documentExamensLocaux, documentExamensPersonnes, documentConvocations } from '../lib/sessionJanvierPdf.js';
 import { PERIODES } from '../lib/statsSalles.js';
 import { ENTITES, sectionsPresentes, garde } from '../lib/entitesSalles.js';
 
@@ -35,6 +35,7 @@ const PIECES_EXAMENS = [
   ['cursus', 'Par cursus', 'une page par cursus : ses écrits et leurs locaux', 'paysage'],
   ['locaux', 'Par local, avec le plan des bancs', 'une page par local : ses créneaux et le damier — à afficher sur la porte', 'paysage'],
   ['heures', 'La charge d’examen : surveiller, interroger, corriger', 'par personne : surveillance, oraux, correction (4 h par écrit dont on est titulaire), total face au dû (4 h par dixième de charge) ; puis le détail de chacun', 'portrait'],
+  ['statsCharge', 'Les statistiques de la charge d’examen', 'pour les collègues : étudiants par titulaire, surveillances par personne, qui dépasse son dû, qui est en deçà, qui n’a rien ; puis, personne par personne, ce qu’elle fait et ce qu’elle devrait faire au regard de sa charge', 'portrait'],
   ['fichesCharge', 'Une fiche par personne : sa charge d’examen', 'une page par professeur — ses surveillances, ses oraux, ses écrits à corriger, jour par jour, et son total face au dû ; à lui remettre', 'portrait'],
   ['personnes', 'Par personne : la liste des surveillances', 'toutes les surveillances, personne par personne', 'portrait'],
   ['convocations', 'Par personne : les convocations', 'une convocation par surveillant', 'portrait'],
@@ -108,6 +109,7 @@ export default function ImpressionSalles({ simulationInitiale = null, familleIni
     const M = modeles.find(m => m.id === modeleId) || modeles.find(m => m.id === D.examens?.modeles?.defaut) || modeles[0];
     const plafond = Number(localStorage.getItem('lucie.examens.plafond')) || 3;
     if (pieceEx === 'heures') return { html: documentHeuresSurveillants(D, P, Sr, { enseignants: charges || [], plafond }), orientation: 'portrait', nom: 'Charge_examens' };
+    if (pieceEx === 'statsCharge') return { html: documentStatsCharge(D, P, Sr, { enseignants: charges || [], plafond }), orientation: 'portrait', nom: 'Charge_examens_statistiques' };
     if (pieceEx === 'fichesCharge') return { html: documentHeuresSurveillants(D, P, Sr, { enseignants: charges || [], plafond, fiches: true }), orientation: 'portrait', nom: 'Charge_examens_fiches' };
     if (pieceEx === 'affiches') return { html: documentAffichesExamens(D, P, Sr, places, { modele: M, locaux: locauxEx }), orientation: M?.orientation || 'portrait', nom: `Examens_${(M?.nom || 'affiches').replace(/\s+/g, '_')}` };
     const or = PIECES_EXAMENS.find(([k]) => k === pieceEx)?.[3] || 'paysage';
@@ -120,7 +122,7 @@ export default function ImpressionSalles({ simulationInitiale = null, familleIni
   }, [examens, Sr, pieceEx, locauxEx, D, P, places, modeleId, charges]);   // eslint-disable-line react-hooks/exhaustive-deps
   const sortie = examens ? docEx : doc;
   useEffect(() => {
-    if (!examens || !['heures', 'fichesCharge'].includes(pieceEx) || id == null || charges) return;
+    if (!examens || !['heures', 'fichesCharge', 'statsCharge'].includes(pieceEx) || id == null || charges) return;
     fetch(`/api/simulateur-salles/${id}/examens/charges`, { headers: authHeaders() }).then(r => r.json()).then(j => setCharges(j.enseignants || [])).catch(() => setCharges([]));
   }, [examens, pieceEx, id, charges]);
   useEffect(() => { setCharges(null); }, [id]);
