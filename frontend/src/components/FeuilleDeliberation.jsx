@@ -2537,6 +2537,17 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
   const tousCours = coursGrille;
   const coursVus = !deuxieme || voirCours ? tousCours : [];
   const caseDe = (a, coursCode) => (a.evaluations || []).find(v => v.cours_code === coursCode) || null;
+  /* UN COURS DISPENSÉ (VA partielle, report) se dit dans sa colonne : « VA » en gris, sur les acquis que ce cours évalue. */
+  const dispenses = e.dispenses || {};
+  const evaluePar = useMemo(() => {
+    const m = new Set();
+    for (const x of [e, ...(data.etudiants || [])]) for (const a of x.acquis || []) for (const v of a.evaluations || []) m.add(a.aa_code + '|' + v.cours_code);
+    return m;
+  }, [e, data.etudiants]);
+  const libDispense = l => (/^VAE/.test(l) ? 'VAE' : /^VA/.test(l) ? 'VA' : 'Report');
+  const caseDispense = (l, quoi) => (
+    <span className="flex items-center justify-center h-[30px] text-mention text-slate-500 font-semibold"
+      title={`${quoi} dispensé${/^VA/.test(l) ? ' par valorisation des acquis' : ' (report de note)'} — ${l}`}>{libDispense(l)}</span>);
   const regarde = e.ue?.regarde || { aa: true, cours: true };
   const decidee = decision === 'ajourne' || decision === 'refuse' || decision === 'absent';
   // ABSENT, C'EST NA PARTOUT : aucune cote ne reste acquise.
@@ -2756,7 +2767,9 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
                               cours l'évalue : une case vide reste vide. */}
                           {/* UN COURS EN FAVEUR VAUT 10 DANS SA COLONNE : même quand l'acquis reste
                               à représenter par un AUTRE cours ajourné (251.1), la case de ce cours-ci dit ce que le Conseil a accordé. */}
-                          {c.faveur_directe && caseDe(a, c.cours_code) ? dix(caseDe(a, c.cours_code), 'Faveur du Conseil sur ce cours')
+                          {dispenses[c.cours_code] && !caseDe(a, c.cours_code) && evaluePar.has(a.aa_code + '|' + c.cours_code)
+                            ? caseDispense(dispenses[c.cours_code], 'Acquis')
+                          : c.faveur_directe && caseDe(a, c.cours_code) ? dix(caseDe(a, c.cours_code), 'Faveur du Conseil sur ce cours')
                           : peutCliquerNote && !faveurUE && !a.faveur && caseDe(a, c.cours_code) ? (
                             <button type="button" disabled={enCours} className="block w-full hover:opacity-80"
                               title={aaTombeDans(a, c) ? `Retirer ${a.aa_code} de l'ajournement du cours ${c.cours_code}` : `Ajourner ${a.aa_code} dans le cours ${c.cours_code}`}
@@ -2797,7 +2810,8 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
                   {coursVus.map(c => (
                     <td key={c.cours_code} className={`p-0 text-center whitespace-nowrap ${!regarde.cours ? 'opacity-60' : ''}`} style={CASE_GRILLE}>
                       <span className="relative flex w-full">
-                      {(faveurUE || c.faveur) && !c.horsEtudiant ? dix(c) : note(c, { na: c.na })}
+                      {dispenses[c.cours_code] && (c.horsEtudiant || c.note == null) ? caseDispense(dispenses[c.cours_code], 'Cours')
+                        : (faveurUE || c.faveur) && !c.horsEtudiant ? dix(c) : note(c, { na: c.na })}
 
                       </span>
                       {peutCliquerNote && <div className="py-1" style={c.horsEtudiant ? { visibility: 'hidden' } : undefined}>{badgeCours(c)}</div>}
