@@ -200,14 +200,19 @@ export function surveillanceDuJour(D, P, date) {
     for (const a of ici.filter(x => x.sens === 'ajout')) if (!personnes.some(y => y.nom.toUpperCase() === a.nom.toUpperCase())) personnes.push({ nom: a.nom, titulaire: a.role === 'titulaire', ri: null, pose: a.id });
     g.retires = retires;
     const etudiants = g.epreuves.reduce((t, e) => t + (e.n || 0), 0);
-    const faut = surveillantsNecessaires(etudiants || 1, regleSurveillance(D, g.local));
-    return { ...g, personnes, etudiants, faut, manque: Math.max(0, faut - personnes.length) };
+    // Côte à côte : des étudiants assis l'un à côté de l'autre (le damier du local) demandent un surveillant de plus.
+    const coteACote = !!placerDansLesBancs(planDesBancs(D, g.local), g.epreuves.map(e => e.n || 0)).coteACote;
+    const faut = surveillantsNecessaires(etudiants || 1, regleSurveillance(D, g.local), { coteACote });
+    return { ...g, personnes, etudiants, faut, coteACote, manque: Math.max(0, faut - personnes.length) };
   }).sort((a, b) => a.h1 - b.h1 || a.local.localeCompare(b.local, 'fr', { numeric: true }));
 }
 const minutesDe = t => { const m = /(\d{1,2})\s*[hH:.]\s*(\d{0,2})/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2] || 0) : null; };
 
-/** COMBIEN DE SURVEILLANTS DANS UN LOCAL D'ÉCRIT (Charles, 15/12 : « 2 de base, puis 1 en plus par 40 ») :
- *  2 jusqu'à 40 étudiants, 3 de 41 à 80, 4 de 81 à 120… Le titulaire compte parmi eux. */
+/** COMBIEN DE SURVEILLANTS DANS UN LOCAL D'ÉCRIT (Charles, 15/12 puis 17/12 — voir SEUIL_SURVEILLANCE) :
+ *  2 jusqu'à 50 étudiants, 3 de 51 à 90, 4 de 91 à 130… ; un de plus côte à côte. Le titulaire compte parmi eux. */
+/** LA RÈGLE DU 17/12/2026 (Charles : « 2 surveillants de base ; au-delà de 50 étudiants, un en plus tous les 40 ; si les étudiants sont
+ *  l'un à côté de l'autre, 3 de base ») : 2 jusqu'à 50, 3 de 51 à 90, 4 de 91 à 130… ; côte à côte, un de plus d'office. */
+export const SEUIL_SURVEILLANCE = 50;
 export const REGLE_SURVEILLANCE = { base: 2, par: 40 };
 /** LA RÈGLE PAR LOCAL (Charles, 16/12/2026 : « paramétrer, par local, combien de surveillants en fonction du nombre d'étudiants ») :
  *  celle du local, sinon celle de la session (« * »), sinon 2 + 1 par 40. `par` vide = jamais de surveillant en plus. */
@@ -216,8 +221,9 @@ export function regleSurveillance(D, local) {
   const r = (local != null && b[local]?.surv_base != null ? b[local] : null) || (b['*']?.surv_base != null ? b['*'] : null);
   return r ? { base: r.surv_base, par: r.surv_par || null, propre: local != null && b[local]?.surv_base != null } : { ...REGLE_SURVEILLANCE, propre: false };
 }
-export const surveillantsNecessaires = (n, regle = REGLE_SURVEILLANCE) => regle.base + (regle.par ? Math.floor(Math.max(0, n - 1) / regle.par) : 0);
-export const regleEnMots = r => `${r.base} d’office${r.par ? `, +1 par ${r.par} étudiants` : ''}`;
+export const surveillantsNecessaires = (n, regle = REGLE_SURVEILLANCE, { coteACote = false } = {}) =>
+  regle.base + (coteACote ? 1 : 0) + (regle.par && n > SEUIL_SURVEILLANCE ? Math.floor((n - SEUIL_SURVEILLANCE - 1) / regle.par) + 1 : 0);
+export const regleEnMots = r => `${r.base} d’office${r.par ? `, +1 au-delà de ${SEUIL_SURVEILLANCE} étudiants puis par ${r.par}` : ''} ; un de plus si les étudiants sont côte à côte`;
 
 /** LA RÉPARTITION OPTIMISÉE DES ÉCRITS (Charles, 15/12 : « maximiser les places, réduire les surveillants, respecter la grille de
  *  répartition ; deux groupes ensemble questionnaire A/B ») : jour par jour, les écrits du plus grand au plus petit ; chacun prend le
@@ -325,14 +331,16 @@ export const DISPOSITIONS = [
 const RANGS_AUDITOIRE = [
   [2, 'un rang libre sur deux', r => r % 2 === 1, r => r / 2],
   [3, 'un rang libre sur trois', r => r % 3 === 2, r => r - Math.floor(r / 3)],
+  [4, 'un rang libre sur quatre', r => r % 4 === 3, r => r - Math.floor(r / 4)],
 ];
 const DESSINS_AUDITOIRE = [
   ['q3', 'Un banc sur trois, en quinconce', 'un banc sur trois, décalé d’un rang occupé à l’autre', 1 / 3, (u, c) => md(c - u, 3) === 0],
   ['q2', 'Un banc sur deux, en quinconce', 'un banc sur deux, décalé d’un rang occupé à l’autre', 1 / 2, (u, c) => md(c + u, 2) === 0],
   ['col2', 'Un banc sur deux, en colonnes', 'les mêmes bancs à chaque rang occupé', 1 / 2, (u, c) => c % 2 === 0],
+  ['cote', 'Côte à côte', 'tous les bancs des rangs occupés, l’un à côté de l’autre : voisins d’un autre cours, ou questionnaires a/b', 1, () => true],
   ['paires', 'Deux bancs, deux libres', 'par paires, séparées de deux bancs vides, décalées d’un rang occupé à l’autre', 1 / 2, (u, c) => md(c + 2 * u, 4) < 2],
 ];
-export const DISPOSITIONS_AUDITOIRE = RANGS_AUDITOIRE.flatMap(([n, rangs, libre, rangOccupe]) => DESSINS_AUDITOIRE.map(([k, nom, sous, part, dessin]) => ({
+export const DISPOSITIONS_AUDITOIRE = RANGS_AUDITOIRE.flatMap(([n, rangs, libre, rangOccupe]) => DESSINS_AUDITOIRE.filter(([k]) => n < 4 || k === 'cote').map(([k, nom, sous, part, dessin]) => ({
   cle: `aud${n}_${k}`, nom: `${nom} · ${rangs}`, sous: `${sous} ; ${rangs} pour passer`, part: part * (n - 1) / n, auditoire: true, rangsLibres: n,
   seul: (r, c) => !libre(r) && dessin(rangOccupe(r), c),
 }))).sort((a, b) => a.part - b.part);
@@ -390,7 +398,15 @@ function placerAvec(plan, effectifs, d) {
       bancs.push([r, c, e, !ok]);
     }
   }
-  return { bancs, sansBanc: reste.reduce((t, n) => t + n, 0), capacite, disposition: d.cle };
+  // LES QUESTIONNAIRES a/b (Charles, 17/12/2026 : « si les étudiants sont côte à côte, alors questionnaires A/B ou des cours
+  // différents ») : un étudiant qui a, à gauche, à droite, devant ou derrière, un voisin de la MÊME épreuve fait passer cette épreuve en
+  // deux questionnaires ; ils alternent en damier (r + c), si bien que deux voisins n'ont jamais le même.
+  const occ = new Map(bancs.filter(b => b[2] != null).map(b => [`${b[0]},${b[1]}`, b[2]]));
+  const versions = new Set();
+  for (const [r, c, e] of bancs) if (e != null && [[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dr, dc]) => occ.get(`${r + dr},${c + dc}`) === e)) versions.add(e);
+  for (const b of bancs) b[4] = b[2] != null && versions.has(b[2]) ? ((b[0] + b[1]) % 2 ? 'b' : 'a') : null;
+  const coteACote = bancs.some(([r, c, e]) => e != null && occ.has(`${r},${c + 1}`));
+  return { bancs, sansBanc: reste.reduce((t, n) => t + n, 0), capacite, disposition: d.cle, versions: [...versions].sort(), coteACote };
 }
 
 /** LES ÉTUDIANTS DANS LES BANCS selon le damier (`plan.disposition`, ou celui passé) : rend { bancs: [[r, c, k|null, libre]], sansBanc,

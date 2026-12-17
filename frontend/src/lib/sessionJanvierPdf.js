@@ -300,13 +300,13 @@ export function documentExamensCursus(D, P, S, places, { cursus: choix = null } 
 
 function svgPlan(D, x) {
   const pl = planDesBancs(D, x.local);
-  const { bancs, sansBanc, disposition } = placerDansLesBancs(pl, x.epreuves.map(e => e.n || 0));
+  const { bancs, sansBanc, disposition, versions = [] } = placerDansLesBancs(pl, x.epreuves.map(e => e.n || 0));
   const T = 14, G = 3, A = 8, allees = new Set(pl.allees || []);
   const yDe = r => r * (T + G) + [...allees].filter(a => a <= r).length * A;
   const l = pl.par_rangee * (T + G), h = yDe(pl.rangees - 1) + T;
-  const r = bancs.map(([rg, c, e, libre]) => `<rect x="${c * (T + G)}" y="${yDe(rg)}" width="${T}" height="${T}" rx="2" fill="${e == null ? (libre ? '#fff' : '#EEF1F5') : couleurCursus(x.epreuves[e].l.section)}" fill-opacity="${e == null ? 1 : (e % 2 ? 0.65 : 1)}" stroke="${libre ? '#B4BECB' : '#D5DAE1'}" stroke-width="0.5"${libre ? ' stroke-dasharray="2 1.5"' : ''}/>`).join('');
+  const r = bancs.map(([rg, c, e, libre, v]) => `<rect x="${c * (T + G)}" y="${yDe(rg)}" width="${T}" height="${T}" rx="2" fill="${e == null ? (libre ? '#fff' : '#EEF1F5') : couleurCursus(x.epreuves[e].l.section)}" fill-opacity="${e == null ? 1 : (e % 2 ? 0.65 : 1)}" stroke="${libre ? '#B4BECB' : '#D5DAE1'}" stroke-width="0.5"${libre ? ' stroke-dasharray="2 1.5"' : ''}/>${v ? `<text x="${c * (T + G) + T / 2}" y="${yDe(rg) + T * 0.72}" text-anchor="middle" fill="#fff" font-size="${T * 0.62}" font-weight="700">${v}</text>` : ''}`).join('');
   return `<svg viewBox="-2 -2 ${l + 4} ${h + 14}" style="width:100%;max-height:52mm">${r}<rect x="0" y="${h + 6}" width="${l - G}" height="5" rx="1" fill="#C9D0D9"/><text x="${l / 2}" y="${h + 13.5}" text-anchor="middle" fill="#64748B" font-size="4">tableau</text></svg>
-    <div class="gris" style="font-size:6.5pt">${esc(nomDisposition(disposition))} · ${pl.approx ? 'plan approché depuis les places' : `${pl.rangees} rangées × ${pl.par_rangee} bancs`}${sansBanc ? ` · <span class="rouge">${sansBanc} sans banc</span>` : ''}</div>`;
+    <div class="gris" style="font-size:6.5pt">${esc(nomDisposition(disposition))} · ${pl.approx ? 'plan approché depuis les places' : `${pl.rangees} rangées × ${pl.par_rangee} bancs`}${sansBanc ? ` · <span class="rouge">${sansBanc} sans banc</span>` : ''}${versions.length ? ` · <b>questionnaires a/b</b> pour ${versions.map(k => x.epreuves.length > 1 ? String.fromCharCode(65 + k) : 'l’épreuve').join(', ')} (deux voisins n’ont jamais le même)` : ''}</div>`;
 }
 
 /** Par local : une page par local, ses créneaux d'écrit, puis le plan des bancs de chaque créneau. */
