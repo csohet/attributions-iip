@@ -62,6 +62,7 @@ export function monterEnseignants(pub, int, o) {
   try { db.exec('ALTER TABLE ens ADD COLUMN qr INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
   try { db.exec('ALTER TABLE ens ADD COLUMN mdp_lucie TEXT'); } catch { /* déjà là */ }
   try { db.exec('ALTER TABLE ens ADD COLUMN role TEXT'); } catch { /* déjà là */ }
+  try { db.exec('ALTER TABLE ens ADD COLUMN alias TEXT'); } catch { /* déjà là */ }
   db.exec(`CREATE TABLE IF NOT EXISTS ens_requete (id INTEGER PRIMARY KEY AUTOINCREMENT, ens_id INTEGER NOT NULL, apercu INTEGER NOT NULL DEFAULT 0,
     methode TEXT NOT NULL, chemin TEXT NOT NULL, type TEXT, corps BLOB, cree_le TEXT NOT NULL DEFAULT (datetime('now')), prise_le TEXT,
     statut INTEGER, rep_type TEXT, rep_disposition TEXT, rep_corps BLOB, fini_le TEXT)`);
@@ -69,7 +70,8 @@ export function monterEnseignants(pub, int, o) {
   const permis = req => autorise(ipDe(req), false);
   const refuserHors = res => res.status(403).json({ hors_belgique: true, error: HORS });
   const trouver = ident => { const i = String(ident || '').trim(); return i && i.length <= 120 && i.includes('@')
-    ? db.prepare('SELECT * FROM ens WHERE lower(email) = lower(?) AND COALESCE(apercu_seul, 0) = 0').get(i) : null; };
+    ? db.prepare(`SELECT * FROM ens WHERE (lower(email) = lower(?) OR lower(COALESCE(alias, '')) = lower(?)) AND COALESCE(apercu_seul, 0) = 0
+        ORDER BY lower(email) = lower(?) DESC LIMIT 1`).get(i, i, i) : null; };
   const session = (id, definir = false) => jwt.sign({ scope: 'enseignant', ens_id: id, ...(definir ? { definir: true } : {}) }, SECRET,
     { expiresIn: definir ? '30m' : '8h' });
 
@@ -531,9 +533,10 @@ export function monterEnseignants(pub, int, o) {
       }
       const it = db.prepare('INSERT OR REPLACE INTO ens_tableau (ens_id, contenu) VALUES (?,?)');
       for (const t of b.tableaux || []) if (Number(t.ens_id)) it.run(Number(t.ens_id), JSON.stringify(t.contenu || {}));
-      const ie = db.prepare("INSERT INTO ens (id, nom, prenom, email, maj_le, apercu_seul, qr, mdp_lucie, role) VALUES (?,?,?,?, datetime('now'), ?, ?, ?, ?)");
+      const ie = db.prepare("INSERT INTO ens (id, nom, prenom, email, maj_le, apercu_seul, qr, mdp_lucie, role, alias) VALUES (?,?,?,?, datetime('now'), ?, ?, ?, ?, ?)");
       for (const e of b.enseignants || []) if (Number(e.id) && String(e.email || '').includes('@')) ie.run(Number(e.id), String(e.nom || ''), String(e.prenom || ''), String(e.email), e.apercu_seul ? 1 : 0, e.qr ? 1 : 0,
-        /^\$2[aby]\$\d\d\$/.test(String(e.mdp_lucie || '')) ? String(e.mdp_lucie) : null, /^[a-z_]{2,40}$/.test(String(e.role || '')) ? String(e.role) : 'professeur');
+        /^\$2[aby]\$\d\d\$/.test(String(e.mdp_lucie || '')) ? String(e.mdp_lucie) : null, /^[a-z_]{2,40}$/.test(String(e.role || '')) ? String(e.role) : 'professeur',
+        String(e.alias || '').includes('@') && String(e.alias).length <= 120 ? String(e.alias).trim() : null);
       const is = db.prepare(`INSERT OR REPLACE INTO ens_seance (id, ens_id, date, heure_debut, heure_fin, cours_code, cours_nom, ue_num, matiere, local, annule, visite)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
       const ii = db.prepare('INSERT OR IGNORE INTO ens_inscrit (seance_id, etudiant_id) VALUES (?,?)');
