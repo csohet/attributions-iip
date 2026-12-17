@@ -329,9 +329,10 @@ export const DISPOSITIONS = [
  *  auditoires ; pas dans les salles de classe ») : des rangs entiers restent libres — un sur deux ou un sur trois, au choix — et, sur les
  *  rangs occupés (u = leur rang parmi les occupés), quatre dessins. Un local est un auditoire par son type au registre (1.3 Les salles). */
 const RANGS_AUDITOIRE = [
-  [2, 'un rang libre sur deux', r => r % 2 === 1, r => r / 2],
-  [3, 'un rang libre sur trois', r => r % 3 === 2, r => r - Math.floor(r / 3)],
-  [4, 'un rang libre sur quatre', r => r % 4 === 3, r => r - Math.floor(r / 4)],
+  [2, 'un rang plein, un vide', r => r % 2 === 1, r => r / 2],
+  // Vide / plein / plein / vide : chaque rang occupé touche un rang vide, d'où l'on répond aux questions (Charles, 17/12 : « on ne sait
+  // pas répondre aux questions de la rangée centrale » — jamais trois rangs pleins d'affilée, jamais un rang plein contre le mur du fond).
+  [3, 'deux rangs pleins, un vide', r => r % 3 === 0, r => r - Math.floor(r / 3) - 1],
 ];
 const DESSINS_AUDITOIRE = [
   ['q3', 'Un banc sur trois, en quinconce', 'un banc sur trois, décalé d’un rang occupé à l’autre', 1 / 3, (u, c) => md(c - u, 3) === 0],
@@ -340,7 +341,7 @@ const DESSINS_AUDITOIRE = [
   ['cote', 'Côte à côte', 'tous les bancs des rangs occupés, l’un à côté de l’autre : voisins d’un autre cours, ou questionnaires a/b', 1, () => true],
   ['paires', 'Deux bancs, deux libres', 'par paires, séparées de deux bancs vides, décalées d’un rang occupé à l’autre', 1 / 2, (u, c) => md(c + 2 * u, 4) < 2],
 ];
-export const DISPOSITIONS_AUDITOIRE = RANGS_AUDITOIRE.flatMap(([n, rangs, libre, rangOccupe]) => DESSINS_AUDITOIRE.filter(([k]) => n < 4 || k === 'cote').map(([k, nom, sous, part, dessin]) => ({
+export const DISPOSITIONS_AUDITOIRE = RANGS_AUDITOIRE.flatMap(([n, rangs, libre, rangOccupe]) => DESSINS_AUDITOIRE.map(([k, nom, sous, part, dessin]) => ({
   cle: `aud${n}_${k}`, nom: `${nom} · ${rangs}`, sous: `${sous} ; ${rangs} pour passer`, part: part * (n - 1) / n, auditoire: true, rangsLibres: n,
   seul: (r, c) => !libre(r) && dessin(rangOccupe(r), c),
 }))).sort((a, b) => a.part - b.part);
