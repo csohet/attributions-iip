@@ -32,7 +32,7 @@ const decaler = (jour, n) => { const d = new Date(`${jour}T12:00:00Z`); d.setUTC
 
 /** Les comptes qui ont un espace enseignant : actifs, reliés à une fiche de professeur, la fonction ouverte pour eux. */
 export function comptesEnseignants() {
-  return db.prepare(`SELECT u.id, u.email, u.role, u.nom_complet, p.nom, p.prenom FROM utilisateur u
+  return db.prepare(`SELECT u.id, u.email, u.role, u.nom_complet, p.nom, p.prenom, p.adresse_mail AS email_fiche FROM utilisateur u
       JOIN professeur p ON p.id = u.professeur_id
       WHERE COALESCE(u.actif, 1) = 1 AND u.email LIKE '%@%'`).all()
     .filter(u => fonctionPour('enseignant.espace', { userId: u.id }));
@@ -70,6 +70,8 @@ function aDeposer() {
   return [...vrais, ...apercus];
 }
 const compte = id => comptesEnseignants().find(u => u.id === Number(id)) || null;
+/** L'adresse de la fiche du professeur, quand elle n'est pas celle de son compte : l'espace la reconnaît, le lien et le code y partent aussi. */
+const autreAdresse = u => { const f = String(u?.email_fiche || '').trim(); return f.includes('@') && f.toLowerCase() !== String(u?.email || '').toLowerCase() ? f : null; };
 
 /* LE TABLEAU DE BORD DU PROFESSEUR. Composé ici,
    déposé avec le reste ; le portail ne fait que le montrer. */
@@ -267,7 +269,11 @@ export async function deposerEnseignants(appel) {
     if (u.id > 0 && !u.apercu_seul) { try { mdpLucie = db.prepare('SELECT password_hash FROM utilisateur WHERE id = ?').get(u.id)?.password_hash || null; } catch { /* */ } }
     // LE RÔLE DANS LUCIE (Angela Dacier : « je n'ai plus de compte coordination mais professeur ») : l'espace le dit à une
     // coordination ou à la direction qui enseigne — leur travail de coordination reste dans Lucie.
-    enseignants.push({ id: u.id, nom: u.nom, prenom: u.prenom, email: u.email, apercu_seul: !!u.apercu_seul, mdp_lucie: mdpLucie, role: u.role || 'professeur',
+    /* L'ADRESSE DE LA FICHE OUVRE AUSSI L'ESPACE (Charles, 17 décembre 2026, Mme Medaghri : « ça tourne en rond ») : l'espace demande
+       « votre adresse de l'institut », mais ne connaissait que celle du compte de Lucie — pour 31 comptes, une autre. L'adresse
+       tapée n'était pas reconnue, et le lien demandé ne partait jamais. */
+    const alias = autreAdresse(u);
+    enseignants.push({ id: u.id, nom: u.nom, prenom: u.prenom, email: u.email, alias, apercu_seul: !!u.apercu_seul, mdp_lucie: mdpLucie, role: u.role || 'professeur',
       // LE QR DE PRÉSENCE : la même fonction que dans Lucie (Mise en service → Présence par QR).
       qr: u.id > 0 && fonctionPour('presence.qr', { userId: u.id }) });
     const x = seancesPourEspace(u, du, au);
@@ -437,7 +443,7 @@ export async function releverEnseignants(appel) {
         <p style="font-size:28px;font-weight:bold;letter-spacing:6px">${d.valeur}</p><p>Il vaut 10 minutes.</p>
         <p style="color:#64748b;font-size:12px">Vous n'avez rien demandé ? Ne communiquez ce code à personne.</p>` });
     } else continue;
-    const envoi = await envoyerEmail({ to: u.email, subject: sujet, html }).catch(err => ({ ok: false, erreur: err.message }));
+    const envoi = await envoyerEmail({ to: [u.email, autreAdresse(u)].filter(Boolean).join(', '), subject: sujet, html }).catch(err => ({ ok: false, erreur: err.message }));
     if (envoi?.simule && process.env.NODE_ENV !== 'production') console.log(`[espace enseignant] ${d.type} (courriel simulé) : ${d.valeur}`);
     if (!envoi?.ok) console.error('[espace enseignant] courriel non parti :', envoi?.erreur);
   }
