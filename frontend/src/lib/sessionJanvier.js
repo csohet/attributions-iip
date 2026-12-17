@@ -319,8 +319,27 @@ export const DISPOSITIONS = [
   { cle: 'serre', nom: 'Étudiants alignés', sous: 'tous les bancs occupés, côte à côte', part: 1,
     seul: () => true },
 ];
+/** LES DAMIERS D'UN AUDITOIRE (Charles, 17/12/2026 : « on doit pouvoir passer entre les bancs : des lignes horizontales dans les
+ *  auditoires ; pas dans les salles de classe ») : des rangs entiers restent libres — un sur deux ou un sur trois, au choix — et, sur les
+ *  rangs occupés (u = leur rang parmi les occupés), quatre dessins. Un local est un auditoire par son type au registre (1.3 Les salles). */
+const RANGS_AUDITOIRE = [
+  [2, 'un rang libre sur deux', r => r % 2 === 1, r => r / 2],
+  [3, 'un rang libre sur trois', r => r % 3 === 2, r => r - Math.floor(r / 3)],
+];
+const DESSINS_AUDITOIRE = [
+  ['q3', 'Un banc sur trois, en quinconce', 'un banc sur trois, décalé d’un rang occupé à l’autre', 1 / 3, (u, c) => md(c - u, 3) === 0],
+  ['q2', 'Un banc sur deux, en quinconce', 'un banc sur deux, décalé d’un rang occupé à l’autre', 1 / 2, (u, c) => md(c + u, 2) === 0],
+  ['col2', 'Un banc sur deux, en colonnes', 'les mêmes bancs à chaque rang occupé', 1 / 2, (u, c) => c % 2 === 0],
+  ['paires', 'Deux bancs, deux libres', 'par paires, séparées de deux bancs vides, décalées d’un rang occupé à l’autre', 1 / 2, (u, c) => md(c + 2 * u, 4) < 2],
+];
+export const DISPOSITIONS_AUDITOIRE = RANGS_AUDITOIRE.flatMap(([n, rangs, libre, rangOccupe]) => DESSINS_AUDITOIRE.map(([k, nom, sous, part, dessin]) => ({
+  cle: `aud${n}_${k}`, nom: `${nom} · ${rangs}`, sous: `${sous} ; ${rangs} pour passer`, part: part * (n - 1) / n, auditoire: true, rangsLibres: n,
+  seul: (r, c) => !libre(r) && dessin(rangOccupe(r), c),
+}))).sort((a, b) => a.part - b.part);
+/** Les damiers proposés pour un plan : ceux des auditoires, ou ceux des salles de classe. */
+export const dispositionsPour = plan => (plan?.auditoire ? DISPOSITIONS_AUDITOIRE : DISPOSITIONS);
 export const DISPOSITION_AUTO = { cle: 'auto', nom: 'Le plus aéré qui tient', sous: 'Lucie prend le damier le plus aéré où tout le monde a un banc' };
-export const nomDisposition = cle => (DISPOSITIONS.find(d => d.cle === cle) || DISPOSITION_AUTO).nom;
+export const nomDisposition = cle => ([...DISPOSITIONS, ...DISPOSITIONS_AUDITOIRE].find(d => d.cle === cle) || DISPOSITION_AUTO).nom;
 
 /** Le damier choisi pour un local : le sien, sinon celui de la session (« * »), sinon « auto ». */
 export function dispositionDe(D, local) {
@@ -330,12 +349,20 @@ export function dispositionDe(D, local) {
 
 /** LE PLAN DES BANCS d'un local : encodé (rangées × bancs, allées), sinon une grille approchée tirée de ses places « 1 classe »
  *  (trois bancs par place). Le damier choisi part avec lui. */
+/** Un auditoire, d'après le registre des salles (servi dans `examens.auditoires`) ; sans fiche au registre, son nom (« Aud. »). */
+export function estAuditoire(D, local) {
+  const l = locauxExamen(D).find(x => x.nom === local), noms = [local, l?.salle].filter(Boolean).map(norm);
+  const aud = D.examens?.auditoires, connus = D.examens?.locaux_connus;
+  if (Array.isArray(aud) && noms.some(n => aud.some(a => norm(a) === n || norm(a).startsWith(n + ' ') || n.startsWith(norm(a) + ' ')))) return true;
+  if (Array.isArray(connus) && noms.some(n => connus.some(a => norm(a) === n || norm(a).startsWith(n + ' ') || n.startsWith(norm(a) + ' ')))) return false;
+  return noms.some(n => /\baud(\.|itoire)?\b/.test(n));
+}
 export function planDesBancs(D, local) {
-  const b = D.examens?.bancs?.[local], disposition = dispositionDe(D, local);
-  if (b?.rangees > 0 && b?.par_rangee > 0) return { ...b, disposition, approx: false };
+  const b = D.examens?.bancs?.[local], disposition = dispositionDe(D, local), auditoire = estAuditoire(D, local);
+  if (b?.rangees > 0 && b?.par_rangee > 0) return { ...b, disposition, auditoire, approx: false };
   const p1 = locauxExamen(D).find(l => l.nom === local)?.p1 || 30;
   const par = Math.max(4, Math.round(Math.sqrt(3 * p1 * 1.6))), rangees = Math.max(3, Math.ceil((3 * p1) / par));
-  return { rangees, par_rangee: par, allees: [], disposition, approx: true };
+  return { rangees, par_rangee: par, allees: [], disposition, auditoire, approx: true };
 }
 
 function placerAvec(plan, effectifs, d) {
@@ -368,10 +395,13 @@ function placerAvec(plan, effectifs, d) {
 /** LES ÉTUDIANTS DANS LES BANCS selon le damier (`plan.disposition`, ou celui passé) : rend { bancs: [[r, c, k|null, libre]], sansBanc,
  *  capacite, disposition, auto }. « libre » = banc que le damier laisse vide. En « auto », le plus aéré où personne n'est sans banc. */
 export function placerDansLesBancs(plan, effectifs, disposition = plan.disposition || 'deux_rangs') {
-  const d = DISPOSITIONS.find(x => x.cle === disposition);
+  // Un auditoire ne prend que ses damiers (rangs libres) ; une salle de classe, les siens : un choix d'ailleurs (celui de la session)
+  // devient « le plus aéré qui tient » parmi les bons.
+  const liste = dispositionsPour(plan);
+  const d = liste.find(x => x.cle === disposition);
   if (d) return { ...placerAvec(plan, effectifs, d), auto: false };
   let mieux = null;
-  for (const x of DISPOSITIONS) {
+  for (const x of liste) {
     const p = placerAvec(plan, effectifs, x);
     if (!p.sansBanc) return { ...p, auto: true };
     if (!mieux || p.sansBanc < mieux.sansBanc) mieux = p;

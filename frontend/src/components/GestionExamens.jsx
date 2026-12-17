@@ -8,7 +8,7 @@
  * de ses bancs (encodé une fois par local, sinon approché), ses surveillants (ajouter, retirer). Une session validée se lit seulement.
  */
 import { useMemo, useState } from 'react';
-import { proposerSessionJanvier, surveillanceSession, planDesBancs, placerDansLesBancs, locauxExamen, cleActivite, surveillantsNecessaires, regleSurveillance, regleEnMots, DISPOSITIONS, DISPOSITION_AUTO, nomDisposition } from '../lib/sessionJanvier.js';
+import { proposerSessionJanvier, surveillanceSession, planDesBancs, placerDansLesBancs, dispositionsPour, DISPOSITIONS_AUDITOIRE, locauxExamen, cleActivite, surveillantsNecessaires, regleSurveillance, regleEnMots, DISPOSITIONS, DISPOSITION_AUTO, nomDisposition } from '../lib/sessionJanvier.js';
 import { couleurCursus } from '../lib/teinteCours.js';
 import { documentSurveillance, documentExamensCursus, documentExamensLocaux, documentExamensPersonnes, documentConvocations } from '../lib/sessionJanvierPdf.js';
 import { authHeaders } from '../lib/api.js';
@@ -120,7 +120,9 @@ export default function GestionExamens({ donnees: D0, simulationId }) {
         <label className="flex items-center gap-1.5 shrink-0 text-second" title="Le damier vaut pour tous les locaux qui n’ont pas le leur">
           <span>Damier</span>
           <select className="controle" value={damierSession} disabled={!peut} onChange={e => damier({ nom: '*', disposition: e.target.value === 'auto' ? null : e.target.value })} aria-label="Damier de la session">
-            {[DISPOSITION_AUTO, ...DISPOSITIONS].map(d => <option key={d.cle} value={d.cle}>{d.nom}</option>)}
+            <option value={DISPOSITION_AUTO.cle}>{DISPOSITION_AUTO.nom}</option>
+            <optgroup label="Salles de classe">{DISPOSITIONS.map(d => <option key={d.cle} value={d.cle}>{d.nom}</option>)}</optgroup>
+            <optgroup label="Auditoires (rangs libres)">{DISPOSITIONS_AUDITOIRE.map(d => <option key={d.cle} value={d.cle}>{d.nom}</option>)}</optgroup>
           </select>
         </label>
         <span className="shrink-0"><RegleSurveillants D={D} local="*" peut={peut} onRegle={regle} compacte /></span>
@@ -287,7 +289,7 @@ function FicheLocal({ x, D, P, places, peut, noms, simulationId, onFermer, onPos
               {peut && propre && <button type="button" className="ml-auto text-mention underline" onClick={() => onDamier({ nom: x.local, disposition: null })}>suivre la session</button>}
             </div>
             <div className="grid grid-cols-2 gap-1">
-              {[DISPOSITION_AUTO, ...DISPOSITIONS].map(d => {
+              {[DISPOSITION_AUTO, ...dispositionsPour(pl0)].map(d => {
                 const r = placerDansLesBancs(pl0, effectifs, d.cle), actif = pl.disposition === d.cle;
                 return <button key={d.cle} type="button" onClick={() => choisir(d.cle)} title={d.sous} aria-pressed={actif}
                   className="flex items-center gap-1.5 text-left rounded-champ px-1.5 py-1 border min-w-0"
