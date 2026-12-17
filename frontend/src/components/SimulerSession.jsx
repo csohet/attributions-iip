@@ -111,8 +111,9 @@ export default function SimulerSession({ donnees: D, simulationId, onDonnees = n
                 <div className="h-full rounded-full" style={{ width: `${Math.round((avance || 0) * 100)}%`, background: 'var(--c-principal, #16406A)', transition: 'width .3s ease' }} />
               </div>
             </div>
-            <button type="button" className="bouton-fort controle mt-3 inline-flex items-center gap-1.5" disabled={avance != null} onClick={lancer}>
-              <IconPlayerPlay size={16} aria-hidden="true" />{avance != null ? `Calcul… ${Math.round(avance * 100)} %` : res ? 'Relancer la simulation' : 'Lancer la simulation'}</button>
+            {/* Pendant le calcul, le bouton s'efface : seule reste la ligne de progression (Charles, 17/12/2026). */}
+            {avance == null && <button type="button" className="bouton-fort controle mt-3 inline-flex items-center gap-1.5" onClick={lancer}>
+              <IconPlayerPlay size={16} aria-hidden="true" />{res ? 'Relancer la simulation' : 'Lancer la simulation'}</button>}
           </div>
         </div>
       </div>
