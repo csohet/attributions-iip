@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { proposerSessionJanvier, surveillanceSession } from '../lib/sessionJanvier.js';
-import { chercherDeplacements, proposerSurveillants, duEnMinutes, dateC, heure } from '../lib/horaireSurMesure.js';
+import { chercherDeplacements, proposerSurveillants, duEnMinutes, SURVEILLANCES_MINIMUM, dateC, heure } from '../lib/horaireSurMesure.js';
 import { authHeaders } from '../lib/api.js';
 import { saisir } from '../lib/dialogue.jsx';
 import { estLienComplet } from '../lib/lienComplet.js';
@@ -139,12 +139,14 @@ export default function HoraireSurMesure({ donnees: D0, simulationId, jeton = nu
         <TuileEtat etat="neutre" valeur={faut} libelle="surveillants nécessaires" precision="selon la règle de chaque local" />
         <TuileEtat etat={manque ? 'corriger' : 'reussi'} valeur={manque} libelle="encore à trouver" precision="locaux sans assez de surveillants" />
         <TuileEtat etat="disponible" valeur={enregistres.filter(d => d.statut === 'accepte').length} libelle="déplacements acceptés" precision={`${enregistres.filter(d => d.statut === 'propose').length} à décider`} />
-        {!pub && <TuileEtat etat="neutre" valeur={dispo ? dispo.enseignants.length : '…'} libelle="enseignants dont la charge est connue"
-          precision={dispo ? `${dispo.avec_agenda} avec un agenda · ${dispo.avec_cours} en cours pendant la session` : ''} />}
+        {!pub && <TuileEtat etat="neutre" valeur={dispo ? dispo.enseignants.length : '…'} libelle="personnes qui surveillent"
+          precision={dispo ? `${dispo.enseignants.filter(e => (e.ecole || 'IIP') === 'IIP').length} IIP · ${dispo.enseignants.filter(e => (e.ecole || 'IIP') !== 'IIP').length} HELB et ASBL · ${dispo.avec_agenda} avec un agenda` : ''} />}
       </div>
 
       {!pub && <Encadre etat="neutre" titre="La règle">
-        Chaque enseignant doit <b>4 h de surveillance par dixième de charge</b> (une demi-journée = deux examens de 2 h) ; ce qu’il surveille déjà compte, titulaire compris.
+        Tout le campus surveille, IIP et HELB. Chacun doit <b>4 h de surveillance par dixième de charge</b> (une demi-journée = deux examens de 2 h), et <b>au moins {SURVEILLANCES_MINIMUM} surveillances</b>,
+        quelle que soit sa charge — c’est le dû de qui n’a pas de charge encodée (la HELB). Ce qu’il surveille déjà compte, titulaire compris ; interroger et corriger comptent dans les heures.
+        Les renforts (secrétariat, personnel) ne viennent qu’après.
         Ses disponibilités viennent de son agenda (rouge = jamais, orange = en dernier) et de ses cours pendant la session.
         {dispo && !dispo.avec_agenda && <> Aucun enseignant n’a encore peint son agenda : tous sont tenus pour libres, sauf pendant leurs cours.</>}
       </Encadre>}
@@ -244,7 +246,7 @@ export default function HoraireSurMesure({ donnees: D0, simulationId, jeton = nu
               <span className="text-second text-slate-500">Posées, elles se retirent une à une dans le gestionnaire. Les heures de chacun : Éditions → « Les surveillants : heures et charge ».</span>
             </div>
           </>}
-          {!prop && dispo && <p className="text-sm text-slate-500">Dû par enseignant : sa charge × 40 h (par exemple {hm(duEnMinutes(0.5))} pour un mi-temps).</p>}
+          {!prop && dispo && <p className="text-sm text-slate-500">Dû par personne : sa charge × 40 h (par exemple {hm(duEnMinutes(0.5))} pour un mi-temps), et au moins {SURVEILLANCES_MINIMUM} surveillances pour chacun, HELB comprise.</p>}
         </div>
       </section>}
     </div>

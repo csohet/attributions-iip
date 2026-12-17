@@ -347,22 +347,26 @@ function RegleSurveillants({ D, local, peut, onRegle, etudiants = null, compacte
   const r = regleSurveillance(D, local === '*' ? null : local), session = regleSurveillance(D, null);
   const propre = local === '*' ? D.examens?.bancs?.['*']?.surv_base != null : r.propre;
   const [brouillon, setBrouillon] = useState(null);
-  const b = brouillon || { base: r.base, par: r.par ?? '' };
-  const enregistrer = () => { onRegle({ nom: local, base: b.base, par: b.par }); setBrouillon(null); };
+  const b = brouillon || { base: r.base, par: r.par ?? '', petit: r.petit ?? '' };
+  const enregistrer = () => { onRegle({ nom: local, base: b.base, par: b.par, petit: b.petit }); setBrouillon(null); };
   const champs = (
     <span className="inline-flex items-center gap-1 text-second">
       <input className="controle w-14" type="number" min="1" max="10" value={b.base} disabled={!peut} aria-label="Surveillants d’office" onChange={e => setBrouillon({ ...b, base: e.target.value })} />
       <span>d’office, au-delà de 50 étudiants +1 par</span>
       <input className="controle w-16" type="number" min="5" max="300" value={b.par} placeholder="—" disabled={!peut} aria-label="Étudiants par surveillant en plus" onChange={e => setBrouillon({ ...b, par: e.target.value })} />
+      <span>étudiants ; un seul jusqu’à</span>
+      <input className="controle w-14" type="number" min="1" max="60" value={b.petit} placeholder="—" disabled={!peut} aria-label="Petit groupe : un seul surveillant jusqu’à" onChange={e => setBrouillon({ ...b, petit: e.target.value })} />
       <span>étudiants</span>
       {brouillon && <button type="button" className="bouton-fort controle" onClick={enregistrer}>OK</button>}
     </span>);
   if (compacte) return (
-    <span className="inline-flex items-center gap-1 text-second" title="Surveillants par local : tant d’office, puis au-delà de 50 étudiants un de plus par tranche ; un de plus quand les étudiants sont côte à côte. La règle de la session vaut pour tous les locaux qui n’ont pas la leur.">
+    <span className="inline-flex items-center gap-1 text-second" title="Surveillants par local : tant d’office, puis au-delà de 50 étudiants un de plus par tranche ; un de plus quand les étudiants sont côte à côte ; un seul pour un petit groupe (jusqu’au nombre indiqué). La règle de la session vaut pour tous les locaux qui n’ont pas la leur.">
       <span>Surveillants</span>
       <input className="controle w-12" type="number" min="1" max="10" value={b.base} disabled={!peut} aria-label="Surveillants d’office" onChange={e => setBrouillon({ ...b, base: e.target.value })} />
       <span>+1 / </span>
       <input className="controle w-14" type="number" min="5" max="300" value={b.par} placeholder="—" disabled={!peut} aria-label="Étudiants par surveillant en plus" onChange={e => setBrouillon({ ...b, par: e.target.value })} />
+      <span title="Un petit groupe n’a qu’un surveillant : jusqu’à combien d’étudiants ?">· 1 seul ≤</span>
+      <input className="controle w-12" type="number" min="1" max="60" value={b.petit} placeholder="—" disabled={!peut} aria-label="Petit groupe : un seul surveillant jusqu’à" onChange={e => setBrouillon({ ...b, petit: e.target.value })} />
       {brouillon && <button type="button" className="bouton-fort controle" onClick={enregistrer}>OK</button>}
     </span>);
   return (
