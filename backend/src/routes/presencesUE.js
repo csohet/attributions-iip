@@ -85,7 +85,7 @@ r.put('/ue/:ue/presences', authRequired, EDITEUR, (req, res) => {
    la main. `simuler` rend ce qui serait écrit, sans rien écrire. */
 /** Ce que « Remplir » écrirait pour une UE : les cases vides des séances tenues (une séance, ou jusqu'à une date). Rend
     { lignes, resume } ou { erreur, statut } — la règle de « Remplir », écrite une fois pour une UE et pour toutes. */
-function aRemplir(ue, annee, { seanceId = null, jusquau = null, date = null, heure = null, cours = null, ids = null } = {}) {
+export function aRemplir(ue, annee, { seanceId = null, jusquau = null, date = null, heure = null, cours = null, ids = null } = {}) {
   const aujourdhui = new Date().toISOString().slice(0, 10);
   const orgs = db.prepare(`SELECT COUNT(DISTINCT COALESCE(num_organisation, 1)) n FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num = ?`).get(annee, ue).n;
   if (orgs > 1) return { statut: 409, organisations: orgs, erreur: `L’UE ${ue} est donnée en ${orgs} organisations : l’horaire ne dit pas quelle séance est suivie par qui. Ses présences s’encodent case par case.` };

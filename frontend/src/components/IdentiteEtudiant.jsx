@@ -14,6 +14,7 @@ const zoneNationalite = n => { const v = nuNat(n); if (!v) return null; if (v.st
 import { eidReadAll, eidToProf } from '../lib/eid.js';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
 import { useDroits } from '../lib/droits.js';
+import MobiliteEtudiant from './MobiliteEtudiant.jsx';
 import { Tableau, TableauEntete, Th, Td, Tr, Badge, EnteteCarte, PastilleEtat } from './ui.jsx';
 
 /**
@@ -348,6 +349,7 @@ export default function IdentiteEtudiant({ etudId, onModifie }) {
         ))}
         <SituationPro etudId={etudId} liste={listes?.situations_pro} peut={peut} />
       </div>
+      <MobiliteEtudiant etudId={etudId} />
 
       {'carte_identite_fin' in e && (
         <CarteEtCompte val={val} modifs={modifs} peut={peut}

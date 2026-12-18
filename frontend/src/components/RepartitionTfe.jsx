@@ -151,7 +151,7 @@ export default function RepartitionTfe({ annee, section, profsTous = [], q = '' 
       </div>
 
       <div className="carte p-4">
-        <EnteteCarte titre="Étudiants et promoteurs" sous="Trois vœux de promoteur au plus. Un promoteur déjà posé (fiche de l’étudiant ou jury) est gardé tel quel." />
+        <EnteteCarte titre="Étudiants et promoteurs" sous="Tous les inscrits aux épreuves intégrées de la section, avec ou sans TFE encodé. Trois vœux de promoteur au plus. Un promoteur déjà posé (fiche de l’étudiant ou jury) est gardé tel quel." />
         <Tableau dense>
           <TableauEntete><Th>Étudiant</Th><Th>TFE</Th><Th>Vœu 1</Th><Th>Vœu 2</Th><Th>Vœu 3</Th><Th>Promoteur</Th></TableauEntete>
           <tbody>{etudiants.map(e => {
@@ -159,7 +159,7 @@ export default function RepartitionTfe({ annee, section, profsTous = [], q = '' 
             return (
               <Tr key={e.id}>
                 <Td className="whitespace-nowrap">{nomEtud(e)}</Td>
-                <Td ton="secondaire">{e.titre || <i>pas encore de TFE</i>}</Td>
+                <Td ton="secondaire">{e.titre || <i>pas encore de TFE</i>}{!e.inscrit_ei && <> <PastilleEtat etat="surveiller">pas inscrit à l’épreuve intégrée</PastilleEtat></>}</Td>
                 {[0, 1, 2].map(i => <Td key={i}>
                   <select className="controle w-full min-w-[9rem]" disabled={!ecrit} value={e.voeux[i] || ''} aria-label={`Vœu ${i + 1} de ${nomEtud(e)}`}
                     onChange={ev => { const v = [...e.voeux]; v[i] = ev.target.value ? Number(ev.target.value) : null; ecrire('/api/tfe/repartition/voeux', { etudiant_id: e.id, voeux: v }); }}>

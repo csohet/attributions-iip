@@ -1599,9 +1599,9 @@ r.get('/:coursCode/presences', authRequired, (req, res) => {
   const ids = seances.map(x => x.id);
   const pres = {};
   if (ids.length) {
-    for (const p of db.prepare(`SELECT seance_id, etudiant_id, statut, motif, retard, distance, encode_par, encode_le FROM presence
+    for (const p of db.prepare(`SELECT seance_id, etudiant_id, statut, motif, retard, distance, mobilite, encode_par, encode_le FROM presence
         WHERE seance_id IN (${ids.map(() => '?').join(',')})`).all(...ids)) {
-      (pres[p.seance_id] ||= {})[p.etudiant_id] = { statut: p.statut, motif: p.motif, retard: !!p.retard, distance: !!p.distance, par: p.encode_par, le: p.encode_le };
+      (pres[p.seance_id] ||= {})[p.etudiant_id] = { statut: p.statut, motif: p.motif, retard: !!p.retard, distance: !!p.distance, mobilite: !!p.mobilite, par: p.encode_par, le: p.encode_le };
     }
   }
   let cep = new Set();
@@ -1620,13 +1620,21 @@ r.get('/:coursCode/presences', authRequired, (req, res) => {
     return null;
   };
   const numerosGH = numerosDeLUE(annee, d.ueNum);
+  /* EN MOBILITÉ (Erasmus) : ses périodes, pour que l'écran dise « P+ » sans proposer de boutons (lib/mobilite.js). */
+  const mobilite = new Map();
+  try {
+    for (const m of db.prepare(`SELECT etudiant_id, du, au FROM etudiant_mobilite WHERE retire_le IS NULL`).all()) {
+      if (!mobilite.has(m.etudiant_id)) mobilite.set(m.etudiant_id, []);
+      mobilite.get(m.etudiant_id).push({ du: m.du, au: m.au });
+    }
+  } catch { /* table absente */ }
   res.json({
     annee, cours_code: req.params.coursCode, statuts: STATUTS_PRESENCE, motifs: MOTIFS_JUSTIFIES, vide,
     aujourdhui: new Date().toISOString().slice(0, 10),
     seances: seances.map(x => ({ ...x, min: minutesDe(x),
       encodees: Object.keys(pres[x.id] || {}).length })),
     etudiants: d.etudiants.map(e => ({ id: e.id, nom: e.nom, prenom: e.prenom, id_ecampus: e.id_ecampus,
-      groupe: e.groupe || '', cep: cep.has(e.id), dispense: dispenseDe(e.id),
+      groupe: e.groupe || '', cep: cep.has(e.id), dispense: dispenseDe(e.id), mobilite: mobilite.get(e.id) || null,
       // Le numéro de son groupe dans l'horaire (lib/groupesHoraire.js) : une séance « 3+4 » ne montre que les siens.
       gh: numerosGH?.get(e.id) || null })),
     presences: pres,

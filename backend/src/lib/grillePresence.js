@@ -98,7 +98,7 @@ export function donneesGrille({ seances, etudiants, du = null, au = null, dixiem
     for (let i = 0; i < ids.length; i += 500) {
       const lot = ids.slice(i, i + 500);
       let l = [];
-      try { l = db.prepare(`SELECT seance_id, etudiant_id, statut, motif, retard, distance FROM presence WHERE seance_id IN (${lot.map(() => '?').join(',')})`).all(...lot); }
+      try { l = db.prepare(`SELECT seance_id, etudiant_id, statut, motif, retard, distance, mobilite FROM presence WHERE seance_id IN (${lot.map(() => '?').join(',')})`).all(...lot); }
       catch { l = db.prepare(`SELECT seance_id, etudiant_id, statut, motif, retard FROM presence WHERE seance_id IN (${lot.map(() => '?').join(',')})`).all(...lot); }
       for (const p of l) pres.set(`${p.seance_id}|${p.etudiant_id}`, p);
     }
@@ -141,7 +141,7 @@ export function donneesGrille({ seances, etudiants, du = null, au = null, dixiem
     return !gs.some(g => membres.get(`${x.cours_code}|${g}`)?.has(etudId));
   };
   const tenue = x => !x.annule && x.date <= aujourdhui;
-  const codeDe = p => (p.statut === 'present' ? (p.distance ? 'M' : 'P') + (p.retard ? '*' : '')
+  const codeDe = p => (p.statut === 'present' ? (p.mobilite ? 'P+' : (p.distance ? 'M' : 'P') + (p.retard ? '*' : ''))
     : p.statut === 'justifie' ? (p.motif === 'medical' ? 'CM' : 'J') : (CODES[p.statut] || ''));
   const lignes = etus.map(e => {
     const t = { present: 0, justifie: 0, absent: 0, non_encodees: 0, retards: 0, par_cours: {} };
@@ -171,7 +171,7 @@ export function donneesGrille({ seances, etudiants, du = null, au = null, dixiem
         else t.non_encodees++;
       }
       if (!p) return tenue(x) ? { code: 'NE', statut: 'non_encode', motif: null } : { code: '', statut: null, motif: null };
-      return { code: x.annule ? '' : codeDe(p), statut: p.statut, motif: p.motif || null, retard: !!(p.statut === 'present' && p.retard), distance: !!(p.statut === 'present' && p.distance) };
+      return { code: x.annule ? '' : codeDe(p), statut: p.statut, motif: p.motif || null, retard: !!(p.statut === 'present' && p.retard), distance: !!(p.statut === 'present' && p.distance), mobilite: !!(p.statut === 'present' && p.mobilite) };
     });
     const du = Object.values(t.par_cours).reduce((a, c) => a + c.du, 0);
     return { etudiant: e, cases, ...t, du, taux_injustifie: du ? t.absent / du : 0,
@@ -283,7 +283,8 @@ export function pieceGrille(g, { titre, sous, ligne = null, ue = false, cours = 
         + `<tr class="${l.incomplet ? 'raye' : ''}"><td class="nom"><b>${esc(String(l.etudiant.nom || '').toUpperCase())}</b> ${esc(l.etudiant.prenom || '')}${l.ch ? ' <b>CH</b>' : ''}`
         + ` <span class="mat">${esc(l.etudiant.id_ecampus || '')}</span></td>`
         + tranche.map((_, k) => { const c = pl.cases[i + k]; const vide = !c.concerne && !c.detail.length;
-          return `<td class="q ${vide ? 'hors' : (c.statut || '')}${dx(k)}">${vide ? '' : esc(c.code)}</td>`; }).join('')
+          const mob = !vide && c.code === 'P+';
+          return `<td class="q ${vide ? 'hors' : (c.statut || '')}${mob ? ' mobilite' : ''}${dx(k)}">${vide ? '' : mob ? 'P<span class="plus">+</span>' : esc(c.code)}</td>`; }).join('')
         + (derniere ? `<td class="tot">${hp(pl.total.present, pl.total.du)}</td><td class="tot${pl.total.taux_injustifie > SEUIL_CEP ? ' alerte' : ''}">${Math.round(pl.total.taux_injustifie * 100)} %</td>` : '')
         + `<td class="obs">${esc(observation(l))}</td></tr>`;
     }).join('');
@@ -308,7 +309,7 @@ export function pieceGrille(g, { titre, sous, ligne = null, ue = false, cours = 
   }
   const notes = g.motifs.length ? `<div class="notes"><b>Absences justifiées</b><ul>${g.motifs.map(m =>
     `<li>${esc(m.etudiant)} — ${fr(m.date)} ${esc(String(m.heure || '').slice(0, 5))}${ue ? ` (${esc(m.cours)})` : ''} : ${esc(m.motif)}</li>`).join('')}</ul></div>` : '';
-  const legende = `<div class="legende">P présent · P* présent, arrivé en retard · M présent à un cours à distance · A absent · CM absence couverte par le certificat médical de l’apprenant (présence effective au comptage) · J autre absence justifiée (motif ci-dessous ; comptée absente au comptage) · D dispense partielle · NC non concerné · NE séance passée non encodée — à compléter · case grise vide : séance d’un autre groupe ou d’avant l’inscription, rien n’est dû · une colonne : une séance de l’activité, tous ses groupes réunis (chacun lit la séance de son groupe) · CH apprenant d’un programme menant à une codiplômation, réputé assidu (prise de présences non obligatoire) · colonne grisée : séance annulée · ligne barrée : dossier incomplet · après un abandon, plus rien n’est dû.
+  const legende = `<div class="legende">P présent · P* présent, arrivé en retard · P+ présent, en mobilité (Erasmus) · M présent à un cours à distance · A absent · CM absence couverte par le certificat médical de l’apprenant (présence effective au comptage) · J autre absence justifiée (motif ci-dessous ; comptée absente au comptage) · D dispense partielle · NC non concerné · NE séance passée non encodée — à compléter · case grise vide : séance d’un autre groupe ou d’avant l’inscription, rien n’est dû · une colonne : une séance de l’activité, tous ses groupes réunis (chacun lit la séance de son groupe) · CH apprenant d’un programme menant à une codiplômation, réputé assidu (prise de présences non obligatoire) · colonne grisée : séance annulée · ligne barrée : dossier incomplet · après un abandon, plus rien n’est dû.
     Heures et périodes (une période = 50 minutes) : séances tenues jusqu’à aujourd’hui ; le dossier pédagogique donne le total de l’UE. Absences injustifiées : sur les heures dues ; signalées au-delà de 10 % (seuil du congé-éducation payé).</div>`;
   const avert = g.non_encodees ? `<div class="avert">${g.non_encodees} présence(s) de séances passées ne sont pas encodées (NE) : le registre ne peut pas comporter de blanc ; complétez-les avant de le présenter.</div>` : '';
   return {
@@ -352,6 +353,7 @@ export function pieceGrille(g, { titre, sous, ligne = null, ue = false, cours = 
 .cases td.q{width:6mm;min-width:6mm;max-width:6mm;height:6mm;padding:0;font-size:6.5pt;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .cases td.q.present{background:#3E7D5E;color:#fff}
 .cases td.q.absent{background:#9D4A38;color:#fff}
+.cases td.q.mobilite{background:#003399;color:#fff}.cases td.q.mobilite .plus{color:#FFCC00}
 .cases td.q.justifie{background:#CFE3D8;color:#1B2B4B}
 .cases td.q.non_concerne{background:#E2E6EC;color:#475569}
 .cases td.q.dispense{background:#F1F4F9;color:#64748b}
