@@ -414,6 +414,9 @@ function demandes(c, annee) {
   return out;
 }
 
+/** Les demandes du laboratoire, lues aussi par le moteur du campus (`lib/entreeMoteur.js`). */
+export const demandesDuLabo = (c, annee) => demandes(c, annee);
+
 /** Les stages BLOQUANTS du bloc : leurs semaines n'ont aucun cours. */
 function stagesBloquants(c, annee) {
   if (!c.ues.length) return [];
