@@ -22,7 +22,8 @@ const fmt = n => (n == null ? '—' : Number(n).toLocaleString('fr-BE', { maximu
 const hh = min => `${fmt(Math.round((min || 0) / 60))} h`;
 const S = n => (n > 1 ? 's' : '');
 const locauxTxt = L => (L || []).map(([a, n]) => `${a}${n ? ` (${n})` : ''}`).join(', ') || '—';
-const GENRES = { jour: 'Le jour', heure: 'L’heure', local: 'Le local', groupes: 'Groupes réunis' };
+const GENRES = { jour: 'Le jour', heure: 'L’heure', local: 'Le local', groupes: 'Groupes réunis', sections: 'Sections réunies', redecoupe: 'Groupes redécoupés', partage: 'Auditoires partagés' };
+const REGROUPEMENTS = new Set(['groupes', 'sections', 'redecoupe', 'partage']);
 
 /** Les lignes du tableau comparé : [titre, clé, sens (−1 = moins vaut mieux), mise en forme]. */
 const LIGNES = [
@@ -58,7 +59,7 @@ export default function SimulerSession({ donnees: D, simulationId, onDonnees = n
   const lancer = async () => {
     setErr(null); setFait(null); setOuvert(null); setAvance(0);
     try {
-      const R = await simulerTout(D, { niveau, portee, limite: niveau >= 4 ? 5000 : 5000, auPas: x => setAvance(avecSurv ? x * 0.9 : x) });
+      const R = await simulerTout(D, { niveau, portee, limite: niveau >= 4 ? 6000 : niveau >= 2 ? 10000 : 5000, auPas: x => setAvance(avecSurv ? x * 0.9 : x) });
       // LE DERNIER NIVEAU : les surveillants. Lucie propose qui surveille (disponibilités, charge) sur chaque horaire, et compte ce qui reste à trouver.
       if (avecSurv && simulationId) {
         const jours = [...new Set(D.examens.lignes.map(l => l.date).filter(Boolean))].sort();
@@ -73,7 +74,7 @@ export default function SimulerSession({ donnees: D, simulationId, onDonnees = n
     } catch (e) { setErr(e.message); } finally { setAvance(null); }
   };
   const sc = res?.find(r => r.scenario.cle === ouvert);
-  const ouvrir = r => { setOuvert(r.scenario.cle); setGenre('tous'); setCoches(new Set(r.changements.map(c => c.ri))); };
+  const ouvrir = r => { setOuvert(r.scenario.cle); setGenre('tous'); setCoches(new Set(r.changements.filter(c => !c.proposition).map(c => c.ri))); };
 
   const adopter = async lignes => {
     if (!lignes.length) return;
@@ -83,7 +84,7 @@ export default function SimulerSession({ donnees: D, simulationId, onDonnees = n
     setErr(null); setEnvoi(true);
     try {
       const corps = {
-        deplacements: dep.map(c => ({ cle: c.cle, date: c.a.date, h1: c.a.h1, h2: c.a.h2, raison: `Simulation « ${sc.scenario.nom} »${c.groupes ? ' : groupes réunis' : ''}` })),
+        deplacements: dep.map(c => ({ cle: c.cle, date: c.a.date, h1: c.a.h1, h2: c.a.h2, raison: `Simulation « ${sc.scenario.nom} »${c.proposition ? ` : ${GENRES[c.genre].toLowerCase()}` : ''}` })),
         // Un écrit de la HELB dont le déplacement n'est que proposé garde sa clé d'avant : ses locaux ne se fixent pas tant qu'elle n'a pas accepté.
         locaux: loc.filter(c => !c.bouge || c.ecole === 'IIP').map(c => ({ cle: c.bouge ? c.cleApres : c.cle, locaux: c.locauxApres.slice(0, 5) })),
       };
@@ -158,7 +159,7 @@ export default function SimulerSession({ donnees: D, simulationId, onDonnees = n
                       {f(v)}{Math.abs(e) > 0.05 ? <span className="text-mention text-slate-500 font-normal"> · {e > 0 ? '+' : '−'}{k === 'heures' ? hh(Math.abs(e)) : fmt(Math.abs(Math.round(e * 10) / 10))}</span> : null}</Td>; })}
                 </Tr>)}
               <tr className="tab-repere"><Td colSpan={2 + res.length} className="font-semibold">Ce qui change</Td></tr>
-              {Object.entries(GENRES).map(([g, t]) => <Tr key={g}><Td>{t === 'Groupes réunis' ? t : `Écrits changés : ${t.toLowerCase()}`}</Td><Td align="droite">—</Td>
+              {Object.entries(GENRES).map(([g, t]) => <Tr key={g}><Td>{REGROUPEMENTS.has(g) ? `${t} (à confirmer)` : `Écrits changés : ${t.toLowerCase()}`}</Td><Td align="droite">—</Td>
                 {res.map(r => <Td key={r.scenario.cle} align="droite" className="tabular-nums">{fmt(r.changements.filter(c => c.genre === g).length)}</Td>)}</Tr>)}
               <Tr><Td /><Td />{res.map(r => <Td key={r.scenario.cle} align="droite">
                 <button type="button" className="bouton-sortir controle" disabled={!r.changements.length} onClick={() => ouvrir(r)}>{r.changements.length ? 'Ouvrir le scénario' : 'Rien à changer'}</button></Td>)}</Tr>
@@ -196,8 +197,7 @@ function Scenario({ sc, D, genre, setGenre, coches, setCoches, retour, adopter, 
           <div className="text-second text-slate-500">{sc.avant.jours} → {sc.apres.jours} jours · {sc.avant.surv} → {sc.apres.surv} surveillants · {C.length} écrit{S(C.length)} change{C.length > 1 ? 'nt' : ''}</div>
         </div>
         {peut && <>
-          <button type="button" className="bouton controle" disabled={envoi || !choisis.length || choisis.length === C.length} onClick={() => adopter(choisis)}>Adopter les lignes cochées ({choisis.length})</button>
-          <button type="button" className="bouton-fort controle" disabled={envoi} onClick={() => adopter(C)}>{envoi ? 'Adoption…' : 'Adopter tout le scénario'}</button></>}
+          <button type="button" className="bouton-fort controle" disabled={envoi || !choisis.length} onClick={() => adopter(choisis)}>{envoi ? 'Adoption…' : `Adopter les lignes cochées (${choisis.length})`}</button></>}
       </div>
       {err && <Encadre etat="corriger">{err}</Encadre>}
       <div className="carte overflow-x-auto">
@@ -228,7 +228,7 @@ function Scenario({ sc, D, genre, setGenre, coches, setCoches, retour, adopter, 
             {vus.map(c => <Tr key={c.ri}>
               <Td><input type="checkbox" aria-label="Adopter cette ligne" checked={coches.has(c.ri)} onChange={() => bascule(c.ri)} /></Td>
               <Td><b>{c.section}{c.annee ? ` ${c.annee}` : ''}</b> — {c.intitule}{c.gr && !/^tous$/i.test(c.gr) ? ` · gr. ${c.gr}` : ''}{c.eff ? <span className="text-slate-500"> · {c.eff} étud.</span> : null}
-                {c.groupes ? <span className="text-mention text-slate-500"> · groupes réunis</span> : null}
+                {c.proposition ? <span className="text-mention" style={{ color: 'var(--c-attente)' }}> · {GENRES[c.genre].toLowerCase()} — à confirmer</span> : null}
                 {c.inclusif ? <span className="block text-mention text-slate-500">besoins spécifiques : {c.inclusif}{c.bouge ? ', qui suit l’écrit' : ''}</span> : null}</Td>
               <Td className="text-second text-slate-500 whitespace-nowrap">{dateC(c.de.date)} · {heure(c.de.h1)}<span className="block">{locauxTxt(c.locauxAvant)}</span></Td>
               <Td className="text-second whitespace-nowrap font-semibold">{dateC(c.a.date)} · {heure(c.a.h1)}<span className="block font-normal">{locauxTxt(c.locauxApres)}</span></Td>

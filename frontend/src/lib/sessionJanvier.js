@@ -232,31 +232,47 @@ export const regleEnMots = r => `${r.petit ? `1 seul jusqu’à ${r.petit} étud
  *  chacun pour soi, et commencent à 30 minutes au plus l'un de l'autre), ou le plus petit local libre où il tient seul (« 1 classe »),
  *  sinon les plus grands locaux libres. Seuls les locaux de la grille. Les écrits sans effectif comptent pour 30.
  *  Rend { parLigne: Map ri → [[local, n]], fichier: bilan, propose: bilan, nonLoges: [ri] } ; bilan = { locaux, surveillants, places, etudiants }. */
-export function optimiserEcrits(D) {
+export function optimiserEcrits(D, { regrouper = false } = {}) {
   const ex = D.examens; if (!ex) return null;
   const R = locauxExamen(D).filter(r => r.p1 > 0);
   const ecrits = ex.lignes.filter(l => l.nature === 'ecrit' && l.date);
   const effDe = l => l.eff ?? (l.posees?.reduce((t, [, n]) => t + (n || 0), 0) || EFFECTIF_INCONNU);
   const parLigne = new Map(), nonLoges = [];
+  // REGROUPER (Charles, 18/12/2026 : « changer les groupes, mettre d'autres groupes ensemble », en proposition) : les groupes d'un même
+  // examen au même moment — de la même section ou d'une autre — s'assoient ensemble, redécoupés selon les locaux ; et un auditoire peut
+  // recevoir jusqu'à quatre écrits différents (questionnaires distincts). Sans `regrouper`, chaque ligne est placée pour elle-même.
+  const nomEx = l => String(l.intitule || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  const auditoire = new Map(R.map(r => [r.nom, regrouper && estAuditoire(D, r.nom)]));
   for (const date of [...new Set(ecrits.map(l => l.date))].sort()) {
-    const occ = new Map(R.map(r => [r.nom, []]));   // nom → [{ l, n }]
-    for (const l of ecrits.filter(x => x.date === date).sort((a, b) => effDe(b) - effDe(a) || a.h1 - b.h1)) {
-      let n = effDe(l); const pris = [];
+    const occ = new Map(R.map(r => [r.nom, []]));   // nom → [{ l, n }] (l = la première ligne de l'unité)
+    const unites = new Map();
+    for (const l of ecrits.filter(x => x.date === date)) {
+      const k = regrouper ? `${nomEx(l)}|${l.h1}|${l.h2}` : l.ri;
+      (unites.get(k) || unites.set(k, []).get(k)).push(l);
+    }
+    const U = [...unites.values()].map(L => ({ L, l: L[0], n: L.reduce((t, x) => t + effDe(x), 0) }));
+    for (const u of U.sort((a, b) => b.n - a.n || a.l.h1 - b.l.h1)) {
+      const l = u.l; let n = u.n; const pris = [];
       // Un écrit qui a un partenaire possible (un autre écrit du jour qui commence à 30 minutes au plus) ne prend que la moitié A/B d'un
       // local libre : l'autre moitié reste pour son partenaire, et deux écrits dans un local coûtent moins que deux locaux.
-      const partenaire = ecrits.some(x => x !== l && x.date === date && Math.abs(x.h1 - l.h1) <= 30 && chevauche(x, l));
-      // Les places possibles : un local libre (« 1 classe »), ou la moitié A/B d'un local où un seul écrit est déjà (« 2 classes »).
+      const partenaire = U.some(x => x !== u && Math.abs(x.l.h1 - l.h1) <= 30 && chevauche(x.l, l));
+      // Les places possibles : un local libre (« 1 classe »), ou une part d'un local où d'autres écrits sont déjà : deux en salle (« 2 classes »),
+      // jusqu'à quatre dans un auditoire quand on regroupe — chacun sa part des places « 2 classes ».
       const options = () => R.flatMap(r => {
         if (pris.some(([x]) => x === r.nom)) return [];
         const O = occ.get(r.nom).filter(o => chevauche(o.l, l));
         const rg = regleSurveillance(D, r.nom);
         if (!O.length) return [{ r, cap: partenaire && r.p2 ? r.p2 : r.p1, cout: k => surveillantsNecessaires(k, rg) }];
-        if (O.length === 1 && r.p2 && O[0].n <= r.p2 && Math.abs(O[0].l.h1 - l.h1) <= 30) return [{ r, cap: r.p2, cout: k => surveillantsNecessaires(O[0].n + k, rg) - surveillantsNecessaires(O[0].n, rg) }];
-        return [];
+        const max = auditoire.get(r.nom) ? 4 : 2, k = O.length + 1;
+        if (!r.p2 || k > max || O.some(o => Math.abs(o.l.h1 - l.h1) > 30)) return [];
+        const part = k === 2 ? r.p2 : Math.floor(r.p2 * 2 / k);
+        if (O.some(o => o.n > part)) return [];
+        const deja = O.reduce((t, o) => t + o.n, 0);
+        return [{ r, cap: part, cout: x => surveillantsNecessaires(deja + x, rg) - surveillantsNecessaires(deja, rg) }];
       });
       // D'abord : tout l'écrit en un seul endroit, au moindre coût, puis le moins de places perdues.
       const seul = options().filter(o => o.cap >= n).sort((a, b) => a.cout(n) - b.cout(n) || (a.cap - n) - (b.cap - n))[0];
-      if (seul) { occ.get(seul.r.nom).push({ l, n }); parLigne.set(l.ri, [[seul.r.nom, n]]); continue; }
+      if (seul) { occ.get(seul.r.nom).push({ l, n }); pris.push([seul.r.nom, n]); n = 0; }
       // Sinon, le découper : à chaque pas, l'endroit qui assied le plus d'étudiants par surveillant ajouté.
       while (n > 0) {
         const o = options().map(o => { const k = Math.min(n, o.cap); return { ...o, k, prix: o.cout(k) / k }; }).sort((a, b) => a.prix - b.prix || b.k - a.k)[0];
@@ -273,8 +289,17 @@ export function optimiserEcrits(D) {
         occ.set(nom, occ.get(nom).filter(o => o.l !== l));
         occ.get(hote[0]).find(o => o.l === l).n = hote[1];
       }
-      if (n > 0) nonLoges.push(l.ri);
-      parLigne.set(l.ri, pris);
+      if (n > 0) for (const x of u.L) nonLoges.push(x.ri);
+      // Rendre à chaque groupe sa part des locaux de l'unité.
+      if (u.L.length === 1) parLigne.set(l.ri, pris);
+      else {
+        const reste = pris.map(([nom, k]) => [nom, k]);
+        for (const x of u.L) {
+          let besoin = effDe(x); const a = [];
+          for (const r of reste) { if (besoin <= 0) break; const k = Math.min(besoin, r[1]); if (k > 0) { a.push([r[0], k]); r[1] -= k; besoin -= k; } }
+          parLigne.set(x.ri, a);
+        }
+      }
     }
   }
   const cap = new Map(R.map(r => [r.nom, r]));
