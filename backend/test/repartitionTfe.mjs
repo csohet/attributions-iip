@@ -42,6 +42,16 @@ t('une co-promotion compte ½ chez chacun', x.compte[2] === 0.5 && x.compte[3] =
 x = calculerRepartition({ profs: [{ id: 1, charge: 0 }], etudiants: etus(2), regles: {} });
 t('sans professeur retenu : places manquantes, pas d’erreur', x.places_manquantes === 2, x);
 
+console.log('\nLes bornes');
+x = calculerRepartition({ profs: [{ id: 1, charge: 10, prev: 6, min: 1 }, { id: 2, charge: 10, prev: 0, min: 1 }], etudiants: etus(6), regles: {} });
+t('minimum 1 : personne à 0, même compensé', x.compte[1] === 1 && x.compte[2] === 5 && !x.min_non_tenus.length, x.compte);
+x = calculerRepartition({ profs: [{ id: 1, charge: 30, min: 1, max: 2 }, { id: 2, charge: 10, min: 1 }], etudiants: etus(6), regles: { compenser: false } });
+t('maximum : jamais dépassé quand d’autres ont de la place', x.compte[1] === 2 && x.compte[2] === 4 && !x.max_depasses.length, x.compte);
+x = calculerRepartition({ profs: [{ id: 1, charge: 10, max: 1 }, { id: 2, charge: 10, max: 1 }], etudiants: etus(3), regles: {} });
+t('maximums trop courts : tout le monde placé, dépassement signalé', Object.keys(x.attribution).length === 3 && x.max_depasses.length === 1, x);
+x = calculerRepartition({ profs: [1, 2, 3].map(id => ({ id, charge: 10, min: 1 })), etudiants: etus(2), regles: {} });
+t('minimums intenables (2 TFE, 3 profs) : signalés', x.min_non_tenus.length === 1 && Object.keys(x.attribution).length === 2, x);
+
 console.log('\nLes routes');
 const db = (await import('../src/db/index.js')).default;
 for (const s of [
@@ -91,6 +101,16 @@ await appel('put', '/repartition/profs', { body: { annee: A, section: S, profess
 await appel('put', '/repartition/regles', { body: { annee: A, section: S, mode: 'egal', compenser: false } });
 x = await appel('get', '/repartition', { query: { section: S } });
 t('les règles sont gardées', x.j.regles.mode === 'egal' && x.j.regles.compenser === false && x.j.regles.voeux === true, x.j.regles);
+await appel('put', '/repartition/regles', { body: { annee: A, section: S, mode: 'egal', compenser: false, min_defaut: '', max_defaut: '' } });
+await appel('put', '/repartition/etudiants', { body: { annee: A, section: S, etudiant_id: 2, choix: 'exclu' } });
+await appel('put', '/repartition/etudiants', { body: { annee: A, section: S, etudiant_id: 3, choix: 'ajoute' } });
+x = await appel('get', '/repartition', { query: { section: S } });
+t('un étudiant exclu reste listé mais n’est pas réparti', x.j.etudiants.find(e => e.id === 2)?.exclu && !x.j.proposition.attribution[2], x.j.proposition);
+t('un étudiant ajouté est réparti', x.j.etudiants.find(e => e.id === 3)?.ajoute && x.j.proposition.attribution[3], x.j.etudiants);
+x = await appel('put', '/repartition/profs', { body: { annee: A, section: S, professeur_id: 1, inclus: true, min_tfe: 3, max_tfe: 1 } });
+t('un maximum sous le minimum : refusé', x.code === 400, x);
+await appel('put', '/repartition/etudiants', { body: { annee: A, section: S, etudiant_id: 2, choix: null } });
+await appel('put', '/repartition/etudiants', { body: { annee: A, section: S, etudiant_id: 3, choix: null } });
 x = await appel('post', '/repartition/appliquer', { body: { annee: A, section: S } });
 t('simulation : rien n’est écrit', x.j.simulation && x.j.poses.length === 3 && x.j.a_creer === 1 && !db.prepare('SELECT COUNT(*) n FROM tfe_membre WHERE tfe_id = ?').get(tfe1).n, x.j);
 x = await appel('post', '/repartition/appliquer', { body: { annee: A, section: S, ecrire: true } });

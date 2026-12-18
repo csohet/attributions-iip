@@ -6,8 +6,9 @@
  *      professeurs en parts égales). Avec « compenser », on calcule sur deux ans (N + les TFE de l'an dernier) puis on retire
  *      ce que chacun a déjà eu ; qui en a eu beaucoup trop sort du partage de l'année.
  *   2. LES PROMOTEURS DÉJÀ POSÉS sont gardés et comptent dans la part du professeur (½ chacun pour une co-promotion).
- *   3. LES PLACES LIBRES : ce qui reste de la part de chacun, arrondi au plus fort reste (la somme tombe juste ; égalité :
- *      qui en a eu le moins l'an dernier passe devant).
+ *   3. LES PLACES LIBRES, dans les bornes de chacun : d'abord de quoi atteindre son MINIMUM (1 par défaut : personne à 0),
+ *      puis une place à la fois à qui est le plus loin sous sa part juste, sans passer son MAXIMUM (égalité : qui en a eu
+ *      le moins l'an dernier, puis la plus forte charge). Des minimums intenables ou des maximums trop courts sont signalés.
  *   4. LES ÉTUDIANTS sans promoteur occupent ces places au moindre coût total (algorithme hongrois) : 1er vœu 0, 2e 2, 3e 5,
  *      sans vœu 12. Même donnée, même résultat : la répartition se justifie en réunion de section. */
 
@@ -40,15 +41,17 @@ export function hongrois(a) {
 }
 
 /**
- * @param profs     [{ id, charge, prev, inclus }]   charge : périodes (ou toute unité commune) ; prev : TFE de l'an dernier
+ * @param profs     [{ id, charge, prev, inclus, min, max }]   charge : périodes (ou toute unité commune) ; prev : TFE de
+ *                  l'an dernier ; min / max : bornes du nombre de TFE (null = sans borne)
  * @param etudiants [{ id, promoteur_id, copromoteur_id, voeux: [id, id, id] }]
  * @param regles    { mode: 'charge' | 'egal', compenser: bool, voeux: bool }
- * @returns { ideal, compte, attribution, rang, ecart_max, voeux_obtenus, premiers, avec_voeux, places_manquantes }
+ * @returns { ideal, compte, attribution, rang, ecart_max, voeux_obtenus, premiers, avec_voeux, places_manquantes,
+ *            min_non_tenus: [id], max_depasses: [id] }
  */
 export function calculerRepartition({ profs = [], etudiants = [], regles = {} }) {
   const mode = regles.mode === 'egal' ? 'egal' : 'charge';
   const compenser = regles.compenser !== false, avecVoeux = regles.voeux !== false;
-  const act = profs.filter(p => p.inclus !== false && (mode === 'egal' || Number(p.charge) > 0));
+  const act = profs.filter(p => p.inclus !== false && (mode === 'egal' || Number(p.charge) > 0 || Number(p.min) > 0));
   const w = p => (mode === 'egal' ? 1 : Number(p.charge) || 0);
   const prev = p => (compenser ? Number(p.prev) || 0 : 0);
   const N = etudiants.length;
@@ -78,15 +81,26 @@ export function calculerRepartition({ profs = [], etudiants = [], regles = {} })
     } else libres.push(e);
   }
 
-  // 3. Les places libres, au plus fort reste.
-  const F = libres.length, d = {}; let D = 0;
-  for (const p of act) { d[p.id] = Math.max(0, ideal[p.id] - (compte[p.id] || 0)); D += d[p.id]; }
-  if (D > 0) for (const p of act) d[p.id] *= F / D;
-  else for (const p of act) d[p.id] = act.length ? F / act.length : 0;
-  const places = {}; let somme = 0;
-  for (const p of act) { places[p.id] = Math.floor(d[p.id] + 1e-9); somme += places[p.id]; }
-  const ordre = act.slice().sort((a, b) => (d[b.id] - places[b.id]) - (d[a.id] - places[a.id]) || prev(a) - prev(b) || w(b) - w(a));
-  for (let i = 0; somme < F && ordre.length; i++) { places[ordre[i % ordre.length].id]++; somme++; }
+  // 3. Les places libres, dans les bornes de chacun.
+  const F = libres.length, places = {};
+  const borne = (v, defaut) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? defaut : Number(v));
+  const mini = p => Math.max(0, borne(p.min, 0)), maxi = p => borne(p.max, Infinity);
+  const tient = p => (compte[p.id] || 0) + places[p.id];
+  for (const p of act) places[p.id] = Math.max(0, Math.ceil(mini(p) - (compte[p.id] || 0) - 1e-9));
+  let somme = act.reduce((t, p) => t + places[p.id], 0);
+  const min_non_tenus = new Set();
+  // Trop de minimums pour les TFE à placer : on retire à qui dépasse le plus sa part juste.
+  while (somme > F) {
+    const p = act.filter(x => places[x.id] > 0).sort((a, b) => (tient(b) - ideal[b.id]) - (tient(a) - ideal[a.id]) || prev(b) - prev(a))[0];
+    places[p.id]--; somme--; min_non_tenus.add(p.id);
+  }
+  const devant = (a, b) => (ideal[b.id] - tient(b)) - (ideal[a.id] - tient(a)) || prev(a) - prev(b) || w(b) - w(a);
+  const max_depasses = new Set();
+  while (somme < F && act.length) {
+    let p = act.filter(x => tient(x) + 1 <= maxi(x) + 1e-9).sort(devant)[0];
+    if (!p) { p = act.slice().sort(devant)[0]; max_depasses.add(p.id); }
+    places[p.id]++; somme++;
+  }
 
   // 4. Les étudiants sans promoteur, au moindre coût.
   const colonnes = [];
@@ -108,5 +122,6 @@ export function calculerRepartition({ profs = [], etudiants = [], regles = {} })
     voeux_obtenus: avec.filter(e => rang[e.id]).length,
     premiers: avec.filter(e => rang[e.id] === 1).length,
     places_manquantes: Math.max(0, F - colonnes.length),
+    min_non_tenus: [...min_non_tenus], max_depasses: [...max_depasses],
   };
 }
