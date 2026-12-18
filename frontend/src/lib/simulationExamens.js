@@ -337,3 +337,17 @@ export async function simulerTout(D, options = {}) {
   for (const [k, s] of SCENARIOS.entries()) R.push(await simulerScenario(D, s, { ...options, auPas: x => options.auPas?.((k + x) / SCENARIOS.length) }));
   return R;
 }
+
+/** Les locaux d'un scénario, ligne par ligne (ri → [[local, étudiants]]), tels que la simulation les a comptés : pour les montrer
+ *  (« la session en images ») et les faire reprendre par la répartition de la session (ses `posees`). */
+export function locauxDuScenario(D, lignes) {
+  const R = new Map();
+  for (const d of [...new Set(lignes.filter(l => l.date && l.nature === 'ecrit').map(l => l.date))]) {
+    for (const a of placerJour(D, lignes.filter(l => l.date === d), true)) {
+      if (a.inclusif) continue;
+      const ri = a.l.ri, L = R.get(ri) || R.set(ri, []).get(ri);
+      const x = L.find(([nom]) => nom === a.local); if (x) x[1] += a.n || 0; else L.push([a.local, a.n || 0]);
+    }
+  }
+  return R;
+}

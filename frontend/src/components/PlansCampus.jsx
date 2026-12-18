@@ -52,6 +52,8 @@ function Escalier({ e }) {
     <path d={`M${x + w / 2} ${y + h - 6} V${y + 10}`} style={{ stroke: '#5b6c86', strokeWidth: 1.5, fill: 'none' }} markerEnd="url(#plan-fleche)" /></g>;
 }
 
+/** Un occupant porte des index dans `D.noms` (les cours) ou les textes eux-mêmes (les examens). */
+const nomOcc = (D, v) => (typeof v === 'number' ? D?.noms?.[v] : v) || '';
 const BLOCS = [[480, 600], [615, 735], [795, 915], [930, 1050], [1065, 1290]];
 /** MAINTENANT, dans la simulation : la semaine qui contient aujourd'hui, le jour, le créneau en cours (ou le prochain). */
 function maintenant(D, quand = new Date()) {
@@ -79,7 +81,10 @@ function avecExamens(D) {
   if (!D?.examens?.lignes?.length || !D.salles) return D;
   const P = proposerSessionJanvier(D); if (!P) return D;
   const salleDe = new Map(locauxExamen(D).map(l => [l.nom, l.salle]));
-  const idx = new Map(D.salles.map((x, i) => [x[0], i]));
+  // Un local d'examen que l'horaire des cours ne connaît pas (le Nile, une salle sans cours) s'ajoute aux salles : il se colore aussi.
+  const salles = [...D.salles];
+  const idx = new Map(salles.map((x, i) => [x[0], i]));
+  for (const r of locauxExamen(D)) if (!idx.has(salleDe.get(r.nom) || r.nom)) { idx.set(r.nom, salles.length); salles.push([r.nom, r.p1 || 0, 1, 0]); }
   const lundiDe = d => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
   const lundis = [...new Set(D.examens.lignes.map(l => l.date).filter(Boolean).map(lundiDe))].sort()
     .filter(lu => !(D.semaines || []).some(s => s.lundi === lu));
@@ -98,10 +103,10 @@ function avecExamens(D) {
       }
     });
   }
-  return { ...D, slots, semaines: [...(D.semaines || []), ...lundis.map(lu => ({ w: wDe.get(lu), lundi: lu, examens: true }))] };
+  return { ...D, salles, slots, semaines: [...(D.semaines || []), ...lundis.map(lu => ({ w: wDe.get(lu), lundi: lu, examens: true }))] };
 }
 
-export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAgenda = null, onRenommer = null, vue: vueImposee = null, onVue = null, devant = null }) {
+export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAgenda = null, onRenommer = null, vue: vueImposee = null, onVue = null, devant = null, aller = null, modeInitial = 'vie' }) {
   // LES SEMAINES D'EXAMENS OCCUPENT LES LOCAUX (Charles, 14/12 : « pourquoi les examens n'occupent pas les locaux ? ») : chaque
   // semaine qui porte des épreuves de la session devient une semaine de la simulation (w = 1000 + rang), ses créneaux remplis par les
   // locaux que la session propose (retouches et locaux du fichier compris) ; un écrit compte ses étudiants, un oral ou un cours aussi.
@@ -111,7 +116,9 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
   const [platChoisi, setPlatChoisi] = useState(null);
   const [bat, setBat] = useState('R');
   const [niv, setNiv] = useState(3);
-  const [mode, setMode] = useState('vie');
+  const [mode, setMode] = useState(modeInitial);
+  // Un occupant porte des index dans `D.noms` (les cours) ou les textes eux-mêmes (les examens).
+  const nomDe = v => nomOcc(D, v);
   const [portee, setPortee] = useState('creneau');   // le remplissage : au créneau, sur la journée, sur la semaine
   const [vue3d, setVue3d] = useState('plan');         // la 3D : le plan du campus (vu du ciel), le campus en volume, ou un bâtiment ouvert
   const [choisi, setChoisi] = useState(null);
@@ -122,6 +129,17 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
   const [jeu, setJeu] = useState(false);
   const allerMaintenant = () => { const n = maintenant(D); if (n.w != null) setW(n.w); setJ(Math.min(n.j, 4)); setB(n.b); };
   useEffect(() => { if (w == null && W.length) { const n = maintenant(D); if (n.w != null) { setW(n.w); setJ(Math.min(n.j, 4)); setB(n.b); } else setW(W[Math.min(4, W.length - 1)]); } }, [W, w]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // ALLER À UN MOMENT D'EXAMEN (la session en images d'un scénario) : sa semaine, son jour, son créneau, et l'étage de son local.
+  const cleAller = aller ? `${aller.date}|${aller.h1}|${aller.local || ''}` : '';
+  useEffect(() => {
+    if (!aller?.date || !D?.semaines) return;
+    const x = new Date(`${aller.date}T12:00:00Z`), jj = (x.getUTCDay() + 6) % 7; x.setUTCDate(x.getUTCDate() - jj);
+    const lu = x.toISOString().slice(0, 10), s = D.semaines.find(z => z.lundi === lu);
+    if (s) setW(s.w); if (jj <= 4) setJ(jj);
+    const bb = BLOCS.findIndex(([a, z]) => aller.h1 >= a - 15 && aller.h1 < z); if (bb >= 0) setB(bb);
+    const c = /nile/i.test(aller.local || '') ? 'P3.0' : codeLocal(aller.local || '');
+    const m = c && /^([A-Za-z]+)(\d)/.exec(c); if (m) { setBat(m[1] === 'TC' ? 'Tc' : m[1]); setNiv(Number(m[2])); }
+  }, [cleAller, D]);   // eslint-disable-line react-hooks/exhaustive-deps
   const now = maintenant(D);
   const estMaintenant = now.dansPeriode && now.w === w && now.j === j && now.b === b;
   // Le défilé : créneau après créneau, jour après jour.
@@ -190,6 +208,7 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
     if (mode === 'type') return COULEUR_TYPE[l[3]];
     if (mode === 'remplissage') return indexDe(l[0]) == null && !['salle', 'aud', 'labo'].includes(l[3]) ? COULEUR_TYPE[l[3]] : '#fff';
     if (indexDe(l[0]) == null && !['salle', 'aud', 'labo'].includes(l[3])) return COULEUR_TYPE[l[3]];
+    if (mode === 'cours') return o ? couleurCursus(nomDe(o[2])) : '#fff';
     return o ? 'var(--cp-rouge)' : 'var(--cp-vert)';
   };
 
@@ -211,7 +230,7 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
       {choixBatNiv(true)}
       <div className="flex flex-col gap-1 text-second" role="group" aria-label="Couleurs">
         <span className="text-mention font-semibold uppercase tracking-wide" style={{ color: 'var(--cp-gris)' }}>Couleurs</span>
-        {[['vie', 'Libre', 'Occupé / libre'], ['remplissage', 'Rempli', 'Remplissage : étudiants ÷ places'], ['type', 'Type', 'Par type de local']].map(([v, t, aide]) => (
+        {[['vie', 'Libre', 'Occupé / libre'], ['cours', 'Cours', 'Par cours : la couleur de la section'], ['remplissage', 'Rempli', 'Remplissage : étudiants ÷ places'], ['type', 'Type', 'Par type de local']].map(([v, t, aide]) => (
           <button key={v} type="button" aria-pressed={mode === v} onClick={() => setMode(v)} title={aide} className="h-7 px-2 text-left border text-mention"
             style={mode === v ? { background: '#fff', borderColor: 'var(--cp-marine)', color: 'var(--cp-encre)', fontWeight: 700 } : { background: 'transparent', borderColor: 'var(--cp-filet)', color: 'var(--cp-gris)' }}>{t}</button>))}
       </div>
@@ -281,13 +300,13 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
               {etage.sanitaires && <g><rect x={etage.sanitaires[0]} y={etage.sanitaires[1]} width={etage.sanitaires[2]} height={etage.sanitaires[3]} style={{ fill: 'url(#plan-hach)', stroke: '#5b6c86', strokeWidth: 2 }} />
                 <text x={etage.sanitaires[0] + etage.sanitaires[2] / 2} y={etage.sanitaires[1] + etage.sanitaires[3] / 2 + 4 * k} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 10 * k, fontWeight: 800 }}>{tient('SANITAIRES', 10, etage.sanitaires[2] - 6 * k)}</text></g>}
               {locaux.map((l, n) => {
-                const o = occupantsIci[n], rp = remplisIci[n], fonce = mode === 'vie' ? (o || indexDe(l[0]) != null || ['salle', 'aud', 'labo'].includes(l[3])) : mode === 'remplissage' ? false : TYPE_FONCE[l[3]];
+                const o = occupantsIci[n], rp = remplisIci[n], fonce = mode === 'cours' ? !!o : mode === 'vie' ? (o || indexDe(l[0]) != null || ['salle', 'aud', 'labo'].includes(l[3])) : mode === 'remplissage' ? false : TYPE_FONCE[l[3]];
                 const largeTexte = l[6] - 16 * k, petit = l[6] < 90 * k || l[7] < 58 * k, ici = choix?.[0] === l[0];
                 const encre = fonce ? '#fff' : 'var(--cp-encre)';
                 return (
                   <g key={l[0]} role="button" tabIndex={0} aria-label={`${l[0]} ${l[1]}`} className="cursor-pointer" onClick={() => setChoisi(l[0])}
                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setChoisi(l[0]); } }}>
-                    <title>{`${l[0]} · ${l[1]}${o ? ` — ${D.noms[o[1]]} (${D.noms[o[2]]})` : ''}`}</title>
+                    <title>{`${l[0]} · ${l[1]}${o ? ` — ${nomDe(o[1])} (${nomDe(o[2])})` : ''}`}</title>
                     <rect x={l[4]} y={l[5]} width={l[6]} height={l[7]} style={{ fill: couleur(l, o), stroke: '#5b6c86', strokeWidth: 1.5 * k, transition: 'fill .5s' }} />
                     {mode === 'remplissage' && rp && (eauPlan[l[0]] || 0) > 0.002 && <rect x={l[4] + 0.75 * k} width={l[6] - 1.5 * k} y={l[5] + l[7] - 0.75 * k - (l[7] - 1.5 * k) * eauPlan[l[0]]} height={(l[7] - 1.5 * k) * eauPlan[l[0]]}
                       style={{ fill: couleurRemplissage(rp), opacity: 0.85 }} />}
@@ -299,7 +318,7 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
                         {l[7] > 40 * k && <text x={l[4] + 8 * k} y={l[5] + 36 * k} style={{ fill: encre, fontSize: 11 * k, fontWeight: 600 }}>{tient(l[1], 11, largeTexte)}</text>}
                         {l[7] > 56 * k && <text x={l[4] + 8 * k} y={l[5] + 51 * k} style={{ fill: encre, fontSize: 10.5 * k, opacity: 0.85 }}>{tient([l[2] ? `${l[2]} m²` : '', l[8] ? `${l[8]} places` : ''].filter(Boolean).join(' · '), 10.5, largeTexte)}</text>}
                         {mode === 'remplissage' && rp && l[7] > 74 * k && <text x={l[4] + 8 * k} y={l[5] + 67 * k} style={{ fill: encre, fontSize: 12 * k, fontWeight: 900 }}>{tient(rp.occupe ? `${pctRemplissage(rp)} · ${rp.etudiants}/${rp.places ?? '?'}${surcharge(rp) ? ' ⚠' : ''}` : 'libre', 12, largeTexte)}</text>}
-                        {mode === 'vie' && o && l[7] > 74 * k && <text x={l[4] + 8 * k} y={l[5] + 67 * k} style={{ fill: encre, fontSize: 10.5 * k, fontWeight: 700 }}>{tient(D.noms[o[2]], 10.5, largeTexte)}</text>}
+                        {(mode === 'vie' || mode === 'cours') && o && l[7] > 74 * k && <text x={l[4] + 8 * k} y={l[5] + 67 * k} style={{ fill: encre, fontSize: 10.5 * k, fontWeight: 700 }}>{tient(nomDe(o[2]), 10.5, largeTexte)}</text>}
                       </>}
                     <Porte l={l} k={k} />
                   </g>);
@@ -321,6 +340,10 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
                   <span>{portee === 'semaine' ? `Semaine${lundi ? ` du ${new Date(lundi).toLocaleDateString('fr-BE')}` : ''}` : portee === 'jour' ? `${JOURS[j]}, toute la journée` : `${JOURS[j]}, ${PLAGES[b]}`}</span></>
                 : mode === 'type'
                 ? Object.keys(TYPES_LOCAL).filter(t => locaux.some(l => l[3] === t)).map(t => <span key={t} className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5" style={{ background: COULEUR_TYPE[t] }} />{TYPES_LOCAL[t]}</span>)
+                : mode === 'cours'
+                ? <>{[...new Set(occupantsIci.filter(Boolean).map(o => nomDe(o[2])))].map(f => <span key={f} className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5" style={{ background: couleurCursus(f) }} />{f}</span>)}
+                  <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 border" style={{ background: '#fff', borderColor: '#5b6c86' }} />libre</span>
+                  <span>{JOURS[j]}{lundi ? ` (semaine du ${new Date(lundi).toLocaleDateString('fr-BE')})` : ''}, {PLAGES[b]}</span></>
                 : <><span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5" style={{ background: 'var(--cp-vert)' }} />libre</span>
                   <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5" style={{ background: 'var(--cp-rouge)' }} />occupé</span>
                   <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5" style={{ background: COULEUR_TYPE.bur }} />pas une salle de cours</span>
@@ -417,6 +440,7 @@ function sigleCursus(f) {
 }
 
 function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = false, onRenommer = null }) {
+  const nomDe = v => nomOcc(D, v);
   const [edite, setEdite] = useState(null);
   const [vu, setVu] = useState(null);          // la case de la grille touchée : [jour, plage]
   const [listeOuverte, setListeOuverte] = useState(false);
@@ -425,7 +449,7 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
   const rs = i != null ? remplissageSemaine(D, i, places, w) : null;
   const grille = JOURS.map((_, jj) => PLAGES.map((__, bb) => occupant(i, w, jj, bb)));
   const pris = grille.flat().filter(Boolean).length;
-  const cours = new Map(); grille.forEach((r, jj) => r.forEach((o, bb) => { if (o) { const k = `${D.noms[o[1]]}|${D.noms[o[2]]}`; if (!cours.has(k)) cours.set(k, { nom: D.noms[o[1]], form: D.noms[o[2]], eff: o[3], quand: `${JOURS[jj].toLowerCase()} ${PLAGES[bb].split(' – ')[0]}` }); } }));
+  const cours = new Map(); grille.forEach((r, jj) => r.forEach((o, bb) => { if (o) { const k = `${nomDe(o[1])}|${nomDe(o[2])}`; if (!cours.has(k)) cours.set(k, { nom: nomDe(o[1]), form: nomDe(o[2]), eff: o[3], quand: `${JOURS[jj].toLowerCase()} ${PLAGES[bb].split(' – ')[0]}` }); } }));
   const ici = occupant(i, w, j, b);
   return (
     <aside className="carte p-3 space-y-2.5">
@@ -472,7 +496,7 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
             {rs.semaine.taux != null && <div className="h-2.5" style={{ background: 'var(--cp-pale)' }}><div className="h-full" style={{ width: `${Math.min(100, Math.round((rs.semaine.taux || 0) * 100))}%`, background: couleurRemplissage(rs.semaine), transition: 'width .5s' }} /></div>}
             {rs.semaine.inconnus > 0 && <div className="text-mention" style={{ color: 'var(--cp-gris)' }}>{rs.semaine.inconnus} créneau{rs.semaine.inconnus > 1 ? 'x' : ''} sans effectif connu, hors calcul.</div>}
           </div>}
-          {ici ? <div className="space-y-1"><p className="font-bold"><span style={{ color: 'var(--cp-rouge)' }}>● Occupé</span> — {D.noms[ici[1]]}</p><BadgesCours form={D.noms[ici[2]]} eff={ici[3]} /></div>
+          {ici ? <div className="space-y-1"><p className="font-bold"><span style={{ color: 'var(--cp-rouge)' }}>● Occupé</span> — {nomDe(ici[1])}</p><BadgesCours form={nomDe(ici[2])} eff={ici[3]} /></div>
             : <p className="font-bold"><span style={{ color: 'var(--cp-vert)' }}>● Libre</span> à ce créneau</p>}
           <div className="grid gap-[3px] text-mention items-center" style={{ gridTemplateColumns: '3.2rem repeat(5, 1fr)', color: 'var(--cp-gris)' }}>
             <span />{JOURS.map(x => <span key={x} className="text-center">{x.slice(0, 2)}</span>)}
@@ -480,16 +504,16 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
               const r = rs?.grille?.[jj]?.[bb];
               const touche = vu && vu[0] === jj && vu[1] === bb;
               return <button type="button" key={jj} disabled={!o} onClick={() => setVu(touche ? null : [jj, bb])}
-                title={o ? `${D.noms[o[1]]} — ${D.noms[o[2]]}${r?.occupe ? ` · ${pctRemplissage(r)}` : ''}` : 'libre'}
+                title={o ? `${nomDe(o[1])} — ${nomDe(o[2])}${r?.occupe ? ` · ${pctRemplissage(r)}` : ''}` : 'libre'}
                 className="h-5 text-[9px] font-black leading-5 text-center overflow-hidden text-white"
-                style={{ background: remplissage && o ? couleurRemplissage(r) : o ? couleurCursus(D.noms[o[2]]) : 'var(--cp-pale)', border: remplissage ? '1px solid var(--cp-filet)' : undefined, cursor: o ? 'pointer' : 'default',
-                  outline: touche ? '2px solid var(--cp-encre)' : jj === j && bb === b ? '2px solid var(--cp-orange)' : undefined, outlineOffset: 1 }}>{o ? sigleCursus(D.noms[o[2]]) : ''}</button>; })])}
+                style={{ background: remplissage && o ? couleurRemplissage(r) : o ? couleurCursus(nomDe(o[2])) : 'var(--cp-pale)', border: remplissage ? '1px solid var(--cp-filet)' : undefined, cursor: o ? 'pointer' : 'default',
+                  outline: touche ? '2px solid var(--cp-encre)' : jj === j && bb === b ? '2px solid var(--cp-orange)' : undefined, outlineOffset: 1 }}>{o ? sigleCursus(nomDe(o[2])) : ''}</button>; })])}
             {remplissage && rs && [<span key="jour" className="font-bold">jour</span>, ...rs.parJour.map((r, jj) => <span key={`j${jj}`} className="text-center font-bold leading-5"
               style={{ background: r.occupe ? couleurRemplissage(r) : 'var(--cp-pale)', color: r.occupe && r.taux != null ? '#fff' : 'var(--cp-encre)' }}>{r.occupe ? pctRemplissage(r).replace(' ', '') : '—'}</span>)]}
           </div>
           {/* LA CASE TOUCHÉE DIT SON COURS (Charles, 14/12 : la fiche doit tenir entière — la grille d'abord, le cours au toucher). */}
           {(() => { const o = vu && grille[vu[0]][vu[1]]; return o
-            ? <div className="text-second flex items-center gap-1.5 min-w-0"><b className="truncate min-w-0 flex-1" title={D.noms[o[1]]}>{D.noms[o[1]]}</b><BadgesCours form={D.noms[o[2]]} eff={o[3]} petit />
+            ? <div className="text-second flex items-center gap-1.5 min-w-0"><b className="truncate min-w-0 flex-1" title={nomDe(o[1])}>{nomDe(o[1])}</b><BadgesCours form={nomDe(o[2])} eff={o[3]} petit />
               <span className="text-mention whitespace-nowrap" style={{ color: 'var(--cp-gris)' }}>{JOURS[vu[0]].toLowerCase()} {PLAGES[vu[1]].split(' – ')[0]}</span></div>
             : pris > 0 && <p className="text-mention" style={{ color: 'var(--cp-gris)' }}>Touchez une case pour voir son cours.</p>; })()}
           {cours.size > 0 && <div>
@@ -510,6 +534,7 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
 /* À PLAT : tout le campus d'un regard, bâtiment par bâtiment et niveau par niveau ; chaque salle est une case libre (vert) ou occupée
    (rouge) au créneau choisi — « Maintenant » d'un clic. Une salle dessinée ouvre son plan ; les autres, leur fiche. */
 function APlat({ D, locaux, codeDe, w, j, b, occupant, choisi, onChoisir, onAgenda }) {
+  const nomDe = v => nomOcc(D, v);
   const salles = useMemo(() => {
     const l = D?.salles?.length ? D.salles.map((s, i) => ({ nom: s[0], places: s[1], cours: !!s[2], hors: !!s[3], i }))
       : locaux.filter(x => x.actif !== 0).map(x => ({ nom: x.nom, places: x.places, cours: true, hors: true, i: null }));
@@ -546,7 +571,7 @@ function APlat({ D, locaux, codeDe, w, j, b, occupant, choisi, onChoisir, onAgen
                 const fond = !s.cours ? 'var(--cp-pale)' : o ? 'var(--cp-rouge)' : 'var(--cp-vert)';
                 const encre = !s.cours ? 'var(--cp-encre)' : '#fff';
                 const nom = s.nom.replace(/\s+(Aud\.|Cl\.|Auditoire|Classe)$/i, '');
-                return <button key={s.nom} type="button" onClick={() => onChoisir(s.nom)} title={`${s.nom}${s.places ? ` · ${s.places} places` : ''}${o ? ` — ${D.noms[o[1]]} (${D.noms[o[2]]})` : s.cours ? ' — libre' : ''}`}
+                return <button key={s.nom} type="button" onClick={() => onChoisir(s.nom)} title={`${s.nom}${s.places ? ` · ${s.places} places` : ''}${o ? ` — ${nomDe(o[1])} (${nomDe(o[2])})` : s.cours ? ' — libre' : ''}`}
                   className="px-1.5 py-1 text-mention font-bold leading-tight text-left min-w-[4.5rem]"
                   style={{ background: fond, color: encre, outline: choisi === s.nom ? '3px solid var(--cp-orange)' : undefined, outlineOffset: 1 }}>
                   {nom}<span className="block font-normal opacity-90">{s.places ? `${s.places} pl.` : '— pl.'}</span></button>;

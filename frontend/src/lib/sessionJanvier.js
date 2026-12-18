@@ -11,6 +11,7 @@
  * inconnu compte pour 30 et se signale. Un cours ou un oral qui ne trouve aucun local de la liste libre est « à loger hors de la liste » :
  * le campus a d'autres locaux (laboratoires, salles de pratique) que la feuille des places en examen ne nomme pas. Deux activités se chevauchent dès qu'elles partagent une minute.
  */
+import { codeLocal } from './plansCampus.js';
 export const EFFECTIF_INCONNU = 30;
 const norm = s => String(s || '').replace(/\*/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -232,6 +233,9 @@ export const regleEnMots = r => `${r.petit ? `1 seul jusqu’à ${r.petit} étud
  *  chacun pour soi, et commencent à 30 minutes au plus l'un de l'autre), ou le plus petit local libre où il tient seul (« 1 classe »),
  *  sinon les plus grands locaux libres. Seuls les locaux de la grille. Les écrits sans effectif comptent pour 30.
  *  Rend { parLigne: Map ri → [[local, n]], fichier: bilan, propose: bilan, nonLoges: [ri] } ; bilan = { locaux, surveillants, places, etudiants }. */
+/** L'étage d'un local (« P2 », « R4 », « Tc1 ») ; le Nile est au P3. */
+export const etageDuLocal = nom => { if (/nile/i.test(String(nom))) return 'P3'; const c = codeLocal(nom); return c ? c.split('.')[0] : null; };
+
 export function optimiserEcrits(D, { regrouper = false } = {}) {
   const ex = D.examens; if (!ex) return null;
   const R = locauxExamen(D).filter(r => r.p1 > 0);
@@ -274,8 +278,10 @@ export function optimiserEcrits(D, { regrouper = false } = {}) {
       const seul = options().filter(o => o.cap >= n).sort((a, b) => a.cout(n) - b.cout(n) || (a.cap - n) - (b.cap - n))[0];
       if (seul) { occ.get(seul.r.nom).push({ l, n }); pris.push([seul.r.nom, n]); n = 0; }
       // Sinon, le découper : à chaque pas, l'endroit qui assied le plus d'étudiants par surveillant ajouté.
+      // Les groupes d'un même écrit restent proches (Charles, 18/12/2026) : à prix voisin, un local du même étage que le premier passe devant.
       while (n > 0) {
-        const o = options().map(o => { const k = Math.min(n, o.cap); return { ...o, k, prix: o.cout(k) / k }; }).sort((a, b) => a.prix - b.prix || b.k - a.k)[0];
+        const e0 = regrouper && pris.length ? etageDuLocal(pris[0][0]) : null;
+        const o = options().map(o => { const k = Math.min(n, o.cap); return { ...o, k, prix: o.cout(k) / k + (e0 && etageDuLocal(o.r.nom) !== e0 ? 0.02 : 0) }; }).sort((a, b) => a.prix - b.prix || b.k - a.k)[0];
         if (!o) break;
         occ.get(o.r.nom).push({ l, n: o.k }); pris.push([o.r.nom, o.k]); n -= o.k;
       }
