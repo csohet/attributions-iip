@@ -1910,12 +1910,17 @@ r.get('/planning/cibles', authRequired, (req, res) => {
   let locaux = []; try { locaux = db.prepare('SELECT nom, type, places FROM local ORDER BY nom').all(); } catch { locaux = []; }
   res.json({ blocs: [...new Set(ues.map(u => u.bloc).filter(Boolean))].sort(), ues, cours, activites, profs, locaux, types: TYPES_CONTRAINTE });
 });
+r.get('/horaire-plages/toutes', authRequired, (req, res) => {
+  const sections = db.prepare('SELECT code, libelle FROM section ORDER BY code').all();
+  res.json({ base: baseEcole(), sections: sections.map(x => ({ ...x, regles: reglesDe(x.code), plages: plagesDe(x.code).length, ecrire: sectionAutoriseeReq(req, x.code) })) });
+});
 r.get('/horaire-plages', authRequired, (req, res) => { const section = String(req.query.section || ''); res.json({ plages: plagesDe(section), regles: reglesDe(section) }); });
 r.put('/horaire-plages', authRequired, roleRequired(...PEUT_INSTRUIRE), (req, res) => {
   const section = String(req.body?.section || '');
   if (!section || !sectionAutoriseeReq(req, section)) return res.status(403).json({ error: 'Section hors de votre périmètre' });
   if (Array.isArray(req.body?.plages)) ecrirePlages(section, req.body.plages);
-  if (req.body?.regles) ecrireRegles(section, req.body.regles, req.user?.email || null);
+  try { if (req.body?.regles) ecrireRegles(section, req.body.regles, req.user?.email || null); }
+  catch (e) { return res.status(400).json({ error: e.message }); }
   res.json({ plages: plagesDe(section), regles: reglesDe(section) });
 });
 
