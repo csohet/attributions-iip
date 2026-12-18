@@ -81,10 +81,18 @@ function avecExamens(D) {
   if (!D?.examens?.lignes?.length || !D.salles) return D;
   const P = proposerSessionJanvier(D); if (!P) return D;
   const salleDe = new Map(locauxExamen(D).map(l => [l.nom, l.salle]));
-  // Un local d'examen que l'horaire des cours ne connaît pas (le Nile, une salle sans cours) s'ajoute aux salles : il se colore aussi.
+  // Un local d'examen se retrouve dans les salles de l'horaire par son nom (« P2 524 » = « P2 524 Aud. ») ; un local que l'horaire des
+  // cours ne connaît pas (le Nile, une salle sans cours) s'y ajoute : il se colore aussi sur le plan.
   const salles = [...D.salles];
   const idx = new Map(salles.map((x, i) => [x[0], i]));
-  for (const r of locauxExamen(D)) if (!idx.has(salleDe.get(r.nom) || r.nom)) { idx.set(r.nom, salles.length); salles.push([r.nom, r.p1 || 0, 1, 0]); }
+  const norme = x => String(x || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const placesDe = new Map(locauxExamen(D).map(r => [norme(r.nom), r.p1 || 0]));
+  const trouver = nom => {
+    let i = idx.get(salleDe.get(nom) || nom); if (i != null) return i;
+    const n = norme(nom); i = salles.findIndex(x => norme(x[0]) === n || norme(x[0]).startsWith(`${n} `));
+    if (i < 0) { i = salles.length; salles.push([String(nom).replace(/\*/g, '').trim(), placesDe.get(n) || 0, 1, 0]); }
+    idx.set(nom, i); return i;
+  };
   const lundiDe = d => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
   const lundis = [...new Set(D.examens.lignes.map(l => l.date).filter(Boolean).map(lundiDe))].sort()
     .filter(lu => !(D.semaines || []).some(s => s.lundi === lu));
@@ -98,7 +106,7 @@ function avecExamens(D) {
     BLOCS.forEach(([a, z], bb) => {
       const m = Math.min(l.h2, z) - Math.max(l.h1, a); if (m <= 0) return;
       for (const [nom, n] of r.locaux) {
-        const i = idx.get(salleDe.get(nom) || nom); if (i == null) continue;
+        const i = trouver(nom);
         (slots[`${w}-${jj}-${bb}`] ??= []).push([i, l.intitule, `${l.section || ''}${l.annee ? ` ${l.annee}` : ''}`.trim(), n ?? null, 0, l.ri, m]);
       }
     });
@@ -122,6 +130,7 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
   const [portee, setPortee] = useState('creneau');   // le remplissage : au créneau, sur la journée, sur la semaine
   const [vue3d, setVue3d] = useState('plan');         // la 3D : le plan du campus (vu du ciel), le campus en volume, ou un bâtiment ouvert
   const [choisi, setChoisi] = useState(null);
+  const [cible, setCible] = useState(null);
   const W = useMemo(() => (D?.semaines || []).map(s => s.w), [D]);
   const [w, setW] = useState(null);
   const [j, setJ] = useState(0);
@@ -139,6 +148,7 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
     const bb = BLOCS.findIndex(([a, z]) => aller.h1 >= a - 15 && aller.h1 < z); if (bb >= 0) setB(bb);
     const c = /nile/i.test(aller.local || '') ? 'P3.0' : codeLocal(aller.local || '');
     const m = c && /^([A-Za-z]+)(\d)/.exec(c); if (m) { setBat(m[1] === 'TC' ? 'Tc' : m[1]); setNiv(Number(m[2])); }
+    setCible(aller.local || null);
   }, [cleAller, D]);   // eslint-disable-line react-hooks/exhaustive-deps
   const now = maintenant(D);
   const estMaintenant = now.dansPeriode && now.w === w && now.j === j && now.b === b;
@@ -162,6 +172,13 @@ export default function PlansCampus({ D: Dcours, locaux: locauxLucie = [], onAge
   const planP = useMemo(() => pAvecLeNile(), [cleNile]);   // eslint-disable-line react-hooks/exhaustive-deps
   const plan = bat === 'P' || bat === 'Nile' ? planP : PLANS[bat], etage = plan?.etages?.[niv];
   const locaux = etage?.locaux || [];
+  // Le local demandé, choisi sur son étage dès que l'étage est dessiné.
+  useEffect(() => {
+    if (!cible) return;
+    const code = /nile/i.test(cible) ? null : codeLocal(codeDeLaSalle(cible, null) || cible);
+    const l = locaux.find(x => (code && codeLocal(x[0]) === code) || (/nile/i.test(cible) && /aud/i.test(x[1] || '') && /^A/.test(x[0])));
+    if (l) setChoisi(l[0]);
+  }, [cible, locaux]);   // eslint-disable-line react-hooks/exhaustive-deps
   // L'ÉCHELLE À L'ÉCRAN : k = unités du plan par pixel affiché ; un texte de 14 * k fait 14 px quelle que soit la forme de l'étage.
   const refSvg = useRef(null);
   // TOUT SUR UNE PAGE (Charles, 14/12) : le plan s'arrête assez haut pour que sa légende reste visible ; la fiche descend jusqu'au bas.
