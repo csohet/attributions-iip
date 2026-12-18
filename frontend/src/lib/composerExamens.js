@@ -71,7 +71,7 @@ export function composer(config, D, regles = {}) {
 
   // La HELB qui ne bouge pas occupe d'abord ses créneaux.
   const helbFixes = helbBouge ? [] : helb.filter(e => e.nature !== 'aucune' && e.date);
-  for (const e of helbFixes) occupe.push({ date: e.date, h1: e.h1, h2: e.h1 + e.duree, cohorte: e.cohorte, titulaires: e.titulaires, eff: e.eff, ecrit: e.nature === 'ecrit', inclusif: e.inclusif?.[0] || null });
+  for (const e of helbFixes) occupe.push({ date: e.date, h1: e.h1, h2: e.h1 + e.duree, cohorte: e.cohorte, cours: coursDe(e), titulaires: e.titulaires, eff: e.eff, ecrit: e.nature === 'ecrit', inclusif: e.inclusif?.[0] || null });
 
   // Les unités à placer : une épreuve par UE (tous ses cours cochés ensemble) ; un oral en passages d'une demi-journée au plus.
   const unites = [];
@@ -92,8 +92,9 @@ export function composer(config, D, regles = {}) {
       let mieux = null;
       for (const date of jours) {
         if (imp.has(`${date}|`)) continue;
-        const ici = occupe.filter(o => o.cohorte === e.cohorte);
-        if (ici.some(o => o.date === date)) continue;   // jamais deux épreuves le même jour pour une année
+        // Jamais deux épreuves le même jour pour une année ; les groupes d'un même cours (d'autres étudiants) peuvent partager le jour.
+        const ici = occupe.filter(o => o.cohorte === e.cohorte && o.cours !== coursDe(e));
+        if (ici.some(o => o.date === date)) continue;
         const dist = ici.length ? Math.min(...ici.map(o => Math.abs(jourDe(o.date) - jourDe(date)))) : 99;
         if (strict && dist <= ecart) continue;
         for (const h1 of creneaux) {
@@ -101,7 +102,8 @@ export function composer(config, D, regles = {}) {
           const c = { date, h1, h2: h1 + u.duree };
           if (c.h2 > 21 * 60 + 30) continue;
           const meme = occupe.filter(o => chev(o, c));
-          if (meme.some(o => o.titulaires.some(t => tit.has(t.toUpperCase())))) continue;
+          // Un titulaire n'est jamais à deux épreuves à la fois — sauf les groupes d'un même cours, qui passent ensemble dans d'autres locaux.
+          if (meme.some(o => o.cours !== coursDe(e) && o.titulaires.some(t => tit.has(t.toUpperCase())))) continue;
           const assis = meme.filter(o => o.ecrit).reduce((t, o) => t + o.eff, 0);
           if (e.nature === 'ecrit' && assis + u.eff > capacite * 0.9) continue;
           const voeu = souh.length ? (souh.some(s => s.date === date && (!s.moment || s.moment === demi(h1))) ? -60 : 25) : 0;
@@ -123,7 +125,7 @@ export function composer(config, D, regles = {}) {
       const pref = e.fichier?.inclusif && !pris.has(e.fichier.inclusif) ? e.fichier.inclusif : null;
       inclusif = pref || petits.find(x => x.p1 >= nInc && !pris.has(x.nom))?.nom || null;
     }
-    occupe.push({ date: p.date, h1: p.h1, h2: Math.max(p.h2, finTiers || 0), cohorte: e.cohorte, titulaires: e.titulaires, eff: u.eff, ecrit: e.nature === 'ecrit', inclusif });
+    occupe.push({ date: p.date, h1: p.h1, h2: Math.max(p.h2, finTiers || 0), cohorte: e.cohorte, cours: coursDe(e), titulaires: e.titulaires, eff: u.eff, ecrit: e.nature === 'ecrit', inclusif });
     poses.push({ e, date: p.date, h1: p.h1, h2: p.h2, passage: u.passage, inclusif, nInc });
     if (e.ecole === 'IIP') {
       const intitule = `${e.cours.length === 1 ? e.cours[0] : e.ue} ${e.nom}${e.cours.length > 1 ? ` (${e.cours.join(', ')})` : ''}`;
@@ -135,9 +137,12 @@ export function composer(config, D, regles = {}) {
   return { lignes, ues: iip.filter(x => x.nature !== 'aucune' || x.pose).map(x => x.ue), helb: helbOut, poses, nonPlaces, jours, capacite };
 }
 
+/** Le cours d'une épreuve, sans son groupe : ses groupes sont d'autres étudiants de la même année. */
+const coursDe = e => String(e.nom || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+
 function raisonDe(e, jours, occupe) {
   const imp = e.desiderata.filter(d => d.sens === 'impossible' && !d.moment).length;
-  const pris = new Set(occupe.filter(o => o.cohorte === e.cohorte).map(o => o.date)).size;
+  const pris = new Set(occupe.filter(o => o.cohorte === e.cohorte && o.cours !== coursDe(e)).map(o => o.date)).size;
   if (imp + pris >= jours.length) return `les jours libres manquent : ${pris} déjà pris par l’année, ${imp} impossible${imp > 1 ? 's' : ''}`;
   return 'aucun créneau où le titulaire est libre et les places suffisent';
 }
