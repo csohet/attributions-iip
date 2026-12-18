@@ -89,7 +89,7 @@ export function migrerPlages(base = db) {
  * Les plages par section (`horaire_plage`) deviennent, à la migration, la base
  * de l'école et des contraintes de section : TIM garde exactement ses plages.
  */
-export const TYPES_CONTRAINTE = ['prof', 'local', 'section', 'bloc', 'ue', 'cours', 'activite'];
+export const TYPES_CONTRAINTE = ['prof', 'local', 'section', 'bloc', 'ue', 'cours', 'activite', 'campus'];
 const versMin = h => { const [a, b] = String(h).split(':').map(Number); return a * 60 + (b || 0); };
 export function migrerPlanning(base = db) {
   base.exec(`CREATE TABLE IF NOT EXISTS planning_base (
