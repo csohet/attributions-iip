@@ -20,6 +20,8 @@ import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, ro
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR, lireExport, capacites, physiques } from '../lib/simulateurSalles.js';
 import { migrerLocauxCampus, listeLocaux, poserLocal, poserRapprochement, poserLocalPlan, locauxDesPlansCorriges, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
 import { reglagePertes, poserReglagePertes } from '../lib/pertesSalles.js';
+import { vueDisponibilites, agendaDe, poserAgenda } from '../lib/disposCampus.js';
+import { anneeDeTravail } from '../helpers/annee.js';
 import { migrerHoraireCampus, changementsActifs, appliquerChangements, horaireServi, poserChangement, retirerChangement, validerHoraire, rouvrirHoraire, classeurChangements } from '../lib/horaireCampus.js';
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
@@ -246,6 +248,11 @@ r.put('/:id/examens/retouche', ...gerer, essaye((id, req) => retoucher(id, req.b
 /* LE GESTIONNAIRE DES EXAMENS : le plan des bancs des locaux, et les surveillants posés à la main (`lib/surveillancesJanvier.js`). */
 r.get('/:id/examens/charges', ...gerer, repondre2(req => { const c = chargesEnseignants(Number(req.params.id)); return { ...c, enseignants: [...c.enseignants, ...chargesSaisies()] }; }));
 /* LES PERSONNES DE LA SESSION : noms réunis (pour tout le campus) et charge saisie des personnes sans fiche (la HELB). */
+// LES DISPONIBILITÉS DE TOUT LE CAMPUS (étape 2) : IIP par l'agenda de l'enseignant, HELB et ASBL par le même mécanisme.
+const peindre = [authRequired, roleRequired('admin', 'editeur', 'coordination')];
+r.get('/campus/disponibilites', ...peindre, repondre2(req => vueDisponibilites(String(req.query.annee || anneeDeTravail(req)))));
+r.get('/campus/disponibilites/agenda', ...peindre, repondre2(req => agendaDe(String(req.query.type || ''), String(req.query.cible || ''))));
+r.put('/campus/disponibilites/agenda', ...peindre, repondre2(req => poserAgenda(req.body || {}, qui(req))));
 r.get('/campus/examens-personnes', ...gerer, repondre2(() => personnesExamens()));
 r.put('/campus/examens-personnes/reunir', ...gerer, repondre2(req => reunirNoms(req.body || {}, qui(req))));
 r.put('/campus/examens-personnes/separer', ...gerer, repondre2(req => separerNom(req.body || {})));
