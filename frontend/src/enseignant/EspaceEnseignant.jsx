@@ -1024,7 +1024,7 @@ export default function EspaceEnseignant() {
             <span className="flex-1 min-w-0">Ici, c’est votre espace de <b>professeur</b>. Votre compte {({ coordination: 'de coordination', directeur: 'de direction',
               directeur_adjoint: 'de direction adjointe', secretariat: 'du secrétariat', admin: 'de direction' })[moi.role] || ''} est intact :
               ce travail-là se fait dans Lucie, avec la même adresse et le même mot de passe.</span>
-            <a className="bouton bouton-fort" href="https://www.lucie-iip.be">Ouvrir Lucie</a>
+            <a className="bouton bouton-fort" href="https://www.lucie-iip.be/?lucie=1">Ouvrir Lucie</a>
           </div>)}
         {/* Les écrans de Lucie restent montés d'une entrée à l'autre (un cours ouvert le reste) ; masqués quand une autre face s'affiche. */}
         {lucie && (

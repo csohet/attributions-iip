@@ -24,6 +24,8 @@ import { installerGardePAE } from './lib/paeValide.js';
 installerGardePAE();
 import { installerPdfNommes } from "./lib/pdfNommes.js";
 installerPdfNommes();
+// Revenue de l'espace enseignant (« Ouvrir Lucie ») : la connexion ne la renvoie pas vers l'espace.
+try { if (new URLSearchParams(window.location.search).get('lucie') === '1') sessionStorage.setItem('lucie.depuisEspace', '1'); } catch { /* */ }
 // LES COULEURS DE SIGNIFICATION SE POSENT AVANT LE PREMIER RENDU : un badge
 // HELB qui change de couleur une seconde après l'affichage se remarque plus
 // qu'une couleur fausse.

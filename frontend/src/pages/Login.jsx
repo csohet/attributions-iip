@@ -208,6 +208,12 @@ export default function Login() {
     setAnnonce({ url: u, prenom: e.body.prenom || null });
     return true;
   };
+  /* LA COORDINATION QUI ENSEIGNE ENTRE PAR SON ESPACE ; revenue de l'espace par « Ouvrir Lucie » (?lucie=1), elle reste ici. */
+  const depuisEspace = () => { try { return sessionStorage.getItem('lucie.depuisEspace') === '1' || /enseignants/.test(document.referrer || ''); } catch { return false; } };
+  const apresConnexion = r => {
+    if (r?.espace_d_abord && /^https:\/\//.test(r.espace_d_abord) && !depuisEspace()) { window.location.href = r.espace_d_abord; return; }
+    nav('/');
+  };
   const [info, setInfo]         = useState({ etab_nom: '', version: '' });
 
   // SECOND FACTEUR — DEUXIÈME ÉTAPE DU MÊME ÉCRAN, PAS UN ÉCRAN DE PLUS.
@@ -244,7 +250,7 @@ export default function Login() {
     try {
       const r = await api.login(email, password);
       if (r?.mfa_requis) { setTokenInter(r.token_intermediaire); setCode(''); return; }
-      nav('/');
+      apresConnexion(r);
     }
     catch (e) { if (!versLEspace(e)) setError(e.message); }
     finally { setLoading(false); }
@@ -267,8 +273,7 @@ export default function Login() {
     e?.preventDefault();
     setError(''); setLoading(true);
     try {
-      await api.loginMfa(tokenInter, parSecours ? { code_recuperation: code } : { code });
-      nav('/');
+      apresConnexion(await api.loginMfa(tokenInter, parSecours ? { code_recuperation: code } : { code }));
     } catch (e) {
       if (versLEspace(e)) return;
       setError(e.message);
