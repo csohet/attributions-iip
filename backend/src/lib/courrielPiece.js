@@ -126,6 +126,7 @@ export function preparerPourCourriel(html, opts = {}) {
     re.lastIndex = bloc.fin;
   }
   doc = sortie + doc.slice(curseur);
+  doc = tailleCourriel(doc);
 
   const pieces = [
     avecSceau && versPiece(sceau, CID_SCEAU, 'sceau.png'),
@@ -133,4 +134,36 @@ export function preparerPourCourriel(html, opts = {}) {
       contentType: 'image/png', cid: CID_PARAPHE },
   ].filter(Boolean);
   return { html: doc, pieces };
+}
+
+/* UNE MESSAGERIE IGNORE LA TAILLE DONNÉE PAR LES CLASSES (Charles, 18/12/2026, Outlook sur iPhone : logo démesuré, en-tête
+   coupé). Les images reçoivent leur largeur en attribut et en style ; le document tient dans une colonne de 680 px. */
+export function tailleCourriel(html) {
+  const LARGEURS = { 'doc-tete-logo': 150, 'doc-ligne-logo': 110, 'pied-logo': 60 };
+  let doc = String(html || '').replace(/<img\b([^>]*)>/gi, (tout, attrs) => {
+    if (/\swidth=/i.test(attrs)) return tout;
+    if (/style="[^"]*(width|height)\s*:/i.test(attrs)) return `<img${attrs.replace(/style="/i, 'style="max-width:100%;')}>`;
+    const cl = (/class="([^"]*)"/i.exec(attrs) || [])[1] || '';
+    const w = Object.entries(LARGEURS).find(([k]) => cl.split(/\s+/).includes(k))?.[1] || 600;
+    const style = `max-width:${w}px;width:${w}px;height:auto;`;
+    return /style="/i.test(attrs)
+      ? `<img${attrs.replace(/style="/i, `width="${w}" style="${style}`)}>`
+      : `<img width="${w}" style="${style}"${attrs}>`;
+  });
+  /* SUR UN TÉLÉPHONE, LA PAGE A4 NE TIENT PAS : plus de marges d'imprimerie, l'en-tête passe à la ligne, les tableaux
+     prennent la largeur. Les messageries qui lisent les styles l'appliquent ; les autres gardent les tailles ci-dessus. */
+  const ecran = '<meta name="viewport" content="width=device-width,initial-scale=1"><style>@media screen{html,body{padding:8px!important;margin:0!important;width:auto!important;max-width:100%!important;'
+    + 'min-height:0!important;box-shadow:none!important;background:#fff!important}.doc-entete,.doc-entete *{flex-wrap:wrap!important}'
+    + '.doc-cf{letter-spacing:.5pt!important;text-align:left!important;white-space:normal!important}table{max-width:100%!important}'
+    + 'table.feuille{min-height:0!important}.pied-lucie,.pied{position:static!important}}</style>';
+  doc = /<\/head>/i.test(doc) ? doc.replace(/<\/head>/i, ecran + '</head>') : ecran + doc;
+  const i = doc.search(/<body[^>]*>/i), j = doc.search(/<\/body>/i);
+  const ouvre = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr><td align="center">'
+    + '<div style="max-width:680px;margin:0 auto;text-align:left;overflow-x:auto">';
+  const ferme = '</div></td></tr></table>';
+  if (i >= 0 && j > i) {
+    const deb = doc.indexOf('>', i) + 1;
+    doc = doc.slice(0, deb) + ouvre + doc.slice(deb, j) + ferme + doc.slice(j);
+  } else doc = ouvre + doc + ferme;
+  return doc;
 }
