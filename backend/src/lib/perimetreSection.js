@@ -46,7 +46,11 @@ export function coordinationTransversale(user) {
 
 /** Une notification portant une section est-elle pour cet utilisateur ? `nominative` : adressée à sa personne ; `type` : celui de la notification. */
 export function notificationVisible(user, section, nominative = false, type = '') {
-  if (nominative || !section) return true;
+  if (nominative) return true;
+  /* LA RÉFÉRENTE INCLUSION (rôle « conseiller_inclusif », Charles, 18/12/2026 : « je ne pense pas que tout cela la regarde ») :
+     dans son fil, les aménagements raisonnables seuls, et ce qui est adressé à sa personne. */
+  if (user?.role === 'conseiller_inclusif') return String(type || '').startsWith('amenagement');
+  if (!section) return true;
   // Les aménagements raisonnables restent les siens, dans toutes les sections.
   if (coordinationTransversale(user)) return String(type || '').startsWith('amenagement');
   const secs = sectionsRestreintes(user);

@@ -36,12 +36,13 @@ const EvaluationsLucie = lazy(() => import('../pages/Evaluations.jsx'));
 const VoyagesLucie = lazy(() => import('../components/VoyagesEtudes.jsx'));
 const MesExamensLucie = lazy(() => import('../components/MesExamens.jsx'));
 const MesEditionsLucie = lazy(() => import('../components/MesEditions.jsx'));
+const RegistreAmenagementsLucie = lazy(() => import('../pages/RegistreAmenagements.jsx'));
 const MesPrestationsLucie = lazy(() => import('../components/MesPrestations.jsx'));
 const AmeliorationsLucie = lazy(() => import('../components/Ameliorations.jsx'));
 import AnnulerGestes from '../components/AnnulerGestes.jsx';
 const ListeSurMesureLucie = lazy(() => import('../components/MaListe.jsx').then(m => ({ default: m.ListeSurMesure })));
 import { Component, useCallback, useEffect, useRef, useState } from 'react';
-import { IconClipboardText, IconClockHour4, IconWriting, IconFileCheck, IconBulb, IconSchool, IconBriefcase, IconUserOff, IconSun, IconUserCheck, IconCalendarWeek, IconUserCircle, IconLogout, IconChevronLeft, IconChevronRight, IconCheck, IconDevices, IconTrash, IconLock, IconMapPin, IconUsers, IconChevronDown, IconBook, IconFileText, IconHelpCircle, IconPhone, IconTable, IconDownload, IconQrcode, IconPencil, IconChecklist, IconCalendar, IconBuilding, IconCar, IconCalendarShare, IconMessages, IconLayoutDashboard, IconSend, IconSearch, IconId, IconAccessible, IconPrinter, IconChalkboard, IconInbox, IconRoute } from '@tabler/icons-react';
+import { IconFolders, IconClipboardText, IconClockHour4, IconWriting, IconFileCheck, IconBulb, IconSchool, IconBriefcase, IconUserOff, IconSun, IconUserCheck, IconCalendarWeek, IconUserCircle, IconLogout, IconChevronLeft, IconChevronRight, IconCheck, IconDevices, IconTrash, IconLock, IconMapPin, IconUsers, IconChevronDown, IconBook, IconFileText, IconHelpCircle, IconPhone, IconTable, IconDownload, IconQrcode, IconPencil, IconChecklist, IconCalendar, IconBuilding, IconCar, IconCalendarShare, IconMessages, IconLayoutDashboard, IconSend, IconSearch, IconId, IconAccessible, IconPrinter, IconChalkboard, IconInbox, IconRoute } from '@tabler/icons-react';
 
 /**
  * L'ESPACE ENSEIGNANT. Site à part (enseignants.lucie-iip.be), derrière le mur : il ne parle qu'au portail
@@ -852,6 +853,7 @@ function MesAmenagements() {
 }
 
 /* LA STRUCTURE. Les entrées de travail en haut ; l'école et le compte en bas. */
+const ROLES_AR = ['coordination', 'conseiller_inclusif', 'admin', 'directeur', 'directeur_adjoint', 'secretariat'];
 const FACES = [
   { k: 'aujourdhui', l: 'Aujourd’hui', I: IconSun },
   { k: 'notes', l: 'Mes notes', I: IconPencil },
@@ -864,6 +866,9 @@ const FACES = [
   { k: 'editions', l: 'Éditions', I: IconSend },
   { k: 'prestations', l: 'Mes prestations', I: IconClockHour4, expert: true },
   { k: 'amenagements', l: 'Aménagements', I: IconAccessible },
+  /* LES DOSSIERS D'AMÉNAGEMENT RAISONNABLE (Charles, 18/12/2026) : le registre de Lucie, par le relais, pour qui instruit les AR
+     — coordination, référente inclusion, direction, secrétariat. Les droits restent ceux du compte dans Lucie. */
+  { k: 'registre-ar', l: 'Dossiers d’aménagement', I: IconFolders, roles: ROLES_AR },
   { k: 'tfe', l: 'Mes TFE', I: IconSchool, bientot: true },
   { k: 'stages', l: 'Mes stages', I: IconBriefcase },
   { k: 'agenda', l: 'Mon agenda', I: IconCalendar },
@@ -887,6 +892,7 @@ const GROUPES = [
   // UNE ICÔNE N'APPARTIENT QU'À UNE ENTRÉE : le groupe a la sienne.
   { k: 'g-cours', l: 'Mes cours', I: IconChalkboard, enfants: ['etudiants', 'ue', 'presences', 'notes', 'examens'] },
   { k: 'g-rendre', l: 'À rendre', I: IconInbox, enfants: ['rendre', 'amenagements', 'prestations'] },
+  { k: 'registre-ar', l: 'Dossiers d’aménagement', I: IconFolders, roles: ROLES_AR },
   { k: 'g-suivis', l: 'Mes suivis', I: IconRoute, enfants: ['tfe', 'stages'] },
   { k: 'agenda', l: 'Mon agenda', I: IconCalendar },
   { k: 'g-moi', l: 'Moi et l’école', I: IconUserCircle, enfants: ['fiche', 'candidature', 'evaluation', 'ecole', 'compte', 'aide'] },
@@ -972,7 +978,7 @@ export default function EspaceEnseignant() {
         <div className={`hidden md:flex items-center gap-2.5 pb-4 ${etroit ? 'justify-center' : 'px-2'}`}>
           {etroit ? <LogoLucie hauteur={26} sansTexte className="" /> : <div className="leading-tight"><Logo /><div className="text-second text-slate-500 pl-1">espace enseignant</div></div>}
         </div>
-        {GROUPES.map(g => {
+        {GROUPES.filter(g => !g.roles || g.roles.includes(moi.role)).map(g => {
           const enfants = (g.enfants || []).map(k => FACE[k]).filter(f => f && (!f.expert || expert));
           const dedans = g.k === face || enfants.some(f => f.k === face);
           const ouvertG = enfants.length > 0 && tiroir === g.k;
@@ -1060,6 +1066,7 @@ export default function EspaceEnseignant() {
           : face === 'editions' ? (lucie ? <Suspense fallback={<ChargementLucie />}><MesEditionsLucie avecTitre /></Suspense> : <ChargementLucie />)
           : face === 'prestations' ? (lucie ? <Suspense fallback={<ChargementLucie />}><MesPrestationsLucie /></Suspense> : <ChargementLucie />)
           : face === 'candidature' ? (lucie ? <Suspense fallback={<ChargementLucie />}><MaCandidatureLucie /></Suspense> : <ChargementLucie />)
+          : face === 'registre-ar' ? (lucie && ROLES_AR.includes(moi.role) ? <Suspense fallback={<ChargementLucie />}><RegistreAmenagementsLucie /></Suspense> : <ChargementLucie />)
           : face === 'evaluation' ? (lucie ? <Suspense fallback={<ChargementLucie />}><EvaluationsLucie /></Suspense> : <ChargementLucie />)
           : face === 'ecole' ? <LEcole />
           : face === 'compte' ? <MonCompte moi={moi} onToken={entrer} />
