@@ -192,7 +192,7 @@ function Composer({ E, config, D, simulationId, onDonnees, setConfig, lecture })
     {config.compose && <Encadre etat="reussi"><span className="flex items-center gap-3 flex-wrap"><span className="flex-1">Un horaire composé est en service : {config.compose.lignes.length} épreuve{S(config.compose.lignes.length)} de l’IIP, adopté le {String(config.compose.le || '').slice(0, 10)}{config.compose.par ? ` par ${config.compose.par}` : ''}. Le simulateur, les locaux et les surveillants le lisent.</span>
       {!lecture && <button type="button" className="bouton controle" onClick={retirer}>Revenir à l’horaire du fichier</button>}</span></Encadre>}
     <div className="carte">
-      <EnteteCarte titre="Composer l’horaire de la session" sous="Lucie place chaque épreuve configurée : jour, heure, local des besoins spécifiques. Les locaux des écrits se posent ensuite (3.2), et le simulateur peut encore améliorer." />
+      <EnteteCarte titre="Composer l’horaire de la session" sous="Lucie place chaque épreuve configurée : jour, heure, local des besoins spécifiques. Les locaux des écrits se posent ensuite (La session), et le simulateur peut encore améliorer." />
       <div className="grid gap-5 md:grid-cols-2 px-4 py-3 text-sm">
         <div className="space-y-1">
           <div className="intertitre mt-0">Les règles</div>

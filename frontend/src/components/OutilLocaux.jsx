@@ -6,6 +6,8 @@
  * Deux portes, un seul outil : l'axe « Locaux du campus » de Lucie (`pages/LocauxCampus.jsx`, `simulationId`) et la page du lien
  * (`pages/SallesPubliques.jsx`, `jeton` + `code`). Tout changement passe par le registre de l'horaire (`HoraireCampus`).
  */
+import { TrainEtapes } from './graphiques.jsx';
+import DisponibilitesCampus from './DisponibilitesCampus.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconUpload, IconPlus, IconBuilding, IconGauge, IconSettings, IconCalendarTime, IconChartBar, IconShare, IconLock, IconLockOpen, IconFileSpreadsheet,
   IconCalendar, IconMapPin, IconTrendingDown, IconListDetails, IconAlertTriangle, IconArrowsExchange, IconPencil, IconList, IconMap, IconDoor, IconArmchair, IconArrowsDiff } from '@tabler/icons-react';
@@ -84,19 +86,21 @@ const enBase64 = f => new Promise((ok, ko) => { const r = new FileReader(); r.on
  *   4 Regarder — le campus maintenant (libre, plans, 3D), les statistiques.
  * Un lien ouvre des espaces entiers (`partiesDeLaPorte`). Le rail numérote tout seul (0, 1.1…).
  */
+// HORAIRES ET LOGISTIQUE EN SIX ÉTAPES (logigramme validé par Charles le 18/12/2026) : tout l'existant y est rangé, rien ne disparaît.
 const PARTIES = [
-  { cle: 'accueil', libelle: 'Où en est la période', icone: IconGauge, vues: [['accueil', 'Où en est la période', IconGauge]] },
-  { cle: 'preparer', libelle: 'Préparer', icone: IconSettings, vues: [
-    ['periode', 'La période', IconCalendar, 'lucie'], ['sections', 'Les sections', IconLink, 'lucie'], ['salles', 'Les salles', IconBuilding],
-    ['cours', 'Les besoins des cours', IconListDetails], ['acces', 'Les accès', IconShare, 'lucie']] },
-  { cle: 'horaire', libelle: 'L’horaire des cours', icone: IconCalendarTime, vues: [
-    ['classe', 'L’horaire d’une classe', IconCalendarWeek], ['controler', 'Contrôler', IconAlertTriangle], ['placer', 'Placer', IconArrowsExchange],
-    ['retoucher', 'Retoucher', IconPencil], ['valider', 'Valider', IconLock]] },
+  { cle: 'donnees', libelle: 'Les données', icone: IconSettings, vues: [
+    ['accueil', 'Où en est la période', IconGauge], ['periode', 'La période', IconCalendar, 'lucie'], ['sections', 'Les sections', IconLink, 'lucie'],
+    ['salles', 'Les salles', IconBuilding], ['cours', 'Les besoins des cours', IconListDetails], ['acces', 'Les accès', IconShare, 'lucie']] },
+  { cle: 'dispos', libelle: 'Les disponibilités', icone: IconUserCheck, vues: [['dispos', 'Les disponibilités', IconUserCheck, 'lucie']] },
+  { cle: 'horaire', libelle: 'L’horaire', icone: IconCalendarTime, vues: [
+    ['classe', 'L’horaire d’une classe', IconCalendarWeek], ['controler', 'Contrôler', IconAlertTriangle], ['retoucher', 'Retoucher', IconPencil]] },
+  { cle: 'locaux', libelle: 'Les locaux', icone: IconMap, vues: [
+    ['placer', 'Placer les locaux', IconArrowsExchange], ['maintenant', 'Plans et libre maintenant', IconDoor], ['stats', 'Les statistiques', IconChartBar]] },
   // LES EXAMENS (Charles, 14/12 : « un onglet spécial examens », avec Vanessa) : la session de janvier, que Hyperplanning ne gère pas.
   { cle: 'examens', libelle: 'Les examens', icone: IconSchool, examens: true, vues: [
     ['configurer', 'Configurer', IconAdjustments], ['janvier', 'La session', IconSchool], ['gestion', 'Les locaux et les bancs', IconUsers], ['surveillants', 'Les surveillants', IconUserCheck], ['simuler', 'Simuler', IconFlask],
-    ['imprimer', 'Imprimer', IconPrinter, 'imprimer'], ['exvalider', 'Valider', IconLock]] },
-  { cle: 'regarder', libelle: 'Regarder', icone: IconMap, vues: [['maintenant', 'Le campus maintenant', IconDoor], ['stats', 'Les statistiques', IconChartBar]] },
+    ['imprimer', 'Imprimer', IconPrinter, 'imprimer']] },
+  { cle: 'valider', libelle: 'Valider et sortir', icone: IconLock, vues: [['valider', 'L’horaire des cours', IconLock], ['exvalider', 'Les examens', IconLock, 'examens']] },
 ];
 /** LES ÉCRANS RÉUNIS EN ONGLETS (maquette validée le 17/12/2026) : chaque ancienne clé retrouve son espace et son onglet. */
 const ONGLETS = {
@@ -189,14 +193,14 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   // CE QUE CHAQUE PORTE OUVRE : Lucie tout ; le lien de l'ASBL l'entrée, les salles et les besoins, l'horaire, Regarder ; le lien
   // « accès complet » les examens en plus, avec leur impression (pas d'Éditions hors de Lucie).
   const parties = PARTIES.filter(p => !pub || !p.examens || complet)
-    .map(p => ({ ...p, vues: p.vues.filter(([, , , q]) => (q === 'lucie' ? !pub : q === 'imprimer' ? complet : true)) }))
+    .map(p => ({ ...p, vues: p.vues.filter(([, , , q]) => (q === 'lucie' ? !pub : q === 'imprimer' ? complet : q === 'examens' ? !pub || complet : true)) }))
     .filter(p => p.vues.length);
   const exSim = complet ? ID_LIEN : simulationId, exJeton = complet ? null : jeton;
   const partie = PARTIE_DE[vue] || parties[0].cle;
   const compte = { sections: aRanger, salles: incomplets + (pub ? 0 : sallesARapprocher), controler: seancesEnDefaut, valider: actifs };
   const libelle = (v, l) => (compte[v] ? `${l} · ${compte[v]}` : l);
   const sections = [{ items: parties.map((p, k) => ({
-    key: `p-${p.cle}`, numero: k, label: p.libelle, icon: p.icone, actif: partie === p.cle,
+    key: `p-${p.cle}`, numero: k + 1, label: p.libelle, icon: p.icone, actif: partie === p.cle,
     onClick: () => aller(p.vues[0][0]),
     sous: partie === p.cle && p.vues.length > 1 ? p.vues.map(([v, l, ic]) => ({ key: `v-${v}`, label: libelle(v, l), icon: ic, actif: vue === v, onClick: () => aller(v) })) : undefined,
   })) }];
@@ -228,7 +232,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
 
   const majHoraire = j => { if (j.horaire) setH(x => ({ ...j.horaire, ecriture: x?.ecriture ?? j.horaire.ecriture })); if (j.donnees) onDonnees?.(j.donnees); };
   // Le titre de la vue reprend le numéro du rail (« 2.3 Placer ») ; une vue hors des parties de cette porte n'a pas de numéro.
-  const titreVueCalc = parties.flatMap((p, k) => p.vues.map(([v, l], i) => [v, p.vues.length > 1 ? `${k}.${i + 1} ${l}` : `${k} ${l}`])).find(([v]) => v === vue)?.[1];
+  const titreVueCalc = parties.flatMap((p, k) => p.vues.map(([v, l], i) => [v, p.vues.length > 1 ? `${k + 1}.${i + 1} ${l}` : `${k + 1} ${l}`])).find(([v]) => v === vue)?.[1];
   const titreVue = titreVueCalc;
   /* LE NUMÉRO DE LA VUE À CÔTÉ DU TITRE DE LA PAGE (Charles, 14/12) quand la page le reçoit ; sinon il reste en intertitre. */
   useEffect(() => { onTitreVue?.(titreVue || null); }, [titreVue]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -237,12 +241,15 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
     <div className="space-y-4">
       <RailLateral icon={ICONE_AXE.locauxCampus} titre="Horaires et logistique" sousTitre="IIP · HELB · ASBL" sections={sections}
         actions={actions} impression={pub ? null : 'etudiants'} />
+      {/* LE CHEMIN EN SIX ÉTAPES, en tête : le rail garde les écrans de l'étape ouverte. */}
+      <div className="overflow-x-auto"><TrainEtapes etapes={parties.map((p, k) => ({ cle: p.cle, libelle: p.libelle, numero: k + 1 }))} choisie={partie}
+        onChoisir={c => aller(parties.find(p => p.cle === c).vues[0][0])} /></div>
       {titreVue && !onTitreVue && vue !== 'plans' && <div className="intertitre !m-0">{titreVue}</div>}
       {erreur && vue !== 'periode' && <Encadre etat="corriger">{erreur}</Encadre>}
       {vue === 'periode' && etapePeriode}
       {vue !== 'periode' && !erreur && (avecHoraire ? !h : !loc) && <p className="text-sm text-slate-500">Chargement…</p>}
       {!avecHoraire && loc && AVEC_HORAIRE.has(vue) && <Encadre etat="neutre">
-        Cette partie lit l’horaire d’Hyperplanning (qui occupe quelle salle, quand). Il n’est pas encore déposé : déposez son export dans « 1.1 La période ». Les locaux, les plans, les sections et les besoins des cours se règlent sans lui.</Encadre>}
+        Cette partie lit l’horaire d’Hyperplanning (qui occupe quelle salle, quand). Il n’est pas encore déposé : déposez son export dans « La période » (étape 1). Les locaux, les plans, les sections et les besoins des cours se règlent sans lui.</Encadre>}
       {/* 0 OÙ EN EST LA PÉRIODE */}
       {vue === 'accueil' && <AccueilLocaux h={h} loc={loc} donnees={donnees} avecHoraire={avecHoraire} pub={pub} parties={parties} aller={aller}
         chiffres={{ seancesEnDefaut, actifs, valide, aRanger, incomplets, sallesARapprocher: pub ? 0 : sallesARapprocher }} />}
@@ -253,7 +260,9 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {vue === 'acces' && !pub && <EtapeAcces simulationId={simulationId} />}
       {loc && vue === 'cours' && <EtapeCours h={h || { lignes: [] }} sansHoraire={!h} ues={ues} rs={rs} setRs={setRs} formations={formations} bes={bes} setBes={setBes} effectifs={inscrits} attendus={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types}
         demandeImport={demande.cle === 'importer-besoins' ? demande.n : 0} versSections={() => aller('sections')} />}
-      {/* 2 L'HORAIRE DES COURS */}
+      {/* 2 LES DISPONIBILITÉS */}
+      {vue === 'dispos' && !pub && <DisponibilitesCampus />}
+      {/* 3 L'HORAIRE DES COURS */}
       {h && vue === 'classe' && <HoraireCampus key={`c${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face="section" sansChoix />}
       {h && loc && vue === 'controler' && <EtapeControler defauts={defauts} presents={presents} donnees={donnees} simulationId={simulationId} allerA={aller} />}
@@ -1250,7 +1259,7 @@ function EtapePertes({ pertes, reglage, donnees, h, inscrits, ecriture, enregist
   return (
     <div className="space-y-4">
       <Encadre etat="neutre" titre="Le calcul">Places attendues d’une séance = inscrits × (1 − perte mensuelle)<sup>mois écoulés</sup> × taux de présents. Le mois écoulé se compte depuis la
-        première semaine de cours de la période jusqu’à la première semaine de la séance. Les places posées à la main pour un cours (2.1) l’emportent toujours.</Encadre>
+        première semaine de cours de la période jusqu’à la première semaine de la séance. Les places posées à la main pour un cours (Les besoins des cours) l’emportent toujours.</Encadre>
       <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
         <div className="carte">
           <EnteteCarte titre={<>Perte mensuelle par bloc <BulleAide titre="D’où viennent ces taux">Les valeurs par défaut sont celles du simulateur des salles : 5 % par mois en BA1, 1 % en BA2 et BA3, 2 % en spécialisation, 3 % sans bloc connu. Le bloc se lit dans la formation de l’export (« bloc 1 », « Spé. », « Master »).</BulleAide></>} />
@@ -1430,7 +1439,7 @@ function VueBilanPertes({ h, donnees, inscrits, reglage, versReglage }) {
         </svg>
       </div>}
       <div className="carte">
-        <EnteteCarte titre="Par bloc">{versReglage && <button type="button" className="bouton" onClick={versReglage}>Régler les pertes (1.4)</button>}</EnteteCarte>
+        <EnteteCarte titre="Par bloc">{versReglage && <button type="button" className="bouton" onClick={versReglage}>Régler les pertes</button>}</EnteteCarte>
         <Tableau className="!border-0 !rounded-none" dense>
           <TableauEntete><Th>Bloc</Th><Th align="droite">Perte / mois</Th><Th align="droite">Lignes</Th><Th align="droite">Inscrits</Th><Th align="droite">À la date des séances</Th><Th align="droite">Milieu du Q2</Th><Th align="droite">Présents au Q2</Th></TableauEntete>
           <tbody>
