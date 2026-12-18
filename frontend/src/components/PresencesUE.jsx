@@ -19,7 +19,7 @@ const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().slice(0, 2).joi
 const frl = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—');
 const nb = v => String(v ?? '').replace('.', ',');
 // Les codes de la circulaire 9764 : M à distance, CM certificat de l'étudiant, NC non concerné (« — » voudrait dire absent).
-const CODE = c => (!c?.statut ? '' : c.statut === 'present' ? (c.distance ? 'M' : 'P') + (c.retard ? '*' : '') : c.statut === 'justifie' ? (c.motif === 'medical' ? 'CM' : 'J')
+const CODE = c => (!c?.statut ? '' : c.statut === 'present' ? (c.mobilite ? 'P+' : (c.distance ? 'M' : 'P') + (c.retard ? '*' : '')) : c.statut === 'justifie' ? (c.motif === 'medical' ? 'CM' : 'J')
   : { absent: 'A', non_concerne: 'NC', dispense: 'D', sortie: '', non_encode: 'NE' }[c.statut] || '');
 const TEINTE = { present: 'var(--c-reussi)', absent: 'var(--c-refuse)', justifie: 'var(--c-attente)' };
 const LIBELLE = { present: 'Présent', absent: 'Absent', justifie: 'Justifié', non_encode: 'Non encodé', dispense: 'Dispensé', non_concerne: 'Non concerné' };
@@ -41,6 +41,9 @@ const codeMoment = c => {
   return s0 ? CODE(s0.case) : '';
 };
 // LE FOND D'UNE CASE dit l'état de la séance qui fait foi ; la lettre la précise (P*, M, CM…).
+// EN MOBILITÉ (Erasmus) : un P sur le bleu de l'Europe, avec un + jaune.
+const FOND_MOBILITE = { background: '#003399', color: '#fff' };
+export const CodeMobilite = () => <span>P<span style={{ color: '#FFCC00' }}>+</span></span>;
 const FOND = {
   present: { background: 'var(--c-reussi)', color: '#fff' },
   absent: { background: 'var(--c-refuse)', color: '#fff' },
@@ -219,7 +222,7 @@ export default function PresencesUE({ ueInitiale = null }) {
         </span>
         {d && d.seances.length > 0 && (
           <BulleAide titre="La légende des cases">
-            P présent · P* en retard · M à distance · A absent · CM certificat médical de l’étudiant · J autre absence justifiée · NC
+            P présent · P* en retard · P+ en mobilité (Erasmus), compté présent · M à distance · A absent · CM certificat médical de l’étudiant · J autre absence justifiée · NC
             non concerné · D dispense partielle · NE non encodé · case vide : séance d’avant l’inscription de l’étudiant (rien n’est
             dû) · CH codiplômation (Orthoptie, TIM) : réputé assidu, prise de présences non obligatoire. Chaque changement s’écrit
             au journal des présences, à votre nom.
@@ -338,11 +341,12 @@ export default function PresencesUE({ ueInitiale = null }) {
                     const jal = jalonsCol[ji] ? 'jalon' : '';
                     if (!c.concerne && !c.detail.length) return <td key={j.cle} className={`p-0 ${jal}`} style={{ width: CASE, height: CASE, background: 'rgb(var(--gris-100))' }} title="Cette séance ne concerne pas son groupe : ce n’est pas une absence" />;
                     const st = foiDe(c)?.statut;
+                    const cm = codeMoment(c);
                     return (
-                      <td key={j.cle} className={`p-0 text-center ${jal}`} style={{ width: CASE, height: CASE, ...(FOND[st] || {}) }}>
+                      <td key={j.cle} className={`p-0 text-center ${jal}`} style={{ width: CASE, height: CASE, ...(cm === 'P+' ? FOND_MOBILITE : FOND[st] || {}) }}>
                         <button type="button" onClick={ouvrir} className="w-full h-full text-[10px] font-semibold hover:opacity-80"
                           title={`${c.detail.map(x => `${x.cours_code}${x.groupe ? ` gr. ${x.groupe}` : ''}${x.profs.length ? ` · ${x.profs.join(', ')}` : ''}`).join('\n')}\nCliquer pour le détail`}>
-                          {codeMoment(c)}
+                          {cm === 'P+' ? <CodeMobilite /> : cm}
                         </button>
                       </td>);
                   })}

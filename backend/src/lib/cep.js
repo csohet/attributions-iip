@@ -123,6 +123,10 @@ export function migrerCep(base = db) {
     if (!base.prepare(`PRAGMA table_info(${t})`).all().some(c => c.name === 'distance')) {
       base.exec(`ALTER TABLE ${t} ADD COLUMN distance INTEGER NOT NULL DEFAULT 0`);
     }
+    /* EN MOBILITÉ (Erasmus) : l'étudiant suit ses cours à l'étranger ; la séance compte comme une présence, marquée « P+ ». */
+    if (!base.prepare(`PRAGMA table_info(${t})`).all().some(c => c.name === 'mobilite')) {
+      base.exec(`ALTER TABLE ${t} ADD COLUMN mobilite INTEGER NOT NULL DEFAULT 0`);
+    }
   }
 }
 
@@ -458,21 +462,28 @@ export const heures = min => {
  * { erreur }. `source` : 'manuel' (un écran) ou 'qr' (le scan de l'étudiant).
  */
 export function ecrirePresences(lignes, par, source = 'manuel') {
-  if (!['manuel', 'qr'].includes(source)) return { erreur: `source inconnue : ${source}` };
+  if (!['manuel', 'qr', 'mobilite'].includes(source)) return { erreur: `source inconnue : ${source}` };
   for (const l of lignes) {
     if (!STATUTS_PRESENCE[l.statut] && l.statut !== null) return { erreur: `statut inconnu : ${l.statut}` };
     if (l.statut === 'justifie' && !MOTIFS_JUSTIFIES[l.motif]) {
       return { erreur: "Une absence justifiée demande son motif — seuls ceux que reconnaît le congé-éducation payé." };
     }
   }
-  const lire = db.prepare('SELECT statut, motif, retard, distance FROM presence WHERE seance_id = ? AND etudiant_id = ?');
-  const poser = db.prepare(`INSERT INTO presence (seance_id, etudiant_id, statut, motif, encode_par, encode_le, source, retard, distance)
-      VALUES (?, ?, ?, ?, ?, datetime('now'), ?, ?, ?)
+  const lire = db.prepare('SELECT statut, motif, retard, distance, mobilite FROM presence WHERE seance_id = ? AND etudiant_id = ?');
+  const poser = db.prepare(`INSERT INTO presence (seance_id, etudiant_id, statut, motif, encode_par, encode_le, source, retard, distance, mobilite)
+      VALUES (?, ?, ?, ?, ?, datetime('now'), ?, ?, ?, ?)
       ON CONFLICT (seance_id, etudiant_id) DO UPDATE SET statut = excluded.statut, motif = excluded.motif,
-        encode_par = excluded.encode_par, encode_le = excluded.encode_le, source = excluded.source, retard = excluded.retard, distance = excluded.distance`);
+        encode_par = excluded.encode_par, encode_le = excluded.encode_le, source = excluded.source, retard = excluded.retard,
+        distance = excluded.distance, mobilite = excluded.mobilite`);
   const effacer = db.prepare('DELETE FROM presence WHERE seance_id = ? AND etudiant_id = ?');
-  const journal = db.prepare(`INSERT INTO presence_journal (seance_id, etudiant_id, avant, apres, motif, par, source, retard, distance)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const journal = db.prepare(`INSERT INTO presence_journal (seance_id, etudiant_id, avant, apres, motif, par, source, retard, distance, mobilite)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  /* UNE PÉRIODE DE MOBILITÉ (Erasmus) L'EMPORTE : toute séance de la période s'écrit présente, marquée « P+ », quoi qu'on encode. */
+  let enMobilite = null;
+  try {
+    enMobilite = db.prepare(`SELECT 1 FROM etudiant_mobilite m JOIN horaire_seance s ON s.id = ?
+      WHERE m.etudiant_id = ? AND m.retire_le IS NULL AND s.date BETWEEN m.du AND m.au LIMIT 1`);
+  } catch { enMobilite = null; }
   /* LE CERTIFICAT MÉDICAL COUVRE AUSSI LES ABSENCES ENCODÉES APRÈS LUI : une absence posée sur une séance d'une
      période couverte par un certificat accepté devient « justifiée — certificat médical ». */
   let couvre = null;
@@ -483,17 +494,20 @@ export function ecrirePresences(lignes, par, source = 'manuel') {
   let ecrites = 0;
   db.transaction(() => {
     for (const l0 of lignes) {
-      const cv = l0.statut === 'absent' ? couvre?.get(l0.seance_id, l0.etudiant_id) : null;
-      const l = cv ? { ...l0, statut: 'justifie', motif: cv.motif || 'medical' } : l0;
+      const mob = l0.statut !== 'non_concerne' && enMobilite?.get(l0.seance_id, l0.etudiant_id);
+      const cv = !mob && l0.statut === 'absent' ? couvre?.get(l0.seance_id, l0.etudiant_id) : null;
+      const l = mob ? { ...l0, statut: 'present', motif: null, retard: false, distance: false, mobilite: true }
+        : cv ? { ...l0, statut: 'justifie', motif: cv.motif || 'medical' } : { ...l0, mobilite: false };
       const avant = lire.get(l.seance_id, l.etudiant_id);
       const motif = l.statut === 'justifie' ? l.motif : null;
       const retard = l.statut === 'present' && l.retard ? 1 : 0;
       const distance = l.statut === 'present' && l.distance ? 1 : 0;
+      const mobilite = l.statut === 'present' && l.mobilite ? 1 : 0;
       if ((avant?.statut || null) === (l.statut || null) && (avant?.motif || null) === motif
-        && (avant?.retard || 0) === retard && (avant?.distance || 0) === distance) continue;
-      if (l.statut) poser.run(l.seance_id, l.etudiant_id, l.statut, motif, par, source, retard, distance);
+        && (avant?.retard || 0) === retard && (avant?.distance || 0) === distance && (avant?.mobilite || 0) === mobilite) continue;
+      if (l.statut) poser.run(l.seance_id, l.etudiant_id, l.statut, motif, par, source, retard, distance, mobilite);
       else effacer.run(l.seance_id, l.etudiant_id);
-      journal.run(l.seance_id, l.etudiant_id, avant?.statut || null, l.statut || null, motif, par, source, retard, distance);
+      journal.run(l.seance_id, l.etudiant_id, avant?.statut || null, l.statut || null, motif, par, source, retard, distance, mobilite);
       ecrites++;
     }
   })();

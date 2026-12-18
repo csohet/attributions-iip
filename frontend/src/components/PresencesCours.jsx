@@ -210,7 +210,11 @@ export default function PresencesCours({ coursCode, annee, seanceInitiale = null
                       {e.groupe && <span className="block text-xs text-slate-400">{e.groupe}</span>}
                     </td>
                     <td className="px-2 py-1.5 whitespace-nowrap">
-                      {e.dispense ? (
+                      {(e.mobilite || []).some(m => seance.date >= m.du && seance.date <= m.au) ? (
+                        <span title="En mobilité (Erasmus) : la séance compte comme une présence, rien à encoder"
+                          className="inline-flex items-center justify-center px-2 h-7 rounded-champ text-second font-semibold"
+                          style={{ background: '#003399', color: '#fff' }}>P<span style={{ color: '#FFCC00' }}>+</span>&nbsp;Erasmus</span>
+                      ) : e.dispense ? (
                         <span title={dispenseTitre(e)}
                           className="inline-flex items-center justify-center w-8 h-7 rounded-champ border text-second font-semibold"
                           style={{ borderColor: 'rgb(var(--gris-300))', color: 'rgb(var(--gris-500))' }}>D</span>
@@ -238,7 +242,7 @@ export default function PresencesCours({ coursCode, annee, seanceInitiale = null
             </tbody>
           </table>
           <div className="px-3 py-2 border-t border-slate-100 text-mention text-slate-400">
-            P présent · P* en retard · M à distance · A absent · J absence justifiée · NC non concerné · D dispensé de ce cours (VA ou report de notes) : pas de présence à prendre
+            P présent · P* en retard · P+ en mobilité (Erasmus), compté présent · M à distance · A absent · J absence justifiée · NC non concerné · D dispensé de ce cours (VA ou report de notes) : pas de présence à prendre
           </div>
         </div>
       )}
