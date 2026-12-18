@@ -42,7 +42,7 @@ const AmeliorationsLucie = lazy(() => import('../components/Ameliorations.jsx'))
 import AnnulerGestes from '../components/AnnulerGestes.jsx';
 const ListeSurMesureLucie = lazy(() => import('../components/MaListe.jsx').then(m => ({ default: m.ListeSurMesure })));
 import { Component, useCallback, useEffect, useRef, useState } from 'react';
-import { IconFolders, IconClipboardText, IconClockHour4, IconWriting, IconFileCheck, IconBulb, IconSchool, IconBriefcase, IconUserOff, IconSun, IconUserCheck, IconCalendarWeek, IconUserCircle, IconLogout, IconChevronLeft, IconChevronRight, IconCheck, IconDevices, IconTrash, IconLock, IconMapPin, IconUsers, IconChevronDown, IconBook, IconFileText, IconHelpCircle, IconPhone, IconTable, IconDownload, IconQrcode, IconPencil, IconChecklist, IconCalendar, IconBuilding, IconCar, IconCalendarShare, IconMessages, IconLayoutDashboard, IconSend, IconSearch, IconId, IconAccessible, IconPrinter, IconChalkboard, IconInbox, IconRoute } from '@tabler/icons-react';
+import { IconListDetails, IconClipboardText, IconClockHour4, IconWriting, IconFileCheck, IconBulb, IconSchool, IconBriefcase, IconUserOff, IconSun, IconUserCheck, IconCalendarWeek, IconUserCircle, IconLogout, IconChevronLeft, IconChevronRight, IconCheck, IconDevices, IconTrash, IconLock, IconMapPin, IconUsers, IconChevronDown, IconBook, IconFileText, IconHelpCircle, IconPhone, IconTable, IconDownload, IconQrcode, IconPencil, IconChecklist, IconCalendar, IconBuilding, IconCar, IconCalendarShare, IconMessages, IconLayoutDashboard, IconSend, IconSearch, IconId, IconAccessible, IconPrinter, IconChalkboard, IconInbox, IconRoute } from '@tabler/icons-react';
 
 /**
  * L'ESPACE ENSEIGNANT. Site à part (enseignants.lucie-iip.be), derrière le mur : il ne parle qu'au portail
@@ -865,10 +865,10 @@ const FACES = [
   // MES ÉDITIONS : les pièces d'un de ses cours — examens, résultats, statistiques, étudiants et présences.
   { k: 'editions', l: 'Éditions', I: IconSend },
   { k: 'prestations', l: 'Mes prestations', I: IconClockHour4, expert: true },
-  { k: 'amenagements', l: 'Aménagements', I: IconAccessible },
+  { k: 'amenagements', l: 'Aménagements', I: IconListDetails },   // le bonhomme dans le cercle va aux dossiers d'aménagement
   /* LES DOSSIERS D'AMÉNAGEMENT RAISONNABLE (Charles, 18/12/2026) : le registre de Lucie, par le relais, pour qui instruit les AR
      — coordination, référente inclusion, direction, secrétariat. Les droits restent ceux du compte dans Lucie. */
-  { k: 'registre-ar', l: 'Dossiers d’aménagement', I: IconFolders, roles: ROLES_AR },
+  { k: 'registre-ar', l: 'Dossiers d’aménagement', I: IconAccessible, roles: ROLES_AR },
   { k: 'tfe', l: 'Mes TFE', I: IconSchool, bientot: true },
   { k: 'stages', l: 'Mes stages', I: IconBriefcase },
   { k: 'agenda', l: 'Mon agenda', I: IconCalendar },
@@ -892,7 +892,7 @@ const GROUPES = [
   // UNE ICÔNE N'APPARTIENT QU'À UNE ENTRÉE : le groupe a la sienne.
   { k: 'g-cours', l: 'Mes cours', I: IconChalkboard, enfants: ['etudiants', 'ue', 'presences', 'notes', 'examens'] },
   { k: 'g-rendre', l: 'À rendre', I: IconInbox, enfants: ['rendre', 'amenagements', 'prestations'] },
-  { k: 'registre-ar', l: 'Dossiers d’aménagement', I: IconFolders, roles: ROLES_AR },
+  { k: 'registre-ar', l: 'Dossiers d’aménagement', I: IconAccessible, roles: ROLES_AR },
   { k: 'g-suivis', l: 'Mes suivis', I: IconRoute, enfants: ['tfe', 'stages'] },
   { k: 'agenda', l: 'Mon agenda', I: IconCalendar },
   { k: 'g-moi', l: 'Moi et l’école', I: IconUserCircle, enfants: ['fiche', 'candidature', 'evaluation', 'ecole', 'compte', 'aide'] },
