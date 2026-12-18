@@ -6,6 +6,7 @@
  * Deux portes, un seul outil : l'axe « Locaux du campus » de Lucie (`pages/LocauxCampus.jsx`, `simulationId`) et la page du lien
  * (`pages/SallesPubliques.jsx`, `jeton` + `code`). Tout changement passe par le registre de l'horaire (`HoraireCampus`).
  */
+import TutorielEtape from './TutorielEtape.jsx';
 import { TrainEtapes } from './graphiques.jsx';
 import DisponibilitesCampus from './DisponibilitesCampus.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -110,6 +111,21 @@ const ONGLETS = {
   configurer: [['epreuves', 'Les épreuves'], ['composer', 'Composer l’horaire']],
   surveillants: [['mesure', 'Déplacer et répartir'], ['personnes', 'Les personnes'], ['charge', 'La charge de chacun']],
 };
+/** LE TUTORIEL DE CHAQUE ÉTAPE (Charles, 18/12/2026 : « des explications ; on accompagne »). Court : ce qu'on y fait, où cliquer. */
+const TUTO = {
+  donnees: [['.train-etapes', 'Le chemin', 'Six étapes, dans l’ordre du travail. On peut revenir à une étape à tout moment ; « Étape suivante » mène à la prochaine.'],
+    ['.rail-lucie', 'Les écrans de l’étape', 'Le rail à gauche garde les écrans de l’étape ouverte : la période, les sections, les salles, les besoins des cours, les accès.'],
+    ['[data-tuto="contenu"]', 'Ce que l’outil sait', 'Tout part d’ici : les cours, les groupes et les effectifs de Lucie (IIP) et des fichiers de la HELB, les locaux et leurs besoins.']],
+  dispos: [['[data-tuto="contenu"]', 'Vert, orange, rouge', 'Chaque enseignant a sa semaine type : vert possible, orange à éviter, rouge impossible. Un clic sur une case la fait tourner.'],
+    ['[data-tuto="contenu"]', 'Pour toutes ses sections', 'L’agenda appartient à l’enseignant : le même dans chaque section où il enseigne. Il le peint aussi dans son espace ; la coordination ou l’administration peut le faire à sa place.']],
+  horaire: [['.rail-lucie', 'Trois écrans', 'L’horaire d’une classe (la semaine), Contrôler (ce qui ne va pas), Retoucher (déplacer une séance, changer de salle, pour une semaine ou toutes).'],
+    ['[data-tuto="contenu"]', 'La semaine d’une classe', 'Une section, un bloc : ses cours jour par jour, ses groupes côte à côte. Un clic sur une séance la retouche.']],
+  locaux: [['.rail-lucie', 'Placer, regarder, compter', 'Placer les locaux selon les présents attendus et les besoins des cours ; les plans en 2D, élévation et 3D ; les statistiques d’occupation.'],
+    ['[data-tuto="contenu"]', 'La bonne salle', 'Le plus petit local qui tient les présents attendus, avec ce que le cours demande. Ce qui change s’écrit au registre de l’horaire.']],
+  examens: [['.rail-lucie', 'La session', 'Configurer les épreuves, composer la session, loger les écrits dans les locaux et les bancs, trouver les surveillants, simuler.'],
+    ['[data-tuto="contenu"]', 'Même outil, mêmes plans', 'Les examens lisent les mêmes locaux, les mêmes disponibilités et les mêmes plans que l’horaire des cours.']],
+  valider: [['[data-tuto="contenu"]', 'Valider', 'Valider gèle : l’horaire part dans les espaces, l’agenda du téléphone et Éditions. Rouvrir demande un motif, et tout reste au journal.']],
+};
 const ONGLET_DE = Object.fromEntries(Object.entries(ONGLETS).flatMap(([v, l]) => l.map(([o]) => [o, v])));
 const PARTIE_DE = Object.fromEntries(PARTIES.flatMap(p => p.vues.map(([v]) => [v, p.cle])));
 /** Les vues qui lisent l'horaire d'Hyperplanning : sans export déposé, elles l'attendent. */
@@ -150,6 +166,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const [salleAgenda, setSalleAgenda] = useState(null);   // ouverte depuis un plan : l'agenda de cette salle
   // Les actions du rail qui ouvrent quelque chose DANS une vue (ajouter un local, importer) : un compteur que la vue écoute.
   const [demande, setDemande] = useState({ cle: null, n: 0 });
+  const [tuto, setTuto] = useState(0);
   const demander2 = cle => setDemande(d => ({ cle, n: d.n + 1 }));
   const vue = vueLocaux(etape) || 'accueil';
   // L'onglet ouvert de chaque écran réuni ; une ancienne clé (« pertes », « plans »…) ouvre son écran sur le bon onglet.
@@ -242,8 +259,11 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       <RailLateral icon={ICONE_AXE.locauxCampus} titre="Horaires et logistique" sousTitre="IIP · HELB · ASBL" sections={sections}
         actions={actions} impression={pub ? null : 'etudiants'} />
       {/* LE CHEMIN EN SIX ÉTAPES, en tête : le rail garde les écrans de l'étape ouverte. */}
-      <div className="overflow-x-auto"><TrainEtapes etapes={parties.map((p, k) => ({ cle: p.cle, libelle: p.libelle, numero: k + 1 }))} choisie={partie}
-        onChoisir={c => aller(parties.find(p => p.cle === c).vues[0][0])} /></div>
+      <div className="flex items-center gap-2 flex-nowrap overflow-x-auto"><TrainEtapes etapes={parties.map((p, k) => ({ cle: p.cle, libelle: p.libelle, numero: k + 1 }))} choisie={partie}
+        onChoisir={c => aller(parties.find(p => p.cle === c).vues[0][0])} />
+        <button type="button" className="bouton bouton-compact flex-none" title="Revoir le tutoriel de cette étape" onClick={() => setTuto(n => n + 1)}>Tutoriel</button></div>
+      <TutorielEtape cle={`logistique.${partie}`} relancer={tuto} bulles={(TUTO[partie] || []).map(([cible, titre, texte]) => ({ cible, titre, texte }))} />
+      <div data-tuto="contenu" className="space-y-4">
       {titreVue && !onTitreVue && vue !== 'plans' && <div className="intertitre !m-0">{titreVue}</div>}
       {erreur && vue !== 'periode' && <Encadre etat="corriger">{erreur}</Encadre>}
       {vue === 'periode' && etapePeriode}
@@ -296,6 +316,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {h && vue === 'stats' && onglet('stats') === 'impact' && <ImpactQ1 donnees={donnees} integre />}
       {vue === 'stats' && onglet('stats') === 'pertes' && <EtapePertes pertes={pertes} reglage={reglage} donnees={donnees} h={h} inscrits={inscrits} ecriture={!pub && ecriture}
         enregistrer={async r => { setErreur(null); try { setPertes(await appel('pertes', { method: 'PUT', body: r })); return true; } catch (e) { setErreur(e.message); return false; } }} />}
+      </div>
     </div>
   );
 }
