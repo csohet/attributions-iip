@@ -3,6 +3,7 @@
  *   Vue d'ensemble — tous les TFE de l'année, promoteur et jury, remises, défense, décision de l'épreuve intégrée ;
  *   Sans TFE — les inscrits d'une épreuve intégrée dont aucun TFE n'est encodé : on pose le titre ;
  *   Remises — le calendrier de chaque section (projet, version intermédiaire, version finale…), ce qui est reçu, « Relancer » ;
+ *   Répartition — le partage juste des TFE d'une section entre ses professeurs, vœux des étudiants compris ;
  *   Défenses — date, heure, local et jury ; « Convoquer » l'étudiant et le jury, simulation d'abord.
  * Le TFE d'un étudiant est le même que celui de sa fiche (onglet TFE). Serveur : routes/tfe.js. */
 import { useEffect, useMemo, useState } from 'react';
@@ -12,6 +13,7 @@ import FichesEvaluation from '../components/FichesEvaluation.jsx';
 import { api, authHeaders } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
 import { Jury } from '../components/Tfe.jsx';
+import RepartitionTfe from '../components/RepartitionTfe.jsx';
 
 const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—');
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
@@ -36,8 +38,10 @@ export default function TfeOrganisation({ annee }) {
     api.professeurs(true).then(l => setProfs((Array.isArray(l) ? l : []).filter(p => !p.est_a_designer).sort((a, b) =>
       `${a.nom} ${a.prenom}`.localeCompare(`${b.nom} ${b.prenom}`, 'fr')))).catch(() => {});
   }, []);
-  const faces = [['ensemble', 'Vue d’ensemble'], ['sans', `Sans TFE${d?.synthese?.sans_tfe ? ` (${d.synthese.sans_tfe})` : ''}`],
+  const faces = [['ensemble', 'Vue d’ensemble'], ['sans', `Sans TFE${d?.synthese?.sans_tfe ? ` (${d.synthese.sans_tfe})` : ''}`], ['repartition', 'Répartition'],
     ['remises', `Remises${d?.synthese?.en_retard ? ` (${d.synthese.en_retard} en retard)` : ''}`], ['defenses', 'Défenses'], ['session', 'Janvier ou juin'], ['fiches', 'Fiches d’évaluation']];
+  /* Les remises et la répartition se lisent section par section. */
+  const unique = face === 'remises' || face === 'repartition';
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
@@ -48,8 +52,8 @@ export default function TfeOrganisation({ annee }) {
         {faces.map(([k, l]) => <button key={k} onClick={() => setFace(k)} className={`onglet-page whitespace-nowrap ${face === k ? 'onglet-page-actif' : ''}`}>{l}</button>)}
         <span className="flex-1" />
         {d?.sections && face !== 'fiches' && face !== 'session' && <>
-          <select className="controle mb-1 flex-none" value={face === 'remises' ? (section || d.sections[0] || '') : section} onChange={e => setSection(e.target.value)} aria-label="Section">
-            {face !== 'remises' && <option value="">Toutes les sections</option>}{d.sections.map(s => <option key={s}>{s}</option>)}</select>
+          <select className="controle mb-1 flex-none" value={unique ? (section || d.sections[0] || '') : section} onChange={e => setSection(e.target.value)} aria-label="Section">
+            {!unique && <option value="">Toutes les sections</option>}{d.sections.map(s => <option key={s}>{s}</option>)}</select>
           {face !== 'remises' && <input className="controle mb-1 w-48 flex-none" placeholder="Étudiant, titre…" value={q} onChange={e => setQ(e.target.value)} aria-label="Rechercher" />}
         </>}
       </div>
@@ -58,6 +62,7 @@ export default function TfeOrganisation({ annee }) {
         {face === 'sans' && <SansTfe d={d} annee={annee} recharger={charger} section={section} q={q} />}
         {face === 'remises' && <Remises d={d} annee={annee} recharger={charger} section={section || d.sections[0] || ''} />}
         {face === 'defenses' && <Defenses d={d} recharger={charger} ouvrirJury={setJury} section={section} q={q} />}
+        {face === 'repartition' && <RepartitionTfe annee={annee} section={section || d.sections[0] || ''} profsTous={profs} q={q} />}
         {face === 'session' && <JanvierJuin annee={annee} />}
         {face === 'fiches' && <FichesEvaluation annee={annee} domaine="tfe" />}
       </>}

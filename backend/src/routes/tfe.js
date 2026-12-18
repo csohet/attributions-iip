@@ -17,6 +17,7 @@ import { estEpreuveIntegree } from './acquis.js';
 import { envoyerEmail, templateNotif } from '../services/mailer.js';
 import fs from 'fs';
 import { tfeEspaceDe, traiterQuestion } from '../lib/portailTfeStage.js';
+import { calculerRepartition } from '../lib/repartitionTfe.js';
 
 const r = Router();
 const ECRITURE = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination'];
@@ -69,6 +70,32 @@ export function migrerTfe(dbx) {
       recu_le   TEXT NOT NULL,
       recu_par  TEXT,
       PRIMARY KEY (tfe_id, jalon_id)
+    );`);
+    /* LA RÉPARTITION DES TFE ENTRE LES PROFESSEURS D'UNE SECTION (lib/repartitionTfe.js) : qui entre dans le partage et
+       avec quelle charge, les vœux de promoteur des étudiants, et les règles d'équité choisies pour la section. */
+    dbx.exec(`
+    CREATE TABLE IF NOT EXISTS tfe_repartition_prof (
+      annee_scolaire TEXT NOT NULL,
+      section        TEXT NOT NULL,
+      professeur_id  INTEGER NOT NULL,
+      inclus         INTEGER DEFAULT 1,
+      charge         REAL,
+      PRIMARY KEY (annee_scolaire, section, professeur_id)
+    );
+    CREATE TABLE IF NOT EXISTS tfe_voeu (
+      annee_scolaire TEXT NOT NULL,
+      etudiant_id    INTEGER NOT NULL,
+      rang           INTEGER NOT NULL,
+      professeur_id  INTEGER NOT NULL,
+      PRIMARY KEY (annee_scolaire, etudiant_id, rang)
+    );
+    CREATE TABLE IF NOT EXISTS tfe_repartition_regle (
+      annee_scolaire TEXT NOT NULL,
+      section        TEXT NOT NULL,
+      mode           TEXT DEFAULT 'charge',
+      compenser      INTEGER DEFAULT 1,
+      voeux          INTEGER DEFAULT 1,
+      PRIMARY KEY (annee_scolaire, section)
     );`);
     for (const c of ['heure_defense TEXT', 'section TEXT', 'origine TEXT', 'local_defense TEXT', 'convoque_le TEXT', 'relance_le TEXT']) { try { dbx.exec(`ALTER TABLE tfe ADD COLUMN ${c}`); } catch { /* déjà là */ } }
     // Le promoteur de 3.1.366 rejoint le jury.
@@ -401,6 +428,152 @@ r.get('/depot/:id', authRequired, (req, res) => {
   res.setHeader('Content-Type', d.type_mime || 'application/octet-stream');
   res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(d.nom)}`);
   fs.createReadStream(d.chemin).pipe(res);
+});
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   LA RÉPARTITION DES TFE D'UNE SECTION. Organisation → TFE → Répartition. Les professeurs du partage sont ceux qui ont
+   des périodes attribuées dans la section cette année (leur charge = ces périodes, retouchable), plus ceux qu'on ajoute.
+   Un promoteur déjà posé est gardé et compte dans sa part. Le calcul : lib/repartitionTfe.js. « Appliquer » pose les
+   promoteurs proposés, simulation d'abord ; un inscrit sans TFE reçoit un TFE « Sujet à préciser ».
+   ───────────────────────────────────────────────────────────────────────────── */
+const SUJET_A_PRECISER = 'Sujet à préciser';
+export function anneeAvant(annee) {
+  const m = String(annee || '').match(/^(\d{4})-(\d{4})$/);
+  return m ? `${Number(m[1]) - 1}-${Number(m[2]) - 1}` : null;
+}
+const nomProf = p => `${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.trim();
+
+function lireRepartition(req, annee, section) {
+  const base = lireAnnee(req, annee);
+  const ueSection = n => base.ues_ei.find(u => u.ue_num === n)?.section;
+  const etudiants = [];
+  for (const t of base.tfe.filter(t => t.section === section)) {
+    const promo = t.membres.find(m => m.role === 'promoteur' && m.professeur_id);
+    const copro = t.membres.find(m => m.role === 'copromoteur' && m.professeur_id);
+    etudiants.push({ id: t.etudiant_id, nom: t.etud_nom, prenom: t.etud_prenom, tfe_id: t.id, titre: t.titre, ue_num: t.ue_num,
+      promoteur_id: promo?.professeur_id || null, copromoteur_id: copro?.professeur_id || null });
+  }
+  const vus = new Set(etudiants.map(e => e.id));
+  for (const x of base.sans_tfe.filter(x => (x.section || ueSection(x.ue_num)) === section)) {
+    if (vus.has(x.etudiant_id)) continue; vus.add(x.etudiant_id);
+    etudiants.push({ id: x.etudiant_id, nom: x.etud_nom, prenom: x.etud_prenom, tfe_id: null, titre: null, ue_num: x.ue_num, promoteur_id: null, copromoteur_id: null });
+  }
+  etudiants.sort((a, b) => `${a.nom} ${a.prenom}`.localeCompare(`${b.nom} ${b.prenom}`, 'fr'));
+  const voeux = db.prepare('SELECT etudiant_id, rang, professeur_id FROM tfe_voeu WHERE annee_scolaire = ?').all(annee);
+  for (const e of etudiants) {
+    e.voeux = [null, null, null];
+    for (const v of voeux.filter(v => v.etudiant_id === e.id && v.rang >= 1 && v.rang <= 3)) e.voeux[v.rang - 1] = v.professeur_id;
+  }
+
+  // Les professeurs : la charge vient des attributions de la section ; les réglages enregistrés l'emportent.
+  const parAttribution = db.prepare(`SELECT a.professeur_id id, SUM(COALESCE(a.periodes_attribuees, 0)) periodes
+    FROM attribution a JOIN professeur p ON p.id = a.professeur_id
+    WHERE a.annee_scolaire = ? AND a.section = ? AND COALESCE(a.en_conge, 0) = 0
+      AND COALESCE(p.est_a_designer, 0) = 0 AND p.nom <> 'À DÉSIGNER'
+    GROUP BY a.professeur_id`).all(annee, section);
+  const reglages = db.prepare('SELECT * FROM tfe_repartition_prof WHERE annee_scolaire = ? AND section = ?').all(annee, section);
+  const ids = new Set([...parAttribution.map(x => x.id), ...reglages.map(x => x.professeur_id),
+    ...etudiants.flatMap(e => [e.promoteur_id, e.copromoteur_id]).filter(Boolean)]);
+  const avant = anneeAvant(annee), prevDe = {};
+  if (avant) {
+    const lignes = db.prepare(`SELECT m.tfe_id, m.role, m.professeur_id FROM tfe_membre m JOIN tfe t ON t.id = m.tfe_id
+      JOIN etudiant e ON e.id = t.etudiant_id
+      WHERE t.annee_scolaire = ? AND COALESCE(t.section, e.section_rattachement) = ?
+        AND m.role IN ('promoteur', 'copromoteur') AND m.professeur_id IS NOT NULL`).all(avant, section);
+    const coPromu = new Set(lignes.filter(l => l.role === 'copromoteur').map(l => l.tfe_id));
+    for (const l of lignes) prevDe[l.professeur_id] = (prevDe[l.professeur_id] || 0) + (coPromu.has(l.tfe_id) ? 0.5 : 1);
+  }
+  const fiche = db.prepare('SELECT id, nom, prenom FROM professeur WHERE id = ?');
+  const profs = [...ids].map(id => {
+    const p = fiche.get(id); if (!p) return null;
+    const att = parAttribution.find(x => x.id === id), reg = reglages.find(x => x.professeur_id === id);
+    const periodes = att ? Math.round(att.periodes * 100) / 100 : 0;
+    return { id, nom: nomProf(p), periodes, charge: reg?.charge != null ? reg.charge : periodes,
+      charge_retouchee: reg?.charge != null, inclus: reg ? !!reg.inclus : periodes > 0, prev: prevDe[id] || 0 };
+  }).filter(Boolean).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+
+  const rg = db.prepare('SELECT * FROM tfe_repartition_regle WHERE annee_scolaire = ? AND section = ?').get(annee, section);
+  const regles = { mode: rg?.mode === 'egal' ? 'egal' : 'charge', compenser: rg ? !!rg.compenser : true, voeux: rg ? !!rg.voeux : true };
+  const proposition = calculerRepartition({ profs, etudiants: etudiants.map(e => ({ ...e, voeux: e.voeux.filter(Boolean).length ? e.voeux : [] })), regles });
+  return { annee, section, sections: base.sections, annee_precedente: avant, profs, etudiants, regles, proposition };
+}
+
+r.get('/repartition', authRequired, (req, res) => {
+  const annee = propre(req.query.annee);
+  if (!annee) return res.status(400).json({ error: 'année requise' });
+  const sections = lireAnnee(req, annee).sections;
+  const section = propre(req.query.section) || sections[0];
+  if (!section) return res.json({ annee, section: null, sections, profs: [], etudiants: [], regles: {}, proposition: null });
+  if (!dansPerimetre(req, section)) return res.status(404).json({ error: 'Section hors de votre périmètre.' });
+  res.json({ ...lireRepartition(req, annee, section), peut_ecrire: ECRITURE.includes(req.user?.role) });
+});
+
+r.put('/repartition/regles', authRequired, roleRequired(...ECRITURE), (req, res) => {
+  const { annee, section, mode, compenser, voeux } = req.body || {};
+  if (!annee || !section) return res.status(400).json({ error: 'année et section requises' });
+  if (!dansPerimetre(req, section)) return res.status(404).json({ error: 'Section hors de votre périmètre.' });
+  db.prepare(`INSERT INTO tfe_repartition_regle (annee_scolaire, section, mode, compenser, voeux) VALUES (?,?,?,?,?)
+    ON CONFLICT (annee_scolaire, section) DO UPDATE SET mode = excluded.mode, compenser = excluded.compenser, voeux = excluded.voeux`)
+    .run(annee, section, mode === 'egal' ? 'egal' : 'charge', compenser === false ? 0 : 1, voeux === false ? 0 : 1);
+  res.json({ ok: true });
+});
+
+/** Un professeur dans le partage : `inclus`, et `charge` (null = les périodes de ses attributions). */
+r.put('/repartition/profs', authRequired, roleRequired(...ECRITURE), (req, res) => {
+  const { annee, section, professeur_id, inclus, charge } = req.body || {};
+  const id = Number(professeur_id);
+  if (!annee || !section || !id) return res.status(400).json({ error: 'année, section et professeur requis' });
+  if (!dansPerimetre(req, section)) return res.status(404).json({ error: 'Section hors de votre périmètre.' });
+  if (!db.prepare('SELECT 1 FROM professeur WHERE id = ?').get(id)) return res.status(404).json({ error: 'Professeur introuvable' });
+  const c = charge === null || charge === undefined || String(charge).trim() === '' ? null : Number(String(charge).replace(',', '.'));
+  if (c !== null && (!Number.isFinite(c) || c < 0)) return res.status(400).json({ error: 'La charge est un nombre positif.' });
+  db.prepare(`INSERT INTO tfe_repartition_prof (annee_scolaire, section, professeur_id, inclus, charge) VALUES (?,?,?,?,?)
+    ON CONFLICT (annee_scolaire, section, professeur_id) DO UPDATE SET inclus = excluded.inclus, charge = excluded.charge`)
+    .run(annee, section, id, inclus === false ? 0 : 1, c);
+  res.json({ ok: true });
+});
+
+/** Les vœux d'un étudiant : trois professeurs au plus, dans l'ordre. */
+r.put('/repartition/voeux', authRequired, roleRequired(...ECRITURE), (req, res) => {
+  const { annee, etudiant_id, voeux } = req.body || {};
+  const etud = Number(etudiant_id);
+  if (!annee || !etud || !Array.isArray(voeux)) return res.status(400).json({ error: 'année, étudiant et vœux requis' });
+  if (!permis(req, etud)) return res.status(404).json({ error: 'Étudiant introuvable' });
+  const propres = voeux.slice(0, 3).map(v => (v ? Number(v) : null));
+  db.transaction(() => {
+    db.prepare('DELETE FROM tfe_voeu WHERE annee_scolaire = ? AND etudiant_id = ?').run(annee, etud);
+    const ins = db.prepare('INSERT INTO tfe_voeu (annee_scolaire, etudiant_id, rang, professeur_id) VALUES (?,?,?,?)');
+    propres.forEach((p, i) => { if (p && !propres.slice(0, i).includes(p)) ins.run(annee, etud, i + 1, p); });
+  })();
+  res.json({ ok: true });
+});
+
+/** Poser les promoteurs proposés aux étudiants qui n'en ont pas. `ecrire` absent : simulation. */
+r.post('/repartition/appliquer', authRequired, roleRequired(...ECRITURE), (req, res) => {
+  const { annee, section, ecrire } = req.body || {};
+  if (!annee || !section) return res.status(400).json({ error: 'année et section requises' });
+  if (!dansPerimetre(req, section)) return res.status(404).json({ error: 'Section hors de votre périmètre.' });
+  const d = lireRepartition(req, annee, section);
+  if (d.proposition.places_manquantes) return res.status(409).json({ error: 'Aucun professeur retenu dans le partage : rien à proposer.' });
+  const nom = id => d.profs.find(p => p.id === id)?.nom || '';
+  const poses = d.etudiants.filter(e => !e.promoteur_id && d.proposition.attribution[e.id]).map(e => ({
+    etudiant_id: e.id, etudiant: `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim(), tfe_id: e.tfe_id, ue_num: e.ue_num,
+    professeur_id: d.proposition.attribution[e.id], promoteur: nom(d.proposition.attribution[e.id]), cree_tfe: !e.tfe_id }));
+  if (!ecrire) return res.json({ simulation: true, poses, a_creer: poses.filter(p => p.cree_tfe).length });
+  db.transaction(() => {
+    const membre = db.prepare("INSERT INTO tfe_membre (tfe_id, role, professeur_id, ordre) VALUES (?, 'promoteur', ?, 0)");
+    for (const p of poses) {
+      let id = p.tfe_id;
+      if (!id) {
+        id = db.prepare(`INSERT INTO tfe (etudiant_id, annee_scolaire, ue_num, titre, promoteur_id, section, origine, cree_par, maj_par)
+          VALUES (?,?,?,?,?,?, 'repartition', ?, ?)`).run(p.etudiant_id, annee, p.ue_num || null, SUJET_A_PRECISER, p.professeur_id, section, auteur(req), auteur(req)).lastInsertRowid;
+      } else {
+        db.prepare("UPDATE tfe SET promoteur_id = ?, maj_par = ?, maj_le = datetime('now') WHERE id = ?").run(p.professeur_id, auteur(req), id);
+      }
+      membre.run(id, p.professeur_id);
+    }
+  })();
+  res.json({ ok: true, poses: poses.length });
 });
 
 r.put('/:id', authRequired, roleRequired(...ECRITURE), (req, res) => {
