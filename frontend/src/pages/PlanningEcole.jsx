@@ -23,7 +23,7 @@ const TYPES = [
 ];
 const QUADRIS = [['AN', 'Toute l’année'], ['Q1', 'Q1'], ['Q2', 'Q2']];
 
-export default function PlanningEcole({ section, annee, peutEcrire }) {
+export default function PlanningEcole({ section, annee, peutEcrire, seulBase = false }) {
   const peutBase = passeRole(['admin', 'editeur']);
   const [p, setP] = useState(null);                  // { base, contraintes, regles }
   const [cibles, setCibles] = useState(null);
@@ -189,9 +189,10 @@ export default function PlanningEcole({ section, annee, peutEcrire }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-nowrap items-center gap-2">
-        <div className="segments flex h-9">
+        {!seulBase && <div className="segments flex h-9">
           {TYPES.map(([k, l]) => <button key={k} onClick={() => setType(k)} className={`px-3 text-second ${type === k ? 'bg-iip-blue text-white' : 'bg-white text-slate-600'}`}>{l}</button>)}
-        </div>
+        </div>}
+        {seulBase && <b className="text-second">Les blocs de cours de tout le campus, jour par jour</b>}
         {!enBase && options.length > 1 && (
           <select className="controle max-w-[340px]" value={cible} onChange={e => setCible(e.target.value)}>
             {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}

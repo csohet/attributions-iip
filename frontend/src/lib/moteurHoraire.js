@@ -25,7 +25,7 @@
  * (graine fixe) : deux lancements donnent le même horaire.
  */
 
-export const POIDS = { huitFixe: 60, huitHeure: 25, jourProf: 8, trouProf: 3, trouEtu: 4, orange: 6, nonPlace: 400 };
+export const POIDS = { huitFixe: 60, huitHeure: 25, jourProf: 8, trouProf: 3, trouEtu: 4, orange: 6, tard: 1, nonPlace: 400 };
 const HUIT = 8 * 60;
 
 function graine(s = 12345) { return () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff); }
@@ -109,7 +109,9 @@ export function resoudre(entree, { tempsMs = 4000, poids = POIDS, avant = null, 
     }
     return c;
   };
-  const coutOrange = (j, p) => D[seances[j].d].profs.reduce((t, pr) => t + (dispo(pr, p) === 2 ? W.orange : 0), 0);
+  // L'orange d'une séance, et son retard sur l'heure de début de sa section (« les cours collent le plus à 8 h », ou à 15 h 30 en décalé).
+  const coutOrange = (j, p) => { const d = D[seances[j].d];
+    return d.profs.reduce((t, pr) => t + (dispo(pr, p) === 2 ? W.orange : 0), 0) + (d.prefere != null ? W.tard * Math.max(0, P[p].debut - d.prefere) / 60 : 0); };
   const touche = j => { const d = D[seances[j].d]; return { u: d.unites, pr: d.profs }; };
   const coutLocal = (j, p) => {   // ce que la séance j change au coût si elle est posée en p (le reste ne bouge pas)
     const { u, pr } = touche(j), jr = P[p].jour;

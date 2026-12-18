@@ -208,13 +208,23 @@ export function niveauCible(index, type, cible, s) {
  *   · regrouper — à créneau égal, placer un cours un jour où ses étudiants
  *     viennent déjà, plutôt que de les faire venir un jour de plus.
  */
-export const REGLES_DEFAUT = { jours_max: 5, regrouper: true };
+/*   · profil — « jour » (les cours collent le plus possible au début de la journée, 8 h) ou « decale » (horaire décalé : les cours
+ *     commencent à 15 h 30, ou à l'heure choisie) ; debut et fin bornent les plages de la section, le moteur du campus place au plus
+ *     près de debut (Charles, 18/12/2026). */
+export const REGLES_DEFAUT = { jours_max: 5, regrouper: true, profil: 'jour', debut: '08:00', fin: '18:00' };
+export const PROFILS_HORAIRE = { jour: { debut: '08:00', fin: '18:00' }, decale: { debut: '15:30', fin: '21:30' } };
+const heureOk = h => /^\d\d:\d\d$/.test(String(h || ''));
 export function reglesDe(section) {
-  const r = { ...REGLES_DEFAUT };
+  const r = { ...REGLES_DEFAUT }; let posees = false;
   for (const x of db.prepare('SELECT cle, valeur FROM horaire_regle WHERE section = ?').all(section)) {
     if (x.cle === 'jours_max') r.jours_max = Math.max(1, Math.min(7, Number(x.valeur) || REGLES_DEFAUT.jours_max));
     if (x.cle === 'regrouper') r.regrouper = x.valeur === '1';
+    if (x.cle === 'profil' && PROFILS_HORAIRE[x.valeur]) { r.profil = x.valeur; posees = true; }
+    if (x.cle === 'debut' && heureOk(x.valeur)) r.debut = x.valeur;
+    if (x.cle === 'fin' && heureOk(x.valeur)) r.fin = x.valeur;
   }
+  r.regle = posees;
+  if (!posees) { r.debut = REGLES_DEFAUT.debut; r.fin = REGLES_DEFAUT.fin; }
   return r;
 }
 export function ecrireRegles(section, regles, par = null) {
@@ -223,6 +233,8 @@ export function ecrireRegles(section, regles, par = null) {
   db.transaction(() => {
     if (regles.jours_max != null) ins.run(section, 'jours_max', String(Math.max(1, Math.min(7, Number(regles.jours_max) || 5))), par);
     if (regles.regrouper != null) ins.run(section, 'regrouper', regles.regrouper ? '1' : '0', par);
+    if (regles.profil != null) { if (!PROFILS_HORAIRE[regles.profil]) throw new Error('Profil : jour ou decale'); ins.run(section, 'profil', regles.profil, par); }
+    for (const k of ['debut', 'fin']) if (regles[k] != null) { if (!heureOk(regles[k])) throw new Error(`Heure invalide : ${regles[k]}`); ins.run(section, k, regles[k], par); }
   })();
 }
 /*
