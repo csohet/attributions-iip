@@ -138,7 +138,9 @@ function MenuOutils({ children, qui }) {
   const ref = useRef(null);
   useEffect(() => {
     if (!ouvert) return undefined;
-    const f = e => { if (ref.current && !ref.current.contains(e.target)) setOuvert(false); };
+    // UN CLIC DANS UNE FENÊTRE OUVERTE PAR UN OUTIL N'EST PAS « À CÔTÉ » : la fenêtre est rendue dans la page (portail), hors du
+    // menu ; fermer le menu la démontait avec lui (l'ampoule se fermait au premier clic, en joignant une capture).
+    const f = e => { if (ref.current && !ref.current.contains(e.target) && !e.target.closest?.('[role="dialog"]')) setOuvert(false); };
     const k = e => { if (e.key === 'Escape' && !document.querySelector('.fixed.inset-0')) setOuvert(false); };
     document.addEventListener('mousedown', f); document.addEventListener('keydown', k);
     return () => { document.removeEventListener('mousedown', f); document.removeEventListener('keydown', k); };
