@@ -153,7 +153,11 @@ function Completer({ simulationId }) {
   </>);
 }
 
+/** L'ÉCRAN EN SOUS-ONGLETS (Charles, 18/12/2026 : « cet écran est trop long, il faut des sous-menus »). */
+const FACES_SESSION = [['ensemble', 'Vue d’ensemble'], ['jour', 'Jour par jour'], ['activites', 'Les activités et qui surveille'], ['optimiser', 'La répartition optimisée'], ['tableau', 'Le tableau des examens'], ['surveillants', 'Les surveillants du fichier']];
+
 export default function SessionJanvier({ donnees: D0, simulationId = null }) {
+  const [face, setFace] = useState('ensemble');
   // Les retouches et la validation vivent ici après le premier geste : l'écran suit sans recharger la simulation.
   const [suivi, setSuivi] = useState(null);
   const D = useMemo(() => (!D0.examens || !suivi ? D0 : { ...D0, examens: { ...D0.examens, retouches: suivi.retouches, statut: suivi.statut, valide_par: suivi.valide_par, valide_le: suivi.valide_le } }), [D0, suivi]);
@@ -214,8 +218,8 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
   // Lucie, jours en segments, boutons standard. Les couleurs de nature (écrit, cours, oral) restent des repères, jamais un état.
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3 flex-wrap">
-        <p className="text-second text-slate-600 flex-1 min-w-[18rem]">{fmt(L.length)} lignes de l’horaire des examens du campus, du {dateC(P.jours[0])} au {dateC(P.jours[P.jours.length - 1])} — hors Hyperplanning. Effectifs calculés par Lucie, places en examen de la feuille des locaux.</p>
+      <div className="flex items-center gap-3 flex-nowrap overflow-x-auto">
+        <p className="text-mention text-slate-600 flex-1 min-w-[14rem] m-0">{fmt(L.length)} lignes de l’horaire des examens du campus, du {dateC(P.jours[0])} au {dateC(P.jours[P.jours.length - 1])} — hors Hyperplanning. Effectifs calculés par Lucie, places en examen de la feuille des locaux.</p>
         {simulationId && <>
           <span className="inline-flex items-center gap-1.5 text-second"><OuvrirEditions titre="Imprimer — Éditions → Organisation → Les salles du campus" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId } }} /> Imprimer</span>
           {!enRailEd && <button type="button" className="bouton bouton-sortir controle" onClick={fichier}>Télécharger l’horaire rempli</button>}
@@ -223,7 +227,11 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
         </>}
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
+      <div className="flex items-center gap-1 border-b overflow-x-auto" style={{ borderColor: 'var(--cp-filet, #DCE2EA)' }} role="tablist">
+        {FACES_SESSION.map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={face === k} className={face === k ? 'onglet-page onglet-page-actif' : 'onglet-page'} onClick={() => setFace(k)}>{t}</button>)}
+      </div>
 
+      {face === 'ensemble' && <>
       <div className="carte">
         <EnteteCarte titre="La répartition" sous={valide ? 'Gelée : rouvrir demande un motif.' : simulationId ? '« Changer » sur une activité fixe ses locaux ; Lucie replace les autres autour.' : 'Proposée par Lucie.'}>
           <div className="flex items-center gap-2">
@@ -256,6 +264,8 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
         <ChiffreEtat etat={tout.inconnus ? 'surveiller' : 'neutre'} valeur={fmt(tout.inconnus)} libelle={`écrits sans effectif connu (comptés ${EFFECTIF_INCONNU})`} />
       </RangeeChiffres>
 
+      </>}
+      {face === 'jour' && <>
       <div className="carte">
         <EnteteCarte titre="Jour par jour" sous={`${dateC(j)} : ${cj.ecrits} écrits (${fmt(cj.etudiants)} étudiants), ${cj.cours} cours ou TP, ${cj.oraux} oraux${cj.deux ? ` ; ${cj.deux} écrits à deux classes par local` : ''}${cj.partages ? ` ; ${cj.partages} écrits partagés` : ''}`} />
         <div className="px-4 pt-3 overflow-x-auto">
@@ -295,6 +305,12 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
         </div>
       </div>
 
+      </>}
+      {face === 'activites' && <>
+      <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
+        <span className="text-second shrink-0" style={{ color: 'var(--cp-gris)' }}>Le jour</span>
+        <select className="controle shrink-0" value={j} onChange={e => setJour(e.target.value)} aria-label="Jour">{P.jours.map(d => <option key={d} value={d}>{dateC(d)}</option>)}</select>
+      </div>
       <div className="carte">
         <EnteteCarte titre={`Les activités du ${dateC(j)}`} sous={`${duJour.length} activité${duJour.length > 1 ? 's' : ''}`} />
         <Tableau className="!border-0 !rounded-none">
@@ -350,6 +366,8 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
 
       {/* LA RÉPARTITION OPTIMISÉE (Charles, 15/12 : « maximiser les places, réduire les surveillants, respecter la grille ; proposer,
           comparer, puis on choisit ») : le bilan de la session, puis, pour le jour choisi, les écrits dont Lucie propose d'autres locaux. */}
+      </>}
+      {face === 'optimiser' && <>
       {(() => {
         const O = optimiserEcrits(D); if (!O) return null;
         const nrm = x => String(x).replace(/\*/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
@@ -393,6 +411,8 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
 
       {/* LE TABLEAU DES EXAMENS (Charles, 14/12 : « ce tableau dans Lucie, mais en plus beau, avec sections, années ») : toute la session,
           rangée par cursus puis par année, une ligne par épreuve — date, heure, nature, étudiants, locaux, titulaire, surveillants. */}
+      </>}
+      {face === 'tableau' && <>
       {(() => {
         const cursus = [...new Set(L.map(l => l.section).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
         const c = tabCursus === '*' ? null : (tabCursus && cursus.includes(tabCursus) ? tabCursus : cursus[0]);
@@ -429,6 +449,8 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
           </div>);
       })()}
 
+      </>}
+      {face === 'surveillants' && <>
       {/* LES SURVEILLANTS DE LA SESSION (Charles, 14/12 : « toute la partie gestion dont on a besoin ») : qui surveille combien de fois, quand,
           et qui est pris à deux endroits à la même heure. Lus des colonnes SURVEILLANCE 1 à 6 du fichier. */}
       <div className="carte">
@@ -445,5 +467,6 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
           </tbody>
         </Tableau>}
       </div>
+      </>}
     </div>);
 }
