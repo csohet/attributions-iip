@@ -138,7 +138,7 @@ const AVEC_HORAIRE = new Set(['classe', 'controler', 'placer', 'retoucher', 'val
 const ANCIENNES = { locaux: 'maintenant', horaire: 'retoucher' };
 export const vueLocaux = v => (PARTIE_DE[v] ? v : ONGLET_DE[v] || ANCIENNES[v] || null);
 
-export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonnees, etapePeriode = null, etape, setEtape, onTitreVue = null, complet = false }) {
+export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonnees, etapePeriode = null, etape, setEtape, onTitreVue = null, complet = false, personnel = false }) {
   const pub = !!jeton;
   const B = '/api/simulateur-salles';
   const url = q => (pub ? `${B}/public/${encodeURIComponent(jeton || '')}/${q}` : /^(horaire|pertes)/.test(q) ? `${B}/${simulationId}/${q}` : `${B}/campus/${q}${q === 'locaux' ? `?sim=${simulationId}` : ''}`);
@@ -213,7 +213,8 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   // Le lien « accès complet » : les examens comme dans Lucie, et une vue pour imprimer leurs pièces (pas d'Éditions hors de Lucie).
   // CE QUE CHAQUE PORTE OUVRE : Lucie tout ; le lien de l'ASBL l'entrée, les salles et les besoins, l'horaire, Regarder ; le lien
   // « accès complet » les examens en plus, avec leur impression (pas d'Éditions hors de Lucie).
-  const parties = PARTIES.filter(p => !pub || !p.examens || complet)
+  // L'ACCÈS PERSONNEL modifie tout le module mais ne valide pas : l'étape « Valider et sortir » reste à la direction et au secrétariat.
+  const parties = PARTIES.filter(p => !pub || !p.examens || complet).filter(p => !(personnel && p.cle === 'valider'))
     .map(p => ({ ...p, vues: p.vues.filter(([, , , q]) => (q === 'lucie' ? !pub : q === 'imprimer' ? complet : q === 'examens' ? !pub || complet : true)) }))
     .filter(p => p.vues.length);
   const exSim = complet ? ID_LIEN : simulationId, exJeton = complet ? null : jeton;
@@ -246,7 +247,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       { key: 'ajouter-local', label: 'Ajouter un local', icon: IconPlus, onClick: () => { aller('registre'); demander2('ajouter-local'); } },
       { key: 'importer-locaux', label: 'Importer des locaux', icon: IconUpload, onClick: () => { aller('registre'); demander2('importer-locaux'); } }] : []),
     ...(ecriture && vue === 'cours' ? [{ key: 'importer-besoins', label: 'Importer des besoins', icon: IconUpload, onClick: () => demander2('importer-besoins') }] : []),
-    ...(h && partie === 'horaire' ? [
+    ...(h && partie === 'horaire' && !personnel ? [
       { key: 'valider-lot', label: valide ? 'Rouvrir l’horaire' : `Valider l’horaire${actifs ? ` (${actifs})` : ''}`, icon: valide ? IconLockOpen : IconLock, onClick: () => aller('valider') },
       { key: 'fichier-hp', label: 'Fichier pour Hyperplanning', icon: IconFileSpreadsheet, couleur: 'var(--menu-accent)', onClick: telecharger }] : []),
   ];
@@ -1378,6 +1379,8 @@ function EtapeAcces({ simulationId }) {
     <div className="space-y-4">
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
       {!s && !erreur && <p className="text-sm text-slate-500">Chargement…</p>}
+      <AccesPersonnels simulationId={simulationId} />
+      {s && <h3 className="intertitre">Les liens communs</h3>}
       {s && <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
         <Carte droit="ecriture" titre="L’ASBL — modifier l’horaire" actif={s.lien_ecriture}
           quoi="Horaire, Locaux et Statistiques, sans la Configuration. Chaque changement porte le nom donné à l’entrée ; le code est obligatoire." />
@@ -1396,6 +1399,60 @@ function EtapeAcces({ simulationId }) {
         <p className="mt-1">Il ne s’affiche qu’une fois.</p>
       </Encadre>}
       <p className="text-second text-slate-500">Aucune donnée personnelle d’étudiant ne passe par ces liens : seulement des effectifs par cours. Le lien d’accès complet montre en plus les noms des enseignants et des surveillants, leur charge et leurs examens : ne le donnez qu’à une personne qui organise la session.</p>
+    </div>);
+}
+
+/* L'ACCÈS PERSONNEL (Charles, 18/12/2026) : un lien par personne, envoyé à son adresse ; un code à chaque nouvel appareil ; chaque geste
+   signé de son nom ; ni validation ni fichier pour Hyperplanning. Serveur : lib/accesPersonnelSalles.js. */
+function AccesPersonnels({ simulationId }) {
+  const api = (u, o = {}) => fetch(`/api/simulateur-salles/${simulationId}/acces${u}`, { ...o, headers: { ...authHeaders(), ...(o.body ? { 'Content-Type': 'application/json' } : {}) } })
+    .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j; });
+  const [l, setL] = useState(null);
+  const [f, setF] = useState({ nom: '', email: '', mot: '' });
+  const [erreur, setErreur] = useState(null);
+  const [cree, setCree] = useState(null);
+  const [enCours, setEnCours] = useState(false);
+  const charger = () => api('').then(setL).catch(e => setErreur(e.message));
+  useEffect(() => { charger(); }, [simulationId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const creer = async () => {
+    setEnCours(true); setErreur(null);
+    try { const r = await api('', { method: 'POST', body: JSON.stringify({ ...f, envoyer: true }) }); setCree({ ...r, nom: f.nom }); setF({ nom: '', email: '', mot: '' }); charger(); }
+    catch (e) { setErreur(e.message); } finally { setEnCours(false); }
+  };
+  const retirer = async a => { if (!(await demander(`Retirer l’accès de ${a.nom} ? Son lien cessera de fonctionner sur tous ses appareils.`))) return; api(`/${a.id}`, { method: 'DELETE' }).then(charger).catch(e => setErreur(e.message)); };
+  const oublier = async a => { if (!(await demander(`Oublier les appareils de ${a.nom} ? Un nouveau code lui sera demandé à la prochaine ouverture.`))) return; api(`/${a.id}/appareils`, { method: 'DELETE' }).then(charger).catch(e => setErreur(e.message)); };
+  const fr = d => (d ? new Date(String(d).replace(' ', 'T') + 'Z').toLocaleDateString('fr-BE') : '');
+  const actifs = (l || []).filter(a => !a.revoque_le);
+  return (
+    <div className="carte">
+      <EnteteCarte titre="Les accès personnels" sous="Un lien par personne, un code à chaque nouvel appareil, chaque geste signé de son nom">
+        <PastilleEtat etat={actifs.length ? 'reussi' : 'neutre'}>{actifs.length} actif{actifs.length > 1 ? 's' : ''}</PastilleEtat></EnteteCarte>
+      <div className="px-4 py-3 space-y-3 text-second">
+        {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
+        <div className="flex gap-2 items-end flex-nowrap">
+          <label className="flex-1 min-w-0">Nom<input className="controle w-full" value={f.nom} onChange={e => setF(x => ({ ...x, nom: e.target.value }))} placeholder="Prénom NOM" /></label>
+          <label className="flex-1 min-w-0">Adresse électronique<input className="controle w-full" type="email" value={f.email} onChange={e => setF(x => ({ ...x, email: e.target.value }))} placeholder="prenom.nom@…" /></label>
+          <button type="button" className="bouton bouton-fort shrink-0" disabled={enCours || f.nom.trim().length < 2 || !/@/.test(f.email)} onClick={creer}>{enCours ? 'Envoi…' : 'Créer et envoyer'}</button>
+        </div>
+        <label className="block">Un mot dans le courriel (facultatif)<textarea className="controle w-full !h-16 py-1" data-reponses="non" value={f.mot} onChange={e => setF(x => ({ ...x, mot: e.target.value }))} /></label>
+        {cree && <Encadre etat={cree.envoye ? 'reussi' : 'surveiller'} titre={cree.envoye ? `Lien envoyé à ${cree.nom}` : 'Le courriel n’est pas parti : envoyez ce lien vous-même'}>
+          <div className="flex gap-2 items-center"><input readOnly className="controle flex-1 min-w-0" value={cree.url} onFocus={e => e.target.select()} aria-label="Lien personnel" />
+            <button type="button" className="bouton" onClick={() => navigator.clipboard?.writeText(cree.url).catch(() => {})}>Copier</button></div>
+          <p className="mt-1">Il ne s’affiche qu’une fois. Pas de code à donner : chaque nouvel appareil reçoit le sien à l’adresse de la personne.</p></Encadre>}
+        {l && l.length > 0 && <Tableau className="!border-0 !rounded-none">
+          <TableauEntete><Th>Personne</Th><Th>Créé</Th><Th>Dernière ouverture</Th><Th>Appareils</Th><Th></Th></TableauEntete>
+          <tbody>{l.map(a => <Tr key={a.id} className={a.revoque_le ? 'opacity-50' : ''}>
+            <Td><b>{a.nom}</b> <span className="text-slate-500">· {a.email}</span></Td>
+            <Td>{fr(a.cree_le)} <span className="text-slate-500">· {a.cree_par}</span></Td>
+            <Td>{a.revoque_le ? `retiré le ${fr(a.revoque_le)}` : a.dernier_acces ? fr(a.dernier_acces) : 'pas encore'}</Td>
+            <Td>{a.revoque_le ? '—' : a.appareils}</Td>
+            <Td>{!a.revoque_le && <div className="flex gap-2 justify-end">
+              {a.appareils > 0 && <button type="button" className="bouton" onClick={() => oublier(a)}>Oublier les appareils</button>}
+              <button type="button" className="bouton bouton-detruire" onClick={() => retirer(a)}>Retirer</button></div>}</Td>
+          </Tr>)}</tbody></Tableau>}
+        {l && !l.length && <p className="m-0 text-slate-500">Aucun accès personnel pour cette période.</p>}
+        <p className="m-0 text-slate-500">Un accès personnel ouvre tout le module (horaire, locaux, examens) et permet de modifier ; la validation et le fichier pour Hyperplanning restent à la direction et au secrétariat. Le courriel part de Lucie (sur la dev, il est redirigé).</p>
+      </div>
     </div>);
 }
 

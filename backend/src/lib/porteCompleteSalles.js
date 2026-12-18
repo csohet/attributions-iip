@@ -9,6 +9,7 @@
  */
 import jwt from 'jsonwebtoken';
 import { simulationDuJeton } from './simulateurSalles.js';
+import { masquer } from './accesPersonnelSalles.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'change-me-in-prod';
 const ipDe = req => String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
@@ -19,7 +20,8 @@ export function porteCompleteSalles(req, res, next) {
   if (!m) return next();
   const [, jeton, chemin = '', requete = ''] = m;
   const reste = chemin.replace(/^\//, '');
-  const v = simulationDuJeton(decodeURIComponent(jeton), { code: req.get('X-Code-Acces') || '', ip: ipDe(req) });
+  const v = simulationDuJeton(decodeURIComponent(jeton), { code: req.get('X-Code-Acces') || '', ip: ipDe(req), req });
+  if (v.refus === 'appareil') return res.status(401).json({ appareil_requis: true, nom: v.acces.nom, email: masquer(v.acces.email) });
   if (v.refus === 'code' || v.refus === 'code_faux') return res.status(401).json({ code_requis: true, ...(v.refus === 'code_faux' ? { error: 'Ce code n’est pas le bon.' } : {}) });
   if (v.refus === 'trop') return res.status(429).json({ code_requis: true, error: 'Trop d’essais. Réessayez dans un quart d’heure.' });
   if (!v.simulation) return res.status(404).json({ error: 'Ce lien n’existe pas ou a été remplacé.' });
@@ -31,9 +33,11 @@ export function porteCompleteSalles(req, res, next) {
   else if (/^campus\/examens-[a-z-]+(\/[a-z-]+)?$/.test(reste)) cible = `/api/simulateur-salles/${reste}`;
   else if (reste === 'pdf' && req.method === 'POST') cible = '/api/impression/pdf';
   if (!cible) return res.status(403).json({ error: 'Ce lien n’ouvre pas cette partie de Lucie.' });
+  // L'accès personnel ne valide pas : valider ou rouvrir la session reste à la direction et au secrétariat de l'IIP.
+  if (v.personnel && /^examens\/(valider|rouvrir|fichier)/.test(reste)) return res.status(403).json({ error: 'Valider, rouvrir ou sortir le fichier de la session reste à la direction et au secrétariat de l’IIP.' });
   let auteur = ''; try { auteur = decodeURIComponent(req.get('X-Auteur') || '').trim().slice(0, 80); } catch { auteur = ''; }
-  if (req.method !== 'GET' && auteur.length < 2) return res.status(400).json({ error: 'Donnez votre nom : il signe ce que vous changez.' });
-  const nom = `${auteur || 'Lien complet'} (lien complet)`;
+  if (!v.personnel && req.method !== 'GET' && auteur.length < 2) return res.status(400).json({ error: 'Donnez votre nom : il signe ce que vous changez.' });
+  const nom = v.personnel ? `${v.personnel.nom} (accès personnel)` : `${auteur || 'Lien complet'} (lien complet)`;
   req.headers.authorization = `Bearer ${jwt.sign({ id: null, email: null, role: 'secretariat', nom, service: true, lien_salles: id }, JWT_SECRET, { expiresIn: '1m' })}`;
   req.url = cible + requete;
   return next();
