@@ -38,9 +38,9 @@ export default function LocauxCampus() {
     /* LE RAIL EST CELUI DU MODULE (`OutilLocaux`) : la page lui laisse sa gouttière, comme un axe. */
     <div className="gouttiere-rail cadre-page p-4 space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
-        <h1 className="titre-ecran">Locaux du campus</h1>
+        <h1 className="titre-ecran">Horaires et logistique</h1>
         {ouverte && <span className="text-second text-slate-500">{ouverte.nom}</span>}
-        <BulleAide titre="Locaux du campus">L’horaire des locaux de tout le campus (IIP, HELB, ASBL), à côté d’Hyperplanning qui reste la source. Le module s’ouvre sur « Où en est la période » : l’état de l’horaire, de la session d’examens et des locaux, ce qui reste à faire, les alertes. Puis quatre espaces : 1 Préparer (une fois par période), 2 L’horaire des cours, 3 Les examens, 4 Regarder (le campus maintenant, les statistiques).</BulleAide>
+        <BulleAide titre="Horaires et logistique">L’horaire des locaux de tout le campus (IIP, HELB, ASBL), à côté d’Hyperplanning qui reste la source. Le module s’ouvre sur « Où en est la période » : l’état de l’horaire, de la session d’examens et des locaux, ce qui reste à faire, les alertes. Puis quatre espaces : 1 Préparer (une fois par période), 2 L’horaire des cours, 3 Les examens, 4 Regarder (le campus maintenant, les statistiques).</BulleAide>
         {titreVue && <span className="intertitre !m-0">{titreVue}</span>}
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}

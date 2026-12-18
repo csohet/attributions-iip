@@ -235,7 +235,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
 
   return (
     <div className="space-y-4">
-      <RailLateral icon={ICONE_AXE.locauxCampus} titre="Locaux du campus" sousTitre="IIP · HELB · ASBL" sections={sections}
+      <RailLateral icon={ICONE_AXE.locauxCampus} titre="Horaires et logistique" sousTitre="IIP · HELB · ASBL" sections={sections}
         actions={actions} impression={pub ? null : 'etudiants'} />
       {titreVue && !onTitreVue && vue !== 'plans' && <div className="intertitre !m-0">{titreVue}</div>}
       {erreur && vue !== 'periode' && <Encadre etat="corriger">{erreur}</Encadre>}
@@ -1354,7 +1354,7 @@ function EtapeAcces({ simulationId }) {
         <div className="flex gap-2 items-center">
           <input readOnly className="controle flex-1 min-w-0" value={lien.url} onFocus={e => e.target.select()} aria-label="Lien secret" />
           <button type="button" className="bouton" onClick={() => navigator.clipboard?.writeText(lien.url).catch(() => {})}>Copier</button>
-          {typeof navigator !== 'undefined' && navigator.share && <button type="button" className="bouton" onClick={() => navigator.share({ title: 'Locaux du campus Erasme', url: lien.url }).catch(() => {})}>Partager</button>}
+          {typeof navigator !== 'undefined' && navigator.share && <button type="button" className="bouton" onClick={() => navigator.share({ title: 'Horaires et logistique — campus Erasme', url: lien.url }).catch(() => {})}>Partager</button>}
         </div>
         {lien.code && <p className="mt-1">Code d’accès : <b>{lien.code}</b> — à donner à part, de vive voix ou dans un autre message.</p>}
         <p className="mt-1">Il ne s’affiche qu’une fois.</p>
