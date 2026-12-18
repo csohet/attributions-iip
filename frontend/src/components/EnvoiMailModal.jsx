@@ -198,6 +198,7 @@ export default function EnvoiMailModal({ pieces, typeDoc, apercu = true, sujet: 
                     onChange={() => setMode('corps')} />
                   dans le corps du courriel (mis en page, sans pièce jointe)
                 </label>
+                {mode === 'corps' && <span className="text-mention text-slate-500">une pièce large (grille, tableau en paysage) part quand même en PDF joint</span>}
               </div>
               <label className="block">
                 <span className="text-second font-semibold text-slate-600">Message</span>

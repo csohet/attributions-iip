@@ -629,7 +629,10 @@ r.post('/', authRequired, gesteRequis('envois.envoyer'), actifRequis, async (req
     refCourante = nouvelleReference();
     const { htmlSigne, filigrane } = await signer(p.html,
       { sujet, destinataire: base.nom, jour, reference: refCourante });
-    if (enCorps) {
+    /* UNE PIÈCE LARGE NE TIENT PAS DANS UN COURRIEL (Charles, 18/12/2026, grille de délibération illisible dans Outlook sur
+       iPhone) : en paysage, ou un tableau de plus de douze colonnes, elle part en PDF joint même si l'on a choisi le corps. */
+    const tropLarge = /size:\s*A4\s+landscape|writing-mode/i.test(htmlSigne) || (htmlSigne.match(/<th[\s>]/gi) || []).length > 12;
+    if (enCorps && !(tropLarge && (await capacitePdf()).disponible)) {
       // Le bloc de signature se reconstruit pour la messagerie : sans cela,
       // ni le sceau ni la signature ne s'affichent (lib/courrielPiece.js).
       const { html: docCourriel, pieces } = preparerPourCourriel(htmlSigne,
