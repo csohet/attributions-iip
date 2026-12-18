@@ -13,6 +13,7 @@ import { proposerSessionJanvier, surveillanceSession } from '../lib/sessionJanvi
 import { proposerSurveillants } from '../lib/horaireSurMesure.js';
 import { authHeaders } from '../lib/api.js';
 import { demander } from '../lib/dialogue.jsx';
+import SessionEnImages from './SessionEnImages.jsx';
 import { EnteteCarte, Encadre, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat } from './ui.jsx';
 
 const J = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
@@ -100,7 +101,7 @@ export default function SimulerSession({ donnees: D, simulationId, onDonnees = n
 
   if (!ex) return <Encadre etat="neutre">L’horaire des examens n’est pas encore déposé pour cette période.</Encadre>;
   if (sc) return <Scenario sc={sc} D={D} genre={genre} setGenre={setGenre} coches={coches} setCoches={setCoches} retour={() => setOuvert(null)}
-    adopter={adopter} envoi={envoi} err={err} peut={!valide && !!simulationId} />;
+    adopter={adopter} envoi={envoi} err={err} peut={!valide && !!simulationId} simulationId={simulationId} />;
 
   const meilleur = k => { const v = res?.map(r => r.apres[k]); return v?.length ? Math.min(...v, res[0].avant[k]) : null; };
   return (
@@ -170,8 +171,9 @@ export default function SimulerSession({ donnees: D, simulationId, onDonnees = n
     </div>);
 }
 
-function Scenario({ sc, D, genre, setGenre, coches, setCoches, retour, adopter, envoi, err, peut }) {
+function Scenario({ sc, D, genre, setGenre, coches, setCoches, retour, adopter, envoi, err, peut, simulationId }) {
   const C = sc.changements;
+  const [face, setFace] = useState('liste');
   const vus = genre === 'tous' ? C : C.filter(c => c.genre === genre);
   // La session demi-journée par demi-journée : avant (les lignes d'origine) et après (les lignes du scénario).
   const grille = useMemo(() => {
@@ -200,6 +202,11 @@ function Scenario({ sc, D, genre, setGenre, coches, setCoches, retour, adopter, 
           <button type="button" className="bouton-fort controle" disabled={envoi || !choisis.length} onClick={() => adopter(choisis)}>{envoi ? 'Adoption…' : `Adopter les lignes cochées (${choisis.length})`}</button></>}
       </div>
       {err && <Encadre etat="corriger">{err}</Encadre>}
+      <div className="segments" role="group" aria-label="Regarder le scénario">
+        {[['liste', 'Ce qui change'], ['images', 'La session en images']].map(([k, t]) => <button key={k} type="button" aria-pressed={face === k} onClick={() => setFace(k)}>{t}</button>)}
+      </div>
+      {face === 'images' && <SessionEnImages D={D} sc={sc} simulationId={simulationId} />}
+      {face === 'liste' && <>
       <div className="carte overflow-x-auto">
         <EnteteCarte titre="La session, demi-journée par demi-journée" sous="Plein : un créneau occupé dans le scénario (plus foncé = plus d’étudiants). Pointillé : un créneau qui se libère." />
         <div className="px-4 py-3">
@@ -238,5 +245,6 @@ function Scenario({ sc, D, genre, setGenre, coches, setCoches, retour, adopter, 
         </Tableau>
         <p className="text-mention text-slate-500 m-0 px-4 py-2 border-t" style={{ borderColor: 'rgb(var(--gris-200))' }}>Adopter écrit chaque ligne cochée dans la session : le déplacement (accepté pour l’IIP, proposé à la HELB), puis les locaux. Rien ne s’écrit tant qu’on n’a pas adopté.</p>
       </div>
+      </>}
     </div>);
 }
