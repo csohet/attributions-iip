@@ -22,6 +22,8 @@ import { migrerLocauxCampus, listeLocaux, poserLocal, poserRapprochement, poserL
 import { reglagePertes, poserReglagePertes } from '../lib/pertesSalles.js';
 import { vueDisponibilites, agendaDe, poserAgenda } from '../lib/disposCampus.js';
 import { entreeMoteur } from '../lib/entreeMoteur.js';
+import { accesDuJeton, preparerCode, verifierCode, creerAcces, listeAcces, retirerAcces, oublierAppareils, masquer, COOKIE, DUREE_COOKIE_MS } from '../lib/accesPersonnelSalles.js';
+import { envoyerEmail } from '../services/mailer.js';
 import { anneeDeTravail } from '../helpers/annee.js';
 import { migrerHoraireCampus, changementsActifs, appliquerChangements, horaireServi, poserChangement, retirerChangement, validerHoraire, rouvrirHoraire, classeurChangements } from '../lib/horaireCampus.js';
 
@@ -53,12 +55,13 @@ const classeur = (b64, quoi) => {
 const ipDe = req => String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
 /** La porte du lien : le jeton et, s'il en porte un, le code. Rend l'identifiant de la simulation, ou répond le refus. */
 function parLeLien(req, res) {
-  const v = simulationDuJeton(req.params.jeton, { code: req.get('X-Code-Acces') || '', ip: ipDe(req) });
+  const v = simulationDuJeton(req.params.jeton, { code: req.get('X-Code-Acces') || '', ip: ipDe(req), req });
+  if (v.refus === 'appareil') { res.status(401).json({ appareil_requis: true, nom: v.acces.nom, email: masquer(v.acces.email) }); return null; }
   if (v.refus === 'code') { res.status(401).json({ code_requis: true }); return null; }
   if (v.refus === 'code_faux') { res.status(401).json({ code_requis: true, error: 'Ce code n’est pas le bon.' }); return null; }
   if (v.refus === 'trop') { res.status(429).json({ code_requis: true, error: 'Trop d’essais. Réessayez dans un quart d’heure.' }); return null; }
   if (!v.simulation) { res.status(404).json({ error: 'Ce lien n’existe pas ou a été remplacé. Demandez le nouveau lien à l’Institut Ilya Prigogine.' }); return null; }
-  req.droitLien = v.droit;
+  req.droitLien = v.droit; req.personnel = v.personnel || null;
   return v.simulation.id;
 }
 
@@ -103,6 +106,7 @@ const envoyerClasseur = async (res, id) => {
 };
 // Par le lien en écriture : le nom se donne une fois (en-tête X-Auteur) ; il signe chaque geste, « (lien de l'ASBL) ».
 const auteurLien = req => {
+  if (req.personnel) return { par: `${req.personnel.nom} (accès personnel)`, lien: true };
   let n = ''; try { n = decodeURIComponent(req.get('X-Auteur') || ''); } catch { n = ''; }
   n = n.trim().slice(0, 60);
   if (n.length < 2) { const e = new Error('Donnez votre nom : il signe chaque changement.'); e.status = 400; throw e; }
@@ -113,6 +117,27 @@ const ecritureParLien = (req, res) => {
   if (req.droitLien !== 'ecriture' && req.droitLien !== 'complet') { res.status(403).json({ error: 'Ce lien permet de lire, pas de modifier.' }); return null; }
   return id;
 };
+/* L'ACCÈS PERSONNEL : reconnaître un nouvel appareil par un code envoyé à l'adresse de la personne (lib/accesPersonnelSalles.js). */
+r.post('/public/:jeton/appareil/code', async (req, res) => {
+  const a = accesDuJeton(req.params.jeton);
+  if (!a) return res.status(404).json({ error: 'Ce lien n’existe pas ou a été retiré. Demandez-en un à l’Institut Ilya Prigogine.' });
+  try {
+    const code = preparerCode(a);
+    await envoyerEmail({ to: a.email, subject: `Votre code d’accès : ${code} — Horaires et logistique`,
+      text: `Bonjour ${a.nom},\n\nVotre code pour ouvrir Horaires et logistique (campus Erasme) sur cet appareil : ${code}\n\nIl vaut dix minutes. Si vous n’avez rien demandé, ignorez ce message.\n\nInstitut Ilya Prigogine`,
+      html: `<p>Bonjour ${a.nom.replace(/[<>&]/g, '')},</p><p>Votre code pour ouvrir <b>Horaires et logistique</b> (campus Erasme) sur cet appareil :</p><p style="font-size:24px;letter-spacing:4px"><b>${code}</b></p><p>Il vaut dix minutes. Si vous n’avez rien demandé, ignorez ce message.</p><p>Institut Ilya Prigogine</p>` });
+    res.json({ ok: true, email: masquer(a.email) });
+  } catch (e) { res.status(e.status || 500).json({ error: e.status ? e.message : 'Le code n’a pas pu partir. Réessayez dans un moment.' }); }
+});
+r.post('/public/:jeton/appareil/verifier', (req, res) => {
+  const a = accesDuJeton(req.params.jeton);
+  if (!a) return res.status(404).json({ error: 'Ce lien n’existe pas ou a été retiré.' });
+  try {
+    const jeton = verifierCode(a, req.body?.code, req.get('user-agent') || '');
+    res.cookie(COOKIE(a.id), jeton, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/simulateur-salles', maxAge: DUREE_COOKIE_MS });
+    res.json({ ok: true });
+  } catch (e) { res.status(e.status || 400).json({ error: e.message }); }
+});
 r.get('/public/:jeton/horaire', async (req, res) => {
   const id = parLeLien(req, res); if (id == null) return;
   try { res.setHeader('Cache-Control', 'private, no-store'); res.json({ ...(await horaireDe(id)).servi, ecriture: req.droitLien === 'ecriture' || req.droitLien === 'complet' }); }
@@ -122,12 +147,14 @@ const auteurSur = req => { try { return auteurLien(req); } catch (e) { req.erreu
 for (const [chemin, geste, verbe] of [['/horaire/changement', 'poser', 'post'], ['/horaire/changements', 'lot', 'post'], ['/horaire/changement/:cid', 'retirer', 'delete'], ['/horaire/valider', 'valider', 'post'], ['/horaire/rouvrir', 'rouvrir', 'post']]) {
   r[verbe](`/public/:jeton${chemin}`, (req, res) => {
     const id = ecritureParLien(req, res); if (id == null) return;
+    if (req.personnel && (geste === 'valider' || geste === 'rouvrir')) return res.status(403).json({ error: 'Valider ou rouvrir l’horaire reste à la direction et au secrétariat de l’IIP.' });
     const a = auteurSur(req); if (!a) return res.status(400).json({ error: req.erreurAuteur.message });
     return gesteHoraire(GESTES[geste], () => a)(req, res, id);
   });
 }
 r.get('/public/:jeton/horaire.xlsx', async (req, res) => {
   const id = ecritureParLien(req, res); if (id == null) return;
+  if (req.personnel) return res.status(403).json({ error: 'Le fichier pour Hyperplanning se sort dans Lucie, par la direction ou le secrétariat.' });
   try { await envoyerClasseur(res, id); } catch (e) { res.status(400).json({ error: e.message }); }
 });
 r.get('/public/:jeton', async (req, res) => {
@@ -136,7 +163,7 @@ r.get('/public/:jeton', async (req, res) => {
   if (!s) return res.status(404).json({ error: 'Ce lien n’existe pas ou a été remplacé. Demandez le nouveau lien à l’Institut Ilya Prigogine.' });
   res.setHeader('Cache-Control', 'private, no-store');
   // LA PROPOSITION DE SALLES : la HELB la lit et la commente par le même lien.
-  res.json({ nom: s.nom, cree_le: s.cree_le, donnees: donneesServies(s), attribution: pourLaHelb(id), droit: req.droitLien || 'lecture' });
+  res.json({ nom: s.nom, cree_le: s.cree_le, donnees: donneesServies(s), attribution: pourLaHelb(id), droit: req.droitLien || 'lecture', personnel: req.personnel ? { nom: req.personnel.nom } : null });
 });
 /* La HELB accepte ou refuse les déplacements de SES examens par son lien (avec son code) ; son nom signe la décision. */
 r.get('/public/:jeton/examens/deplacements', (req, res) => { const id = parLeLien(req, res); if (id == null) return; res.json(deplacementsDe(id)); });
@@ -144,8 +171,8 @@ r.put('/public/:jeton/examens/deplacement', (req, res) => {
   const id = parLeLien(req, res); if (id == null) return;
   const brut = req.get('X-Auteur') || req.body?.auteur || ''; let dec = brut; try { dec = decodeURIComponent(brut); } catch { /* tel quel */ }
   const n = String(dec).replace(/\s+/g, ' ').trim().slice(0, 60);
-  if (n.length < 2) return res.status(400).json({ error: 'Donnez votre nom : il signe la décision.' });
-  try { res.json(deciderDeplacement(id, req.body || {}, `${n} (lien de la HELB)`, 'HELB')); }
+  if (!req.personnel && n.length < 2) return res.status(400).json({ error: 'Donnez votre nom : il signe la décision.' });
+  try { res.json(deciderDeplacement(id, req.body || {}, req.personnel ? `${req.personnel.nom} (accès personnel)` : `${n} (lien de la HELB)`, 'HELB')); }
   catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 });
 r.post('/public/:jeton/commentaire', (req, res) => {
@@ -391,6 +418,26 @@ r.post('/:id/lien', ...gerer, (req, res) => {
   res.json({ ok: true, url: `${base()}/salles/${jeton}`, code: !!code });
 });
 
+r.get('/:id/acces', ...gerer, (req, res) => res.json(listeAcces(Number(req.params.id))));
+r.post('/:id/acces', ...gerer, async (req, res) => {
+  try {
+    const jeton = creerAcces(Number(req.params.id), req.body || {}, qui(req));
+    const url = `${base()}/salles/${jeton}`;
+    let envoye = false;
+    if (req.body?.envoyer !== false) {
+      const nom = String(req.body.nom).trim(), mot = String(req.body?.mot || '').trim();
+      try {
+        await envoyerEmail({ to: String(req.body.email).trim(), subject: 'Votre accès à Horaires et logistique — campus Erasme',
+          text: `Bonjour ${nom},\n\n${mot ? mot + '\n\n' : ''}Voici votre accès personnel à Horaires et logistique, l’outil commun du campus Erasme pour l’horaire des cours, les locaux et les examens :\n${url}\n\nÀ la première ouverture sur un appareil, un code vous sera envoyé à cette adresse. Ce lien est à votre nom : chacune de vos modifications sera signée de votre nom. Merci de ne pas le transférer.\n\n${qui(req)}\nInstitut Ilya Prigogine`,
+          html: `<p>Bonjour ${nom.replace(/[<>&]/g, '')},</p>${mot ? `<p>${mot.replace(/[<>&]/g, '').replace(/\n/g, '<br>')}</p>` : ''}<p>Voici votre accès personnel à <b>Horaires et logistique</b>, l’outil commun du campus Erasme pour l’horaire des cours, les locaux et les examens :</p><p><a href="${url}">Ouvrir Horaires et logistique</a></p><p>À la première ouverture sur un appareil, un code vous sera envoyé à cette adresse. Ce lien est à votre nom : chacune de vos modifications sera signée de votre nom. Merci de ne pas le transférer.</p><p>${String(qui(req)).replace(/[<>&]/g, '')}<br>Institut Ilya Prigogine</p>` });
+        envoye = true;
+      } catch { envoye = false; }
+    }
+    res.json({ ok: true, url, envoye });
+  } catch (e) { res.status(e.status || 400).json({ error: e.message }); }
+});
+r.delete('/:id/acces/:aid', ...gerer, (req, res) => res.json({ ok: true, retires: retirerAcces(Number(req.params.id), Number(req.params.aid), qui(req)) }));
+r.delete('/:id/acces/:aid/appareils', ...gerer, (req, res) => res.json({ ok: true, oublies: oublierAppareils(Number(req.params.id), Number(req.params.aid)) }));
 r.delete('/:id/lien', ...gerer, (req, res) => res.json({ ok: true, coupes: revoquerLienSalles(Number(req.params.id), ['ecriture', 'complet'].includes(req.query.droit) ? req.query.droit : 'lecture') }));
 
 r.delete('/:id', ...gerer, (req, res) => {

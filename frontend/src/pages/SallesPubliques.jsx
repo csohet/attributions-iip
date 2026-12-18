@@ -56,6 +56,9 @@ export default function SallesPubliques() {
   // LE CODE D'ACCÈS : demandé quand le lien en porte un ; gardé pour la session de l'onglet.
   const cle = `salles.code.${jeton}`;
   const [demandeCode, setDemandeCode] = useState(null);   // null, ou { message }
+  // L'ACCÈS PERSONNEL : un appareil inconnu reçoit un code à l'adresse de la personne.
+  const [appareil, setAppareil] = useState(null);   // null, ou { nom, email, envoye, message }
+  const [codeApp, setCodeApp] = useState('');
   const [code, setCode] = useState('');
   const [codeOk, setCodeOk] = useState('');
   // LA PROPOSITION DE SALLES : quand l'IIP en a calculé une, elle s'ouvre d'abord ; le simulateur reste à côté.
@@ -77,12 +80,18 @@ export default function SallesPubliques() {
   // LE LIEN « ACCÈS COMPLET » : les écrans de Lucie passent par la porte du lien (lib/lienComplet.js) ; le nom signe chaque changement.
   if (d?.droit === 'complet') installerLienComplet({ jeton, code: codeOk });
   useEffect(() => {
-    if (d?.droit !== 'complet') return;
+    if (d?.droit !== 'complet' || d?.personnel) return;
     let n = ''; try { n = sessionStorage.getItem('salles.auteur') || ''; } catch { /* */ }
     if (n) return;
     saisir({ message: 'Votre nom : il signe chaque changement que vous posez.', indice: 'Prénom Nom', obligatoire: true })
       .then(v => { if (v?.trim()) try { sessionStorage.setItem('salles.auteur', v.trim()); } catch { /* */ } });
   }, [d?.droit]);
+  const appelApp = async (q, corps) => {
+    const r = await fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/appareil/${q}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps || {}) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Une erreur est survenue.'); return j;
+  };
+  const recevoirCode = () => appelApp('code').then(j => setAppareil(a => ({ ...a, envoye: true, email: j.email || a.email, message: null }))).catch(e => setAppareil(a => ({ ...a, message: e.message })));
+  const verifierCode = () => appelApp('verifier', { code: codeApp }).then(() => { setCodeApp(''); charger(''); }).catch(e => setAppareil(a => ({ ...a, message: e.message })));
   const envoyer = async corps => {
     const r = await fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/commentaire`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', ...(codeOk ? { 'X-Code-Acces': codeOk } : {}) }, body: JSON.stringify(corps) });
@@ -95,10 +104,12 @@ export default function SallesPubliques() {
     fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}`, { headers: c ? { 'X-Code-Acces': c } : {} })
       .then(async r => {
         const j = await r.json().catch(() => ({}));
+        if (j.appareil_requis) { setAppareil(a => ({ nom: j.nom, email: j.email, envoye: a?.envoye || false, message: null })); return; }
         if (j.code_requis) { try { sessionStorage.removeItem(cle); } catch { /* sans stockage */ } setDemandeCode({ message: c ? j.error : null }); return; }
         if (!r.ok) throw new Error(j.error || 'Ce lien ne s’ouvre pas.');
         if (c) { try { sessionStorage.setItem(cle, c); } catch { /* sans stockage */ } }
-        setDemandeCode(null); setCodeOk(c || ''); setD(j);
+        setDemandeCode(null); setAppareil(null); setCodeOk(c || ''); setD(j);
+        if (j.personnel?.nom) try { sessionStorage.setItem('salles.auteur', j.personnel.nom); } catch { /* sans stockage */ }
       })
       .catch(e => setErreur(e.message));
   };
@@ -131,16 +142,32 @@ export default function SallesPubliques() {
               <button type="submit" className="bouton bouton-fort" disabled={!code.trim()}>Ouvrir</button>
             </div>
           </form>)}
-        {!erreur && !d && !demandeCode && <div className="text-second text-slate-500">Chargement…</div>}
+        {appareil && (
+          <form className="campus" onSubmit={e => { e.preventDefault(); if (appareil.envoye) verifierCode(); else recevoirCode(); }}>
+            <div className="campus-angle max-w-md p-6 space-y-3" style={{ background: '#fff' }}>
+              <div className="campus-etq">Accès personnel</div>
+              <p className="text-sm text-slate-600">Bonjour {appareil.nom}. Cet appareil n’est pas encore reconnu : un code à six chiffres va être envoyé à votre adresse <b>{appareil.email}</b>. Il vaut dix minutes ; l’appareil sera ensuite reconnu pendant 90 jours.</p>
+              {appareil.envoye && <label className="block text-sm" htmlFor="salles-code-app">Le code reçu
+                <input id="salles-code-app" autoFocus inputMode="numeric" autoComplete="one-time-code" className="mt-1 block w-full border border-slate-300 px-3 py-2 tracking-[.3em]" value={codeApp} onChange={e => setCodeApp(e.target.value.replace(/\D/g, '').slice(0, 6))} /></label>}
+              {appareil.message && <p className="text-sm" style={{ color: C.rouge }}>{appareil.message}</p>}
+              <div className="flex gap-2">
+                {!appareil.envoye ? <button type="submit" className="bouton bouton-fort">Recevoir le code</button>
+                  : <><button type="submit" className="bouton bouton-fort" disabled={codeApp.length !== 6}>Ouvrir</button>
+                    <button type="button" className="bouton" onClick={recevoirCode}>Renvoyer un code</button></>}
+              </div>
+            </div>
+          </form>)}
+        {!erreur && !d && !demandeCode && !appareil && <div className="text-second text-slate-500">Chargement…</div>}
         {d && (d.droit === 'ecriture' || d.droit === 'complet') && (<div className="gouttiere-rail space-y-4">
           <div id="rail-telephone" className="rail-telephone-place" />
           <div className="space-y-1">
             <h1 className="text-[22px] font-bold" style={{ color: C.marine }}>L’horaire des locaux du campus</h1>
+            {d.personnel && <p className="text-sm m-0" style={{ color: C.marine }}>Accès personnel de <b>{d.personnel.nom}</b> : chaque changement porte votre nom. La validation et le fichier pour Hyperplanning restent à l’IIP.</p>}
             <p className="text-sm text-slate-600 max-w-3xl">{d.droit === 'complet'
               ? 'Accès complet : où en est la période, les salles et les besoins des cours, l’horaire des cours, les examens (session, locaux et bancs, surveillants, impression, validation) et Regarder. Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.'
               : 'Le rail à gauche : où en est la période, les salles et les besoins des cours, l’horaire des cours (contrôle, proposition, retouches, validation et fichier pour Hyperplanning) et Regarder. Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.'}</p>
           </div>
-          <OutilLocaux jeton={jeton} code={codeOk} complet={d.droit === 'complet'} donnees={d.donnees} onDonnees={x => setD(y => ({ ...y, donnees: x }))} etape={etape} setEtape={setEtape} />
+          <OutilLocaux jeton={jeton} code={codeOk} complet={d.droit === 'complet'} personnel={!!d.personnel} donnees={d.donnees} onDonnees={x => setD(y => ({ ...y, donnees: x }))} etape={etape} setEtape={setEtape} />
         </div>)}
         {d && d.droit !== 'ecriture' && d.droit !== 'complet' && (() => { const vueVue = vue === 'proposition' && !(d.attribution?.lignes?.length > 0) ? 'impact' : vue; return (<>
           <div className="space-y-1">

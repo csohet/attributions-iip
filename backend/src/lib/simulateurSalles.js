@@ -24,10 +24,12 @@ import { placesConnues, effectifsPoses, cleCours } from './locauxCampus.js';
 import ExcelJS from 'exceljs';
 import crypto from 'crypto';
 import db from '../db/index.js';
+import { migrerAccesPersonnels, accesDuJeton, appareilReconnu, cookieDe } from './accesPersonnelSalles.js';
 
 const essai = (f, d) => { try { return f(); } catch { return d; } };
 
 export function migrerSimulateurSalles() {
+  migrerAccesPersonnels();
   db.exec(`
     CREATE TABLE IF NOT EXISTS salles_simulation (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -131,10 +133,16 @@ export function lienActifSalles(simId, droit = 'lecture') {
   const { code_empreinte, ...x } = l; return { ...x, code: !!code_empreinte };
 }
 /** La porte publique : `{ simulation }`, ou `{ refus: 'inconnu' | 'code' | 'code_faux' | 'trop' }`. */
-export function simulationDuJeton(jeton, { code = '', ip = '' } = {}) {
+export function simulationDuJeton(jeton, { code = '', ip = '', req = null } = {}) {
   if (!jeton || String(jeton).length < 20) return { refus: 'inconnu' };
   const l = db.prepare('SELECT * FROM salles_lien WHERE empreinte = ? AND revoque_le IS NULL').get(empreinte(jeton));
-  if (!l) return { refus: 'inconnu' };
+  if (!l) {
+    // L'ACCÈS PERSONNEL (lib/accesPersonnelSalles.js) : tout le module, sans valider ; l'appareil doit être reconnu (code reçu par courriel).
+    const a = accesDuJeton(jeton);
+    if (!a) return { refus: 'inconnu' };
+    if (!req || !appareilReconnu(a, cookieDe(req, a.id))) return { refus: 'appareil', acces: a };
+    return { simulation: db.prepare('SELECT id FROM salles_simulation WHERE id = ?').get(a.simulation_id) || null, droit: 'complet', personnel: { id: a.id, nom: a.nom } };
+  }
   if (l.code_empreinte) {
     const rates = db.prepare("SELECT COUNT(*) n FROM salles_essai WHERE lien_id = ? AND ip = ? AND le > datetime('now', '-15 minutes')").get(l.id, ip).n;
     if (rates >= 8) return { refus: 'trop' };
