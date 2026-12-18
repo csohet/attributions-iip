@@ -10,7 +10,7 @@ import { prenomDuCompte } from '../lib/nom.js';
 import { GESTES, cleDe, gesteAutorise } from '../lib/gestes.js';
 import { peut as peutModule } from '../middleware/permissions.js';
 import { verifierTotp } from '../lib/totp.js';
-import { estBascule, refusBascule } from '../lib/bascule.js';
+import { estBascule, refusBascule, espaceDAbord } from '../lib/bascule.js';
 import { consommerCodeRecuperation, journaliser } from './mfa.js';
 import { etatBlocage, noterEchec, oublierEchecs, direDelai,
          ESSAIS_AVANT_BLOCAGE } from '../lib/tentatives.js';
@@ -108,7 +108,7 @@ function profilPublic(user) {
     professeur_id: user.professeur_id ?? null };
 }
 
-r.post('/login', (req, res) => {
+r.post('/login', async (req, res) => {
   const { email, password } = req.body || {};
   if (!email || !password) return res.status(400).json({ error: 'Email et mot de passe requis' });
 
@@ -177,7 +177,7 @@ r.post('/login', (req, res) => {
   }
 
   db.prepare('UPDATE utilisateur SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?').run(user.id);
-  res.json({ token: signToken(user), user: profilPublic(user) });
+  res.json({ token: signToken(user), user: profilPublic(user), espace_d_abord: await espaceDAbord(user) });
 });
 
 /**
@@ -217,7 +217,7 @@ r.post('/login/mfa', (req, res) => {
   const delivrer = () => {
     oublierEssais(enAttente);
     db.prepare('UPDATE utilisateur SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?').run(user.id);
-    return res.json({ token: signToken(user), user: profilPublic(user) });
+    return espaceDAbord(user).then(url => res.json({ token: signToken(user), user: profilPublic(user), espace_d_abord: url }));
   };
 
   // Voie de secours : un code de récupération, à usage unique. Elle est

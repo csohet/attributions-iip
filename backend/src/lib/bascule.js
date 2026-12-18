@@ -52,3 +52,17 @@ export async function lienPour(u) {
   const { fonctionPour } = await import('./fonctions.js');
   return fonctionPour('enseignant.espace', { userId: u.id }) ? URL_ESPACE() : null;
 }
+
+/* LA COORDINATION QUI ENSEIGNE ENTRE PAR SON ESPACE (Charles, 18 décembre 2026 : « les profs qui mélangent coordination et
+   enseignement doivent D'ABORD passer par l'espace prof »). À la connexion, une coordination reliée à une fiche qui a des
+   attributions dans l'année active, et à qui l'espace est ouvert, est envoyée dans son espace ; son bouton « Ouvrir Lucie » la
+   ramène ici, où elle garde tout son travail de coordination. Rien n'est refusé : c'est la porte d'entrée qui change. */
+export async function espaceDAbord(user) {
+  if (String(user?.role || '') !== 'coordination' || !user.professeur_id) return null;
+  try {
+    const an = db.prepare('SELECT code FROM annee_scolaire WHERE active = 1').get()?.code;
+    if (!an || !db.prepare('SELECT 1 FROM attribution WHERE professeur_id = ? AND annee_scolaire = ? LIMIT 1').get(user.professeur_id, an)) return null;
+    const { fonctionPour } = await import('./fonctions.js');
+    return fonctionPour('enseignant.espace', { userId: user.id }) ? URL_ESPACE() : null;
+  } catch { return null; }
+}
