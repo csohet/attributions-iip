@@ -16,6 +16,8 @@ const chevauche = (a, b) => a.h1 < b.h2 && b.h1 < a.h2;
 export const demiJournee = h1 => (h1 < 12 * 60 + 30 ? 'm' : 'a');
 const cohorte = l => `${String(l.section || '').trim().toUpperCase()}|${String(l.annee || '').trim().toUpperCase()}`;
 const memeEcrit = (a, b) => cohorte(a) === cohorte(b) && String(a.intitule || '').trim().toUpperCase() === String(b.intitule || '').trim().toUpperCase();
+// Le même cours, quelle que soit la section ou l'année (cours commun, tronc commun) : réuni seulement en proposition.
+const memeCours = (a, b) => String(a.intitule || '').trim().toUpperCase().replace(/\s+/g, ' ') === String(b.intitule || '').trim().toUpperCase().replace(/\s+/g, ' ');
 const lundi = d => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
 const nrm = x => String(x).replace(/\*/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
 
@@ -24,7 +26,7 @@ export const NIVEAUX = [
   { n: 1, nom: 'Les locaux', court: 'Locaux', sous: 'L’horaire ne bouge pas : les locaux, les damiers, les écrits réunis en A/B.', leviers: ['locaux'] },
   { n: 2, nom: 'Les heures', court: 'Heures', sous: 'Plus l’heure, le même jour : aucun étudiant ne change de jour d’examen. Les groupes d’un même écrit peuvent se réunir ce jour-là.', leviers: ['locaux', 'heure', 'groupes'] },
   { n: 3, nom: 'Les jours de la semaine', court: 'Jours', sous: 'Plus le jour, dans la même semaine : les semaines annoncées restent.', leviers: ['locaux', 'heure', 'jour', 'groupes'] },
-  { n: 4, nom: 'Repartir de zéro', court: 'Tout', sous: 'Toute la session recomposée : chaque écrit reprend sa place, n’importe quel jour, en calculant pour de vrai les locaux et les surveillants de chaque jour essayé ; l’horaire d’aujourd’hui, amélioré, concourt aussi, et le meilleur est gardé. Les oraux restent. Environ une minute.', leviers: ['locaux', 'heure', 'jour', 'groupes'] },
+  { n: 4, nom: 'Repartir de zéro', court: 'Tout', sous: 'Toute la session recomposée : chaque écrit reprend sa place, n’importe quel jour, en calculant pour de vrai les locaux et les surveillants de chaque jour essayé ; l’horaire d’aujourd’hui, amélioré, concourt aussi, et le meilleur est gardé. Les oraux restent. Environ une minute et demie.', leviers: ['locaux', 'heure', 'jour', 'groupes'] },
 ];
 export const LEVIERS = NIVEAUX[3].leviers;
 export const PORTEES = [['tous', 'Tout le campus'], ['IIP', 'IIP seul'], ['HELB', 'HELB seule']];
@@ -46,7 +48,18 @@ const finInclusif = l => Math.max(l.h2, l.tiers ? (minutesDe(l.tiers) ?? l.h2) +
 const inclusifDe = l => (l.nature === 'ecrit' && Array.isArray(l.inclusif) && l.inclusif[0] ? { local: String(l.inclusif[0]), n: Number(l.inclusif[1]) || 1 } : null);
 
 /** Les locaux d'une journée (les lignes d'un jour), selon le levier : rend [{ local, l, n, inclusif }]. */
+// Une journée se recalcule souvent à l'identique (on essaie un créneau puis on revient) : on garde ses répartitions, par simulation.
+const memoJours = new WeakMap();
 function placerJour(D, L, locaux) {
+  let M = memoJours.get(D); if (!M) { M = new Map(); memoJours.set(D, M); }
+  const cle = `${locaux ? 1 : 0}|${L.map(l => `${l.ri}@${l.date}@${l.h1}@${l.h2}`).sort().join(',')}`;
+  if (M.has(cle)) return M.get(cle).map(a => ({ ...a, l: L.find(x => x.ri === a.ri) ? { ...L.find(x => x.ri === a.ri), ...(a.h2 != null ? { h2: a.h2 } : {}) } : a.l }));
+  const r = placerJourCalcul(D, L, locaux);
+  if (M.size > 20000) M.clear();
+  M.set(cle, r.map(a => ({ ...a, ri: a.l.ri, h2: a.inclusif ? a.l.h2 : null })));
+  return r;
+}
+function placerJourCalcul(D, L, locaux) {
   const inc = L.map(l => [l, inclusifDe(l)]).filter(([, x]) => x);
   const reserves = new Set(inc.map(([, x]) => nrm(x.local)));
   const places = Object.fromEntries(Object.entries(D.examens.places || {}).filter(([nom]) => !reserves.has(nrm(nom))));
@@ -58,7 +71,7 @@ function placerJour(D, L, locaux) {
   if (locaux) {
     // Revoir les locaux ne rend jamais une journée plus chère : la répartition optimisée n'est gardée que si elle demande moins de surveillants
     // (comparées toutes deux avec les locaux des étudiants à besoins spécifiques).
-    const O = optimiserEcrits(Dj);
+    const O = optimiserEcrits(Dj, { regrouper: true });
     const autre = O ? avecInc(ecrits.flatMap(l => (O.parLigne.get(l.ri) || []).map(([local, n]) => ({ local, l, n: n || 0 })))) : null;
     if (autre) { const a = bilanJour(D, aff), b = bilanJour(D, autre); if (!P || b.surv < a.surv || (b.surv === a.surv && b.heures <= a.heures)) aff = autre; }
   }
@@ -166,7 +179,7 @@ async function simulerScenarioSeul(D, scenario, options = {}) {
     if (leviers.has('heure')) for (const h of departs(l.date)) ajoute(l.date, h);
     // Un autre jour : la même semaine (B : toute la session, pour vider des jours).
     if (leviers.has('jour')) for (const d of dates) if (d !== l.date && (niveau >= 4 || lundi(d) === lundi(l.date))) for (const h of departs(d)) ajoute(d, h);
-    if (leviers.has('groupes')) for (const o of lignes) if (o !== l && o.date && memeEcrit(o, l) && (o.date !== l.date || o.h1 !== l.h1) && (niveau >= 4 || (niveau >= 3 ? lundi(o.date) === lundi(l.date) : o.date === l.date))) ajoute(o.date, o.h1, true);
+    if (leviers.has('groupes')) for (const o of lignes) if (o !== l && o.date && memeCours(o, l) && (o.date !== l.date || o.h1 !== l.h1) && (niveau >= 4 || (niveau >= 3 ? lundi(o.date) === lundi(l.date) : o.date === l.date))) ajoute(o.date, o.h1, true);
     return [...C.values()];
   };
 
@@ -299,12 +312,20 @@ async function simulerScenarioSeul(D, scenario, options = {}) {
     const o = origine.get(l), bouge = o.date !== l.date || o.h1 !== l.h1;
     const la = avantLoc.get(l.ri) || [], lp = apresLoc.get(l.ri) || [];
     if (!bouge && sig(la) === sig(lp)) continue;
-    const frere = bouge && lignes.some(x => x !== l && memeEcrit(x, l) && x.date === l.date && x.h1 === l.h1);
+    const ensemble = lignes.filter(x => x !== l && memeCours(x, l) && x.date === l.date && x.h1 === l.h1);
+    const frere = bouge && ensemble.some(x => memeEcrit(x, l));
+    const autreSection = bouge && !frere && ensemble.length > 0;
+    // Redécoupé : il partage un local avec un autre groupe du même cours (ils s'assoient ensemble).
+    const redecoupe = !bouge && lp.some(([loc]) => ensemble.some(x => (apresLoc.get(x.ri) || []).some(([y]) => y === loc)));
+    // Un auditoire à trois écrits ou plus.
+    const partage = lp.some(([loc]) => new Set(lignes.filter(x => x.date === l.date && x.nature === 'ecrit' && chevauche(x, l) && (apresLoc.get(x.ri) || []).some(([y]) => y === loc)).map(x => String(x.intitule || '').toUpperCase())).size >= 3);
     changements.push({
       ri: l.ri, cle: cleActivite({ ...l, ...o }), cleApres: cleActivite(l), ecole: l.ecole || 'IIP', section: l.section, annee: l.annee,
       intitule: l.intitule, eff: l.eff ?? null, gr: l.gr || '', de: o, a: { date: l.date, h1: l.h1, h2: l.h2 }, bouge, groupes: frere,
       locauxAvant: la, locauxApres: lp, inclusif: inclusifDe(l)?.local || null,
-      genre: frere ? 'groupes' : bouge ? (o.date !== l.date ? 'jour' : 'heure') : 'local',
+      genre: frere ? 'groupes' : autreSection ? 'sections' : bouge ? (o.date !== l.date ? 'jour' : 'heure') : redecoupe ? 'redecoupe' : partage ? 'partage' : 'local',
+      // Réunir, redécouper, partager à plusieurs : une proposition que la coordination confirme ligne par ligne (Charles, 18/12/2026).
+      proposition: frere || autreSection || redecoupe || partage,
     });
   }
   return { scenario, niveau, cout: coutCourant, avant, apres: courant, lignes: lignes.map(({ h2Origine, ...l }) => l), changements: changements.sort((a, b) => a.a.date.localeCompare(b.a.date) || a.a.h1 - b.a.h1) };
