@@ -184,7 +184,7 @@ export default function SallesCampus({ choisir = null, choisie = null }) {
                   <div className="flex flex-wrap items-center gap-2 mt-1">
                     <input readOnly className="controle flex-1 min-w-0" value={lien.url} onFocus={e => e.target.select()} aria-label="Lien secret" />
                     <button type="button" className="bouton" onClick={() => copier(lien.url)}>Copier</button>
-                    {typeof navigator !== 'undefined' && navigator.share && <button type="button" className="bouton" onClick={() => navigator.share({ title: 'Locaux du campus Erasme', url: lien.url }).catch(() => {})}>Partager</button>}
+                    {typeof navigator !== 'undefined' && navigator.share && <button type="button" className="bouton" onClick={() => navigator.share({ title: 'Horaires et logistique — campus Erasme', url: lien.url }).catch(() => {})}>Partager</button>}
                   </div>
                   {lien.code && <p className="mt-1">Code d’accès : <b>{lien.code}</b> — à donner à part, par exemple de vive voix ou dans un autre message.</p>}
                   <p className="mt-1">Il ne s’affiche qu’une fois. {lien.droit === 'ecriture' ? 'Avec ce lien et son code, on MODIFIE l’horaire du campus ; chaque changement porte le nom donné à l’entrée.' : 'Quiconque a ce lien voit la simulation (cours, salles, effectifs ; aucune donnée personnelle).'} « Nouveau lien » ou « Couper le lien » l’arrête.</p>

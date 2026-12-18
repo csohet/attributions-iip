@@ -802,7 +802,7 @@ const LIENS_LISTES = {
    les surveillants), le schéma de capitalisation, la liste sur mesure. Une famille qui en porte paraît même sans rapport. */
 const SPECIAUX_FAMILLE = {
   organisation: {
-    'Locaux du campus': ['salles'],
+    'Horaires et logistique': ['salles'],
     'Examens': ['salles-examens'],
     'Le programme et le schéma de capitalisation': ['schemas'],
     'Sur mesure': ['composer'],

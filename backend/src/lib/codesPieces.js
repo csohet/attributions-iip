@@ -156,7 +156,7 @@ export const FAMILLES_RAPPORTS = {
     ['Qui enseigne', ['referentiel-profs-ue', 'referentiel-ue-sans-attribution']],
     ['Dates des UE', ['dates-ue']],
     ['Dates des évaluations et délibérations', ['calendrier-sessions', 'organisation-seances', 'evaluations-manquantes', 'agenda-dates']],
-    ['Locaux du campus', ['organisation-locaux']],
+    ['Horaires et logistique', ['organisation-locaux']],
     ['Examens', ['canevas-examens', 'calendrier-graphique']],
     ['Le programme et le schéma de capitalisation', ['referentiel-ue', 'referentiel-cours', 'referentiel-poids-ue', 'grille-section', 'conception-ue', 'due-ue', 'referentiel-acquis', 'repartition-acquis']],
     ['Sur mesure', []],
