@@ -6,6 +6,7 @@
  * Deux portes, un seul outil : l'axe « Locaux du campus » de Lucie (`pages/LocauxCampus.jsx`, `simulationId`) et la page du lien
  * (`pages/SallesPubliques.jsx`, `jeton` + `code`). Tout changement passe par le registre de l'horaire (`HoraireCampus`).
  */
+import PropositionHoraire from './PropositionHoraire.jsx';
 import TutorielEtape from './TutorielEtape.jsx';
 import { TrainEtapes } from './graphiques.jsx';
 import DisponibilitesCampus from './DisponibilitesCampus.jsx';
@@ -94,7 +95,7 @@ const PARTIES = [
     ['salles', 'Les salles', IconBuilding], ['cours', 'Les besoins des cours', IconListDetails], ['acces', 'Les accès', IconShare, 'lucie']] },
   { cle: 'dispos', libelle: 'Les disponibilités', icone: IconUserCheck, vues: [['dispos', 'Les disponibilités', IconUserCheck, 'lucie']] },
   { cle: 'horaire', libelle: 'L’horaire', icone: IconCalendarTime, vues: [
-    ['classe', 'L’horaire d’une classe', IconCalendarWeek], ['controler', 'Contrôler', IconAlertTriangle], ['retoucher', 'Retoucher', IconPencil]] },
+    ['proposer', 'Lucie propose', IconFlask, 'lucie'], ['classe', 'L’horaire d’une classe', IconCalendarWeek], ['controler', 'Contrôler', IconAlertTriangle], ['retoucher', 'Retoucher', IconPencil]] },
   { cle: 'locaux', libelle: 'Les locaux', icone: IconMap, vues: [
     ['placer', 'Placer les locaux', IconArrowsExchange], ['maintenant', 'Plans et libre maintenant', IconDoor], ['stats', 'Les statistiques', IconChartBar]] },
   // LES EXAMENS (Charles, 14/12 : « un onglet spécial examens », avec Vanessa) : la session de janvier, que Hyperplanning ne gère pas.
@@ -118,7 +119,8 @@ const TUTO = {
     ['[data-tuto="contenu"]', 'Ce que l’outil sait', 'Tout part d’ici : les cours, les groupes et les effectifs de Lucie (IIP) et des fichiers de la HELB, les locaux et leurs besoins.']],
   dispos: [['[data-tuto="contenu"]', 'Vert, orange, rouge', 'Chaque enseignant a sa semaine type : vert possible, orange à éviter, rouge impossible. Un clic sur une case la fait tourner.'],
     ['[data-tuto="contenu"]', 'Pour toutes ses sections', 'L’agenda appartient à l’enseignant : le même dans chaque section où il enseigne. Il le peint aussi dans son espace ; la coordination ou l’administration peut le faire à sa place.']],
-  horaire: [['.rail-lucie', 'Trois écrans', 'L’horaire d’une classe (la semaine), Contrôler (ce qui ne va pas), Retoucher (déplacer une séance, changer de salle, pour une semaine ou toutes).'],
+  horaire: [['.rail-lucie', 'Lucie propose', 'Lucie place tout le campus d’un coup, sur la semaine type : pas de journée d’étudiant au-delà de 8 h, des journées compactes pour les enseignants, l’orange évité. Ce qui ne se place pas devient un choix à poser.'],
+    ['.rail-lucie', 'Trois écrans', 'L’horaire d’une classe (la semaine), Contrôler (ce qui ne va pas), Retoucher (déplacer une séance, changer de salle, pour une semaine ou toutes).'],
     ['[data-tuto="contenu"]', 'La semaine d’une classe', 'Une section, un bloc : ses cours jour par jour, ses groupes côte à côte. Un clic sur une séance la retouche.']],
   locaux: [['.rail-lucie', 'Placer, regarder, compter', 'Placer les locaux selon les présents attendus et les besoins des cours ; les plans en 2D, élévation et 3D ; les statistiques d’occupation.'],
     ['[data-tuto="contenu"]', 'La bonne salle', 'Le plus petit local qui tient les présents attendus, avec ce que le cours demande. Ce qui change s’écrit au registre de l’horaire.']],
@@ -283,6 +285,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {/* 2 LES DISPONIBILITÉS */}
       {vue === 'dispos' && !pub && <DisponibilitesCampus />}
       {/* 3 L'HORAIRE DES COURS */}
+      {vue === 'proposer' && !pub && <PropositionHoraire />}
       {h && vue === 'classe' && <HoraireCampus key={`c${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
         horaire={h} onHoraire={setH} face="section" sansChoix />}
       {h && loc && vue === 'controler' && <EtapeControler defauts={defauts} presents={presents} donnees={donnees} simulationId={simulationId} allerA={aller} />}

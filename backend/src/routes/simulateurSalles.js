@@ -21,6 +21,7 @@ import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquer
 import { migrerLocauxCampus, listeLocaux, poserLocal, poserRapprochement, poserLocalPlan, locauxDesPlansCorriges, besoinsPoses, uesDeLucie, rattachements, etatRattachements, gesteRattachement, poserBesoin, importerLocaux, importerBesoins, TYPES } from '../lib/locauxCampus.js';
 import { reglagePertes, poserReglagePertes } from '../lib/pertesSalles.js';
 import { vueDisponibilites, agendaDe, poserAgenda } from '../lib/disposCampus.js';
+import { entreeMoteur } from '../lib/entreeMoteur.js';
 import { anneeDeTravail } from '../helpers/annee.js';
 import { migrerHoraireCampus, changementsActifs, appliquerChangements, horaireServi, poserChangement, retirerChangement, validerHoraire, rouvrirHoraire, classeurChangements } from '../lib/horaireCampus.js';
 
@@ -250,6 +251,8 @@ r.get('/:id/examens/charges', ...gerer, repondre2(req => { const c = chargesEnse
 /* LES PERSONNES DE LA SESSION : noms réunis (pour tout le campus) et charge saisie des personnes sans fiche (la HELB). */
 // LES DISPONIBILITÉS DE TOUT LE CAMPUS (étape 2) : IIP par l'agenda de l'enseignant, HELB et ASBL par le même mécanisme.
 const peindre = [authRequired, roleRequired('admin', 'editeur', 'coordination')];
+// CE QUE LE MOTEUR D'HORAIRE DU CAMPUS REÇOIT : les demandes du laboratoire pour toutes les sections, les locaux, les disponibilités.
+r.get('/campus/moteur/entree', ...gerer, repondre2(req => entreeMoteur(String(req.query.annee || anneeDeTravail(req)), { sections: req.query.sections ? String(req.query.sections).split(',') : null })));
 r.get('/campus/disponibilites', ...peindre, repondre2(req => vueDisponibilites(String(req.query.annee || anneeDeTravail(req)))));
 r.get('/campus/disponibilites/agenda', ...peindre, repondre2(req => agendaDe(String(req.query.type || ''), String(req.query.cible || ''))));
 r.put('/campus/disponibilites/agenda', ...peindre, repondre2(req => poserAgenda(req.body || {}, qui(req))));

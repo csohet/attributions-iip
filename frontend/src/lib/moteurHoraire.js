@@ -30,7 +30,9 @@ const HUIT = 8 * 60;
 
 function graine(s = 12345) { return () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff); }
 
-export function resoudre(entree, { tempsMs = 4000, poids = POIDS, avant = null } = {}) {
+export const PASSES = [['simples', 'Premier passage : les cas simples'], ['soucis', 'Les soucis : déplacer ce qui bloque'], ['optimisation', 'L’optimisation : déplacements et permutations']];
+
+export function resoudre(entree, { tempsMs = 4000, poids = POIDS, avant = null, passes = ['simples', 'soucis', 'optimisation'], surPasse = null } = {}) {
   const t0 = Date.now(), alea = graine();
   const P = entree.plages, D = entree.demandes, L = entree.locaux || [];
   const W = { ...POIDS, ...poids };
@@ -73,7 +75,7 @@ export function resoudre(entree, { tempsMs = 4000, poids = POIDS, avant = null }
     if (P[p].fin - P[p].debut < d.duree) return false;
     if (parDemande[s.d].some(x => x !== j && seances[x].p >= 0 && P[seances[x].p].jour === P[p].jour)) return false;
     for (const u of d.unites) if (occU[p].get(u)) return false;
-    for (const pr of d.profs) { if (occP[p].get(pr)) return false; if (dispo(pr, p) === 0) return false; }
+    for (const pr of d.profs) { if (occP[p].get(pr)) return false; if (dispo(pr, p) === 0 && !d.ignorerRouge) return false; }
     // Le trajet : une autre séance du même jour, pour les mêmes étudiants ou le même enseignant, ailleurs, trop proche.
     const lieu = d.lieu || 'campus', jr = P[p].jour, deb = P[p].debut, fin = finDe(s.d, p);
     const voisins = [...d.unites.flatMap(u => jourU.get(`${u}|${jr}`) || []), ...d.profs.flatMap(pr => (jourP.get(pr) || []).filter(x => P[seances[x].p].jour === jr))];
@@ -142,13 +144,15 @@ export function resoudre(entree, { tempsMs = 4000, poids = POIDS, avant = null }
 
   // 0. Ce qui est verrouillé (ou repris de l'horaire d'avant) se pose d'abord, tel quel.
   for (const [i, d] of D.entries()) (d.verrou || []).forEach((p, k) => { const j = parDemande[i][k]; if (j != null && p >= 0) poser(j, p); });
-  if (avant) for (const [j, p] of avant) if (seances[j] && seances[j].p < 0 && p >= 0 && peut(j, p)) poser(j, p);
+  // Un passage précédent (même entrée) : chaque séance reprend sa plage si elle le peut encore.
+  if (Array.isArray(avant)) avant.forEach((p, j) => { if (seances[j] && seances[j].p < 0 && p >= 0 && peut(j, p)) poser(j, p); });
 
   // 1. LA CONSTRUCTION : le plus contraint d'abord (le moins de plages possibles, les plus longues, les plus gros groupes).
   const libres = j => { let n = 0; for (let p = 0; p < P.length; p++) if (peut(j, p)) n++; return n; };
   const ordre = seances.map((s, j) => j).filter(j => seances[j].p < 0)
     .map(j => [j, libres(j), D[seances[j].d].duree * (D[seances[j].d].unites.length)]).sort((a, b) => a[1] - b[1] || b[2] - a[2]).map(x => x[0]);
-  for (const j of ordre) { const [p] = meilleure(j); if (p >= 0) poser(j, p); }
+  if (passes.includes('simples')) for (const j of ordre) { const [p] = meilleure(j); if (p >= 0) poser(j, p); }
+  const instantanes = [];
 
   // 2. L'AMÉLIORATION, en temps limité.
   const coutTotal = () => {
@@ -164,14 +168,26 @@ export function resoudre(entree, { tempsMs = 4000, poids = POIDS, avant = null }
   };
   const verrouillee = j => !!(D[seances[j].d].verrou || [])[seances[j].k] && D[seances[j].d].verrou[seances[j].k] >= 0;
   const mobiles = seances.map((s, j) => j).filter(j => !verrouillee(j));
-  let temp = 6, iter = 0, ameliorations = 0;
+  let temp = 6, iter = 0, ameliorations = 0, permutations = 0;
   const debutCout = coutTotal();
-  while (Date.now() - t0 < tempsMs && mobiles.length) {
+  const photo = nom => {
+    const huit = [...jourU].filter(([k, l]) => l.length && coutUJ(k.slice(0, k.lastIndexOf('|')), Number(k.slice(k.lastIndexOf('|') + 1))) >= W.huitFixe).length;
+    const x = { nom, placees: seances.filter(q => q.p >= 0).length, nonPlacees: seances.filter(q => q.p < 0).length, huit, cout: Math.round(coutTotal()), ms: Date.now() - t0 };
+    instantanes.push(x); surPasse?.(x);
+  };
+  if (passes.includes('simples')) photo('simples');
+  // Le temps se partage : un tiers pour les soucis (s'il y en a), le reste pour l'optimisation.
+  const finSoucis = passes.includes('soucis') ? t0 + (passes.includes('optimisation') ? tempsMs / 3 : tempsMs) : t0;
+  const finOpti = passes.includes('optimisation') ? t0 + tempsMs : finSoucis;
+  while (Date.now() < finOpti && mobiles.length) {
     iter++;
+    const enSoucis = Date.now() < finSoucis;
+    if (!enSoucis && instantanes.every(x => x.nom !== 'soucis') && passes.includes('soucis')) photo('soucis');
+    if (enSoucis && !mobiles.some(j => seances[j].p < 0)) { if (!passes.includes('optimisation')) break; continue; }
     // a) Une séance non placée : sa meilleure plage ; sinon ÉJECTER une ou deux séances qui la bloquent (mêmes étudiants, même
     //    enseignant, ou un local qu'elle prendrait) et les reloger ailleurs — tout ou rien.
     const nonPlacees = mobiles.filter(j => seances[j].p < 0);
-    if (nonPlacees.length && iter % 2 === 0) {
+    if (nonPlacees.length && (enSoucis || iter % 4 === 0)) {
       const j = nonPlacees[Math.floor(alea() * nonPlacees.length)];
       const [p] = meilleure(j);
       if (p >= 0) { poser(j, p); ameliorations++; continue; }
@@ -182,7 +198,7 @@ export function resoudre(entree, { tempsMs = 4000, poids = POIDS, avant = null }
       for (const q of qs) {
         if (P[q].fin - P[q].debut < d.duree) continue;
         if (parDemande[seances[j].d].some(x => x !== j && seances[x].p >= 0 && P[seances[x].p].jour === P[q].jour)) continue;
-        if (d.profs.some(pr => dispo(pr, q) === 0)) continue;
+        if (!d.ignorerRouge && d.profs.some(pr => dispo(pr, q) === 0)) continue;
         let bl = surP[q].filter(x => D[seances[x].d].unites.some(u => d.unites.includes(u)) || D[seances[x].d].profs.some(pr => d.profs.includes(pr)));
         if (!bl.length) bl = surP[q].filter(x => candidats[seances[x].d] && candidats[seances[j].d] && candidats[seances[x].d].some(nm => candidats[seances[j].d].includes(nm)))
           .sort((x, y) => (D[seances[x].d].effectif || 0) - (D[seances[y].d].effectif || 0)).slice(0, 1);
@@ -199,6 +215,29 @@ export function resoudre(entree, { tempsMs = 4000, poids = POIDS, avant = null }
         for (const [x, px] of anciens) poser(x, px);
       }
       if (fait) continue;
+      continue;
+    }
+    if (enSoucis) continue;
+    // c) UNE PERMUTATION (Charles : « penser aux permutations ») : deux séances qui partagent des étudiants ou un enseignant échangent
+    //    leurs plages, si l'échange tient les règles et allège la gêne — le geste qui compacte une journée sans en ouvrir une autre.
+    if (iter % 3 === 0) {
+      const j = mobiles[Math.floor(alea() * mobiles.length)], pj = seances[j].p;
+      if (pj < 0) continue;
+      const d = D[seances[j].d];
+      const voisins = [...d.unites.flatMap(u => [...jourU].filter(([k]) => k.startsWith(`${u}|`)).flatMap(([, l]) => l)), ...d.profs.flatMap(pr => jourP.get(pr) || [])]
+        .filter(x => x !== j && !verrouillee(x) && seances[x].p >= 0 && seances[x].p !== pj && seances[x].d !== seances[j].d);
+      if (!voisins.length) continue;
+      const x = voisins[Math.floor(alea() * voisins.length)], px = seances[x].p;
+      const ent = () => { const jrs = new Set([P[pj].jour, P[px].jour]); let c = 0;
+        for (const y of [j, x]) { const dy = D[seances[y].d]; for (const u of dy.unites) for (const jr of jrs) c += coutUJ(u, jr); for (const pr of dy.profs) c += coutP(pr); }
+        return c + coutOrange(j, seances[j].p) + coutOrange(x, seances[x].p); };
+      const avantC = ent();
+      oter(j); oter(x);
+      let ok = false;
+      if (peut(j, px)) { poser(j, px); if (peut(x, pj)) { poser(x, pj); ok = true; } else oter(j); }
+      if (ok && ent() < avantC - 1e-9) { permutations++; ameliorations++; continue; }
+      if (ok) { oter(j); oter(x); }
+      poser(j, pj); poser(x, px);
       continue;
     }
     // b) Une séance posée : la défaire et la refaire au meilleur endroit (parfois un peu pire, pour sortir d'un creux).
@@ -218,6 +257,8 @@ export function resoudre(entree, { tempsMs = 4000, poids = POIDS, avant = null }
     if (iter % 500 === 0) temp *= 0.9;
   }
 
+  if (passes.includes('soucis') && instantanes.every(x => x.nom !== 'soucis')) photo('soucis');
+  if (passes.includes('optimisation')) photo('optimisation');
   // 3. LE RÉSULTAT : chaque séance, son créneau et son local ; ce qui reste ; le coût et son détail.
   const locauxDe = new Map();
   for (let p = 0; p < P.length; p++) { const a = affecter(p); if (a) for (const j of surP[p]) locauxDe.set(j, a.get(seances[j].d) || null); }
@@ -227,7 +268,8 @@ export function resoudre(entree, { tempsMs = 4000, poids = POIDS, avant = null }
     seances: seances.map((s, j) => ({ demande: D[s.d].id, rang: s.k, plage: s.p, jour: s.p >= 0 ? P[s.p].jour : null, debut: s.p >= 0 ? P[s.p].debut : null,
       fin: s.p >= 0 ? finDe(s.d, s.p) : null, local: locauxDe.get(j) ?? null })),
     nonPlacees: seances.filter(s => s.p < 0).map(s => ({ demande: D[s.d].id, rang: s.k })),
-    cout: coutTotal(), coutDepart: debutCout, iterations: iter, ameliorations, ms: Date.now() - t0,
+    cout: coutTotal(), coutDepart: debutCout, iterations: iter, ameliorations, permutations, ms: Date.now() - t0, passes: instantanes,
+    etat: seances.map(q => q.p),
     journeesDeHuit: huit.length,
     // Ce que vit chacun : jours de présence des enseignants, heures de trou des étudiants et des enseignants (semaine type).
     mesures: (() => {
