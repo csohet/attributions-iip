@@ -445,18 +445,28 @@ const nomProf = p => `${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.tr
 
 function lireRepartition(req, annee, section) {
   const base = lireAnnee(req, annee);
-  const ueSection = n => base.ues_ei.find(u => u.ue_num === n)?.section;
-  const etudiants = [];
-  for (const t of base.tfe.filter(t => t.section === section)) {
-    const promo = t.membres.find(m => m.role === 'promoteur' && m.professeur_id);
-    const copro = t.membres.find(m => m.role === 'copromoteur' && m.professeur_id);
-    etudiants.push({ id: t.etudiant_id, nom: t.etud_nom, prenom: t.etud_prenom, tfe_id: t.id, titre: t.titre, ue_num: t.ue_num,
-      promoteur_id: promo?.professeur_id || null, copromoteur_id: copro?.professeur_id || null });
-  }
-  const vus = new Set(etudiants.map(e => e.id));
-  for (const x of base.sans_tfe.filter(x => (x.section || ueSection(x.ue_num)) === section)) {
-    if (vus.has(x.etudiant_id)) continue; vus.add(x.etudiant_id);
-    etudiants.push({ id: x.etudiant_id, nom: x.etud_nom, prenom: x.etud_prenom, tfe_id: null, titre: null, ue_num: x.ue_num, promoteur_id: null, copromoteur_id: null });
+  /* TOUS LES INSCRITS AUX ÉPREUVES INTÉGRÉES DE LA SECTION, quelle que soit leur section de rattachement, avec ou sans
+     TFE encodé (archivés et diplômés exceptés). Une UE d'épreuve intégrée partagée par plusieurs sections : la section de
+     rattachement départage, et un étudiant rattaché ailleurs revient à la première. S'y ajoutent les TFE de la section
+     dont l'étudiant n'est pas inscrit à l'épreuve intégrée cette année. */
+  const partage = n => base.ues_ei.filter(u => u.ue_num === n).map(u => u.section).filter(Boolean);
+  const nums = [...new Set(base.ues_ei.filter(u => u.section === section).map(u => u.ue_num))];
+  const inscrits = nums.length ? db.prepare(`SELECT DISTINCT e.id, e.nom, e.prenom, e.section_rattachement sec, i.ue_num
+    FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
+    WHERE i.annee_scolaire = ? AND i.ue_num IN (${nums.map(() => '?').join(',')})
+      AND COALESCE(e.sortie_statut, '') NOT IN ('archive', 'diplome')`).all(annee, ...nums)
+    .filter(x => { const secs = partage(x.ue_num); return secs.length <= 1 || x.sec === section || (!secs.includes(x.sec) && secs[0] === section); }) : [];
+  const tfeDe = id => base.tfe.find(t => t.etudiant_id === id) || null;
+  const ligne = (id, nom, prenom, ue, t) => {
+    const promo = t?.membres.find(m => m.role === 'promoteur' && m.professeur_id);
+    const copro = t?.membres.find(m => m.role === 'copromoteur' && m.professeur_id);
+    return { id, nom, prenom, tfe_id: t?.id || null, titre: t?.titre || null, ue_num: t?.ue_num || ue,
+      promoteur_id: promo?.professeur_id || null, copromoteur_id: copro?.professeur_id || null, inscrit_ei: !!ue };
+  };
+  const etudiants = [], vus = new Set();
+  for (const x of inscrits) { if (vus.has(x.id)) continue; vus.add(x.id); etudiants.push(ligne(x.id, x.nom, x.prenom, x.ue_num, tfeDe(x.id))); }
+  for (const t of base.tfe.filter(t => t.section === section && !vus.has(t.etudiant_id))) {
+    vus.add(t.etudiant_id); etudiants.push(ligne(t.etudiant_id, t.etud_nom, t.etud_prenom, null, t));
   }
   etudiants.sort((a, b) => `${a.nom} ${a.prenom}`.localeCompare(`${b.nom} ${b.prenom}`, 'fr'));
   const voeux = db.prepare('SELECT etudiant_id, rang, professeur_id FROM tfe_voeu WHERE annee_scolaire = ?').all(annee);

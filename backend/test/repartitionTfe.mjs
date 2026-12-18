@@ -47,7 +47,7 @@ const db = (await import('../src/db/index.js')).default;
 for (const s of [
   'CREATE TABLE IF NOT EXISTS professeur (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT, est_a_designer INTEGER DEFAULT 0)',
   'CREATE TABLE IF NOT EXISTS etudiant (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT, email_ecole TEXT, section_rattachement TEXT, sortie_statut TEXT, actif INTEGER DEFAULT 1)',
-  'CREATE TABLE IF NOT EXISTS ue (ue_num INTEGER, annee_scolaire TEXT, ue_nom TEXT, section TEXT, est_epreuve_integree INTEGER)',
+  'CREATE TABLE IF NOT EXISTS ue (ue_num INTEGER, annee_scolaire TEXT, ue_nom TEXT, section TEXT, is_epreuve_integree INTEGER)',
   'CREATE TABLE IF NOT EXISTS etudiant_inscription (id INTEGER PRIMARY KEY, etudiant_id INTEGER, annee_scolaire TEXT, ue_num INTEGER, num_organisation INTEGER, resultat TEXT, points REAL, resultat_s1 TEXT, resultat_s2 TEXT)',
   'CREATE TABLE IF NOT EXISTS utilisateur (id INTEGER PRIMARY KEY, email TEXT, role TEXT, perimetre_toutes INTEGER DEFAULT 0)',
   'CREATE TABLE IF NOT EXISTS utilisateur_section (utilisateur_id INTEGER, section_code TEXT)',
@@ -60,6 +60,11 @@ const A = '2026-2027', AV = '2025-2026', S = 'TIM';
 db.prepare("INSERT INTO professeur (id, nom, prenom) VALUES (1,'Dupont','Anne'),(2,'Martin','Paul'),(3,'Leroy','Lea')").run();
 db.prepare(`INSERT INTO attribution (annee_scolaire, section, ue_num, professeur_id, periodes_attribuees) VALUES (?,?,1,1,200),(?,?,2,2,100),(?,?,3,3,100)`).run(A, S, A, S, A, S);
 for (const i of [1, 2, 3, 4]) db.prepare("INSERT INTO etudiant (id, nom, prenom, section_rattachement) VALUES (?, ?, 'X', ?)").run(i, 'Etud' + i, S);
+// Etud5 : rattaché à une autre section, inscrit à l'épreuve intégrée de TIM, sans TFE. Etud6 : archivé.
+db.prepare("INSERT INTO etudiant (id, nom, prenom, section_rattachement) VALUES (5, 'Etud5', 'X', 'AUTRE')").run();
+db.prepare("INSERT INTO etudiant (id, nom, prenom, section_rattachement, sortie_statut) VALUES (6, 'Etud6', 'X', ?, 'archive')").run(S);
+db.prepare("INSERT INTO ue (ue_num, annee_scolaire, ue_nom, section, is_epreuve_integree) VALUES (9, ?, 'Épreuve intégrée', ?, 1)").run(A, S);
+for (const i of [1, 2, 5, 6]) db.prepare('INSERT INTO etudiant_inscription (etudiant_id, annee_scolaire, ue_num) VALUES (?, ?, 9)').run(i, A);
 const tfe1 = db.prepare("INSERT INTO tfe (etudiant_id, annee_scolaire, ue_num, titre, section) VALUES (1, ?, 9, 'Un sujet', ?)").run(A, S).lastInsertRowid;
 db.prepare("INSERT INTO tfe (etudiant_id, annee_scolaire, ue_num, titre, section) VALUES (2, ?, 9, 'Autre sujet', ?)").run(A, S);
 const ancien = db.prepare("INSERT INTO tfe (etudiant_id, annee_scolaire, ue_num, titre, section) VALUES (4, ?, 9, 'Ancien', ?)").run(AV, S).lastInsertRowid;
@@ -72,7 +77,8 @@ const appel = (methode, chemin, { query = {}, body = {}, params = {}, user = { r
   h({ user, query: { annee: A, ...query }, body, params, headers: {} }, rep);
 });
 x = await appel('get', '/repartition', { query: { section: S } });
-t('lit la section : 3 profs, 2 TFE', x.code === 200 && x.j.profs.length === 3 && x.j.etudiants.length === 2, x.j);
+t('lit la section : 3 profs, 3 inscrits', x.code === 200 && x.j.profs.length === 3 && x.j.etudiants.length === 3, x.j);
+t('l’inscrit rattaché ailleurs est compté, l’archivé non', x.j.etudiants.some(e => e.id === 5 && !e.tfe_id) && !x.j.etudiants.some(e => e.id === 6), x.j.etudiants);
 t('la charge vient des attributions', x.j.profs.find(p => p.id === 1).charge === 200, x.j.profs);
 t('l’an dernier : 1 TFE pour Martin', x.j.profs.find(p => p.id === 2).prev === 1 && x.j.annee_precedente === AV, x.j.profs);
 await appel('put', '/repartition/voeux', { body: { annee: A, etudiant_id: 1, voeux: [3, 1, null] } });
@@ -86,9 +92,9 @@ await appel('put', '/repartition/regles', { body: { annee: A, section: S, mode: 
 x = await appel('get', '/repartition', { query: { section: S } });
 t('les règles sont gardées', x.j.regles.mode === 'egal' && x.j.regles.compenser === false && x.j.regles.voeux === true, x.j.regles);
 x = await appel('post', '/repartition/appliquer', { body: { annee: A, section: S } });
-t('simulation : rien n’est écrit', x.j.simulation && x.j.poses.length === 2 && !db.prepare('SELECT COUNT(*) n FROM tfe_membre WHERE tfe_id = ?').get(tfe1).n, x.j);
+t('simulation : rien n’est écrit', x.j.simulation && x.j.poses.length === 3 && x.j.a_creer === 1 && !db.prepare('SELECT COUNT(*) n FROM tfe_membre WHERE tfe_id = ?').get(tfe1).n, x.j);
 x = await appel('post', '/repartition/appliquer', { body: { annee: A, section: S, ecrire: true } });
-t('appliquer pose les promoteurs', x.j.ok && x.j.poses === 2 && db.prepare("SELECT professeur_id p FROM tfe_membre WHERE tfe_id = ? AND role = 'promoteur'").get(tfe1)?.p === 3, x.j);
+t('appliquer pose les promoteurs', x.j.ok && x.j.poses === 3 && db.prepare("SELECT titre FROM tfe WHERE etudiant_id = 5").get()?.titre === 'Sujet à préciser' && db.prepare("SELECT professeur_id p FROM tfe_membre WHERE tfe_id = ? AND role = 'promoteur'").get(tfe1)?.p === 3, x.j);
 x = await appel('post', '/repartition/appliquer', { body: { annee: A, section: S } });
 t('une seconde fois : plus rien à poser', x.j.poses.length === 0, x.j);
 db.prepare("INSERT INTO utilisateur (id, email, role) VALUES (99, 'c@x', 'coordination')").run();
